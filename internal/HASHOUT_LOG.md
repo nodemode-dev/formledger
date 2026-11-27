@@ -1116,6 +1116,13 @@ Checks in order: quote or order (`wrong_kind`), a draft (`not_draft`), at least 
 
 B-SELL-01 (the source shows what was made from it). Read on `Store.R`. `before` walks up source_id (`source`) and amends_id (`amended`) transitively; `after` walks down every document whose source_id (`made`) or amends_id (`amendment`) is a document already reached, so a quote's chain holds its orders, their amendments and the invoices made from any of them. `of` names the document each row hangs from. Invoices are included, so the chain works for any sales document; payments are not, since they live in L6's tables. A `seen` set and a 200-row cap stop any cycle or runaway.
 
+### internal/salesflow/module.go · Module, Mount, act
+- refers-to: internal/salesflow/module.go :: Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Routes under `/api/sales/docs/{id}/`: `confirm`, `cancel`, `make-order` (`{date?}`, `?again=1`), `amend` (`{date?}`) behind sales.draft, since quotes and orders carry no ledger lines; `chain` behind reports.read on the reader pool. Each answers the document it changed or made, with lines. Refusals are 422 with their code. Mounted by one line in internal/server/server.go: `salesflow.Module(st, accounts)`.
+
 ---
 
 ## internal/payments {#payments}
