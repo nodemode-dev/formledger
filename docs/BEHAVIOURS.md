@@ -1,18 +1,18 @@
-# FormLedger behaviours
+# FormLedger behaviors
 
-This file lists the behaviours FormLedger commits to. Each one is an outcome that a person using the app, or a command run against its data, can check. None of them says how the app is built.
+This file lists the behaviors FormLedger commits to. Each one is an outcome that a person using the app, or a command run against its data, can check. None of them says how the app is built.
 
 FormLedger is a local-first business app and the system of record for a small company. Every sale, purchase, payment and stock movement is a numbered document that posts to shared ledgers for money and stock. Version 1 covers accounts, selling, buying and stock.
 
 How to read an entry:
 
-- The id is stable. A behaviour that is dropped keeps its id retired; ids are never reused.
-- "v1: matched" means version 1 commits to the behaviour. "v1: not matched" means it is out of scope.
+- The id is stable. A behavior that is dropped keeps its id retired; ids are never reused.
+- "v1: matched" means version 1 commits to the behavior. "v1: not matched" means it is out of scope.
 - The phase is the DEV_PLAN phase that delivers it.
-- Sources follow the verified-sourcing rule: each key claim names at least two independent approved sources, or carries an explicit single-source note. Source short names are expanded in Sources Used at the end. Where a behaviour states a FormLedger design choice (a default, a limit) rather than a general accounting fact, the entry says so; the sources then back the underlying practice, not the choice.
+- Sources follow the verified-sourcing rule: each key claim names at least two independent approved sources, or carries an explicit single-source note. Source short names are expanded in Sources Used at the end. Where a behavior states a FormLedger design choice (a default, a limit) rather than a general accounting fact, the entry says so; the sources then back the underlying practice, not the choice.
 - Worked numbers in this file are FormLedger's own arithmetic on a sourced method.
 
-There are 64 matched behaviours and 9 not-matched items. Of the 64, 56 rest fully on two or more independent sources, 7 are flagged as single-source, and 1 (B-AUDIT-01) has a two-source main claim with a single-source part.
+There are 64 matched behaviors and 9 not-matched items. Of the 64, 56 rest fully on two or more independent sources, 7 are flagged as single-source, and 1 (B-AUDIT-01) has a two-source main claim with a single-source part.
 
 ## 1. Double entry (ledger core)
 
@@ -432,7 +432,7 @@ A posting that would take an item's on-hand quantity in a warehouse below zero i
 v1: matched · Phase 6
 
 [Source: Business Central help (Dynamics NAV 2013 R2), Prevent Negative Inventory field ("Specifies if you can post transactions that will bring inventory levels below zero"); corroborated by Frappe ERPNext, Stock Settings (Allow Negative Stock can be set globally or per item)]
-The sources show that both refusing and allowing are recognised settings. Refusing by default is a FormLedger design choice.
+The sources show that both refusing and allowing are recognized settings. Refusing by default is a FormLedger design choice.
 
 ### B-STOCK-08 · Cancelling a stock document reverses stock
 
@@ -578,7 +578,7 @@ These are out of scope for version 1. FormLedger makes no claim about them, and 
 
 These items are scope decisions, not factual claims, and carry no sources.
 
-## Single-source behaviours
+## Single-source behaviors
 
 B-LEDGER-04, B-DOC-08, B-DOC-10, B-PERIOD-03, B-SELL-10, B-AUDIT-01 (the cannot-edit part only), B-REPORT-03, B-REPORT-04. Further, these entries rest on two sources for the practice but on a FormLedger design choice for one detail: B-MONEY-02 (integer storage), B-STOCK-05 (rounding rule), B-STOCK-07 (refuse by default), B-DOC-10 (concurrency), B-AUDIT-01 (immutability).
 
@@ -637,4 +637,4 @@ Official user documentation, Microsoft Dynamics 365 Business Central help (learn
 - Set up invoice rounding: https://learn.microsoft.com/en-us/dynamics365/business-central/finance-set-up-invoice-rounding
 - Prevent Negative Inventory field (Dynamics NAV 2013 R2): https://learn.microsoft.com/en-us/previous-versions/dynamics-nav-2013-r2/dn414711(v=nav.71)
 
-Independence: OpenStax, the IRS, ISO, Frappe and Microsoft are separate organisations. Two pages from the same organisation are counted as one source.
+Independence: OpenStax, the IRS, ISO, Frappe and Microsoft are separate organizations. Two pages from the same organization are counted as one source.
