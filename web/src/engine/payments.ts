@@ -190,6 +190,93 @@ export async function openInvoices(api: Api, f: PayFamily, partyId: string): Pro
   }));
 }
 
+export type StockKind = "delivery" | "receipt";
+
+export interface StockLine {
+  id: string;
+  lineNo: number;
+  item: string;
+  description: string;
+  quantityMilli: number;
+  amount: number;
+}
+
+export interface StockDoc {
+  id: string;
+  number: string;
+  date: string;
+  party: string;
+  warehouse: string;
+  status: string;
+  memo: string;
+  total: number;
+  lines: StockLine[];
+}
+
+let warehouseNames: Promise<Map<string, string>> | null = null;
+
+function warehouses(api: Api): Promise<Map<string, string>> {
+  warehouseNames ??= api
+    .call<{ warehouses: Raw[] | null }>("GET", "/api/warehouses")
+    .then((out) => new Map((out.warehouses ?? []).map((w) => [s(w.id), `${s(w.code)} ${s(w.name)}`.trim()])))
+    .catch(() => {
+      warehouseNames = null;
+      return new Map<string, string>();
+    });
+  return warehouseNames;
+}
+
+export async function getStockDoc(api: Api, kind: StockKind, id: string): Promise<StockDoc> {
+  if (kind === "receipt") {
+    const r = await api.call<Raw>("GET", `/api/purchase/docs/${enc(id)}`);
+    const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
+    return {
+      id: s(r.id),
+      number: s(r.number),
+      date: s(r.date),
+      party: `${s(r.supplier)} ${s(r.supplierName)}`.trim(),
+      warehouse: s(r.warehouse),
+      status: s(r.status),
+      memo: s(r.memo),
+      total: n(r.total),
+      lines: lines.map((l) => ({
+        id: s(l.id),
+        lineNo: n(l.lineNo),
+        item: s(l.item),
+        description: s(l.description),
+        quantityMilli: n(l.quantityMilli),
+        amount: n(l.lineSubtotal),
+      })),
+    };
+  }
+  const [r, names] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api)]);
+  const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
+  const who = await api.call<Raw>("GET", `/api/customers/${enc(s(r.customerId))}`).catch(() => ({}) as Raw);
+  return {
+    id: s(r.id),
+    number: s(r.number),
+    date: s(r.date),
+    party: `${s(who.code)} ${s(who.name)}`.trim() || s(r.customerId),
+    warehouse: names.get(s(r.warehouseId)) ?? s(r.warehouseId),
+    status: s(r.status),
+    memo: s(r.memo),
+    total: n(r.value),
+    lines: lines.map((l) => ({
+      id: s(l.id),
+      lineNo: n(l.lineNo),
+      item: s(l.itemId),
+      description: s(l.description),
+      quantityMilli: n(l.quantityMilli),
+      amount: n(l.value),
+    })),
+  };
+}
+
+export async function stockAction(api: Api, kind: StockKind, id: string, action: "post" | "cancel"): Promise<void> {
+  const base = kind === "receipt" ? "/api/purchase/receipts/" : "/api/delivery/notes/";
+  await api.call<Raw>("POST", `${base}${enc(id)}/${action}`, {});
+}
+
 export function remainder(amount: number, already: number, entered: Iterable<number>): number {
   let left = amount - already;
   for (const v of entered) left -= v;
