@@ -57,3 +57,32 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'delivery: a posted or cancelled note cannot be deleted');
 END;
+
+CREATE TRIGGER delivery_notes_draft_step BEFORE UPDATE ON delivery_notes
+WHEN OLD.status = 'draft' AND NOT (
+	(NEW.status = 'draft'
+		AND NEW.number IS NULL
+		AND NEW.posted_by IS NULL
+		AND NEW.posted_at IS NULL
+		AND NEW.journal_entry_id IS NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL)
+	OR (NEW.status = 'posted'
+		AND NEW.number IS NOT NULL
+		AND NEW.posted_by IS NOT NULL
+		AND NEW.posted_at IS NOT NULL
+		AND NEW.journal_entry_id IS NOT NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL
+		AND NEW.id IS OLD.id
+		AND NEW.doc_date IS OLD.doc_date
+		AND NEW.sales_order_id IS OLD.sales_order_id
+		AND NEW.customer_id IS OLD.customer_id
+		AND NEW.warehouse_id IS OLD.warehouse_id
+		AND NEW.memo IS OLD.memo
+		AND NEW.created_by IS OLD.created_by
+		AND NEW.created_at IS OLD.created_at)
+)
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a draft only changes as a draft or posts with its number, poster, time and journal entry');
+END;
