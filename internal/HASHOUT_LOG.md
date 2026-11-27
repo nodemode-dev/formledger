@@ -75,6 +75,7 @@ internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
 internal/reports/                (v0.4.0)
 ├── reports.go                   module, reports.read guard, date and account-code parameters
+├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
 └── trial.go                     GET /api/reports/trial-balance
 internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
 internal/posting/                (v0.4.0)
@@ -85,7 +86,8 @@ internal/posting/                (v0.4.0)
 internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
 ├── parse.go                     Parse: decimal string to minor units, no floats
-└── format.go                    Format and FormatGrouped: minor units to text
+├── format.go                    Format and FormatGrouped: minor units to text
+└── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
 ```
 
 ---
@@ -558,12 +560,26 @@ Text to integer with no float step: one optional sign, digits, one optional poin
 
 The magnitude of a negative is taken as `uint64(-(minor+1)) + 1` so MinInt64 does not overflow. Format of an unknown code uses 0 digits (Exponent returns 0, false); callers validate the code first. FormatGrouped puts the separator every three digits from the right of the whole part only.
 
+### internal/money/amount.go · Amount, AddMinor, SubMinor
+- refers-to: internal/money/amount.go :: Amount methods and the checked helpers
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Every method that combines two amounts checks the code first and answers ErrCurrencyMismatch, never a converted or mixed sum. Overflow is detected by the sign of the result (Go integers wrap silently) and answers ErrOverflow instead of a wrong number; Neg refuses MinInt64 for the same reason. Cmp returns an error with the order so a mismatched comparison cannot be read as equal. AddMinor and SubMinor are exported for ledgers that sum bare INTEGER columns.
+
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
 `?groups=1` adds one row per ancestor account, carrying the net of every descendant leaf with movement, found by a recursive CTE over parent_id (UNION, so a parent cycle cannot loop forever). Group rows are marked isGroup and are left out of totalDebit and totalCredit, which stay the leaf totals. Rows are then ordered by code in Go; that is an ordering, not a sum.
+
+### internal/reports/ledger.go · ledgerTotalsSQL, ledgerLinesSQL, pageSize
+- refers-to: internal/reports/ledger.go :: ledger, ledgerTotalsSQL, ledgerLinesSQL, pageSize
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Balances are debit minus credit (debit-positive) for every account type; a credit-normal account shows a negative balance. One totals query gives the opening (counted lines before from), the closing (all counted lines up to to) and the line count in range. The lines query computes the running balance with a window SUM over the whole range in a subquery, then applies LIMIT and OFFSET outside it, so a later page continues the balance exactly. Order: entry_date, posted_at, entry id, line_no; the same order in the window and the page. The cursor is the opaque httpx cursor holding the offset; nextCursor is empty on the last page. A line's own memo wins over its entry's memo. from absent means from the beginning; to absent means today; from after to is 400 bad_range; limit 1 to 1000, default 200.
 
 ## internal/posting {#posting}
 
