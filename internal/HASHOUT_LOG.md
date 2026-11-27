@@ -1739,3 +1739,33 @@ Mirrors of the receivables routes with the sign turned for a liability: balance 
 - logged: v0.6.0 · 2026-11-27
 
 Kitbashed from internal/cli/customers.go and receivables.go. `suppliers list|add|show|update|deactivate` (`--payable CODE` in place of `--receivable`); `payables supplier CODE`, `statement CODE`, `ageing [--as-of D] [--by] [--supplier]`, `reconcile [--as-of D]`. payables.go reuses objectOf from receivables.go rather than declaring it twice.
+
+## internal/purchase {#purchase}
+
+### internal/store/migrations/0015_purchase_docs.sql · purchase_docs, purchase_lines and their triggers
+- refers-to: 0015_purchase_docs.sql :: every trigger
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from 0011_sales_docs.sql and edited by hand. The draft step differs from sales in one place: an order must post with no journal entry, while a receipt or an invoice may post with or without one, because a receipt of items that are not stocked writes no ledger lines. `warehouse_id` and `supplier_ref` are frozen with the other columns once a document leaves draft. `purchase_docs_receipt_warehouse` is its own trigger so its message names the missing warehouse rather than the general draft-step message.
+
+### internal/purchase/doc.go, totals.go, read.go, draft.go, module.go · the sales mirror
+- refers-to: the whole package
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Each file was copied with cp from internal/sales and edited by hand: customer became supplier, income account became expense account, the kinds are order, receipt and invoice, and the header carries `warehouse` and `supplierRef` (at most 200 characters). Totals are the sales rule unchanged. Audit actions are `purchase.draft_create`, `purchase.draft_update` and `purchase.draft_delete` on object kind `purchase_doc`. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
+### internal/purchase/resolve.go · expenseSetting, purchasePrice, findWarehouse
+- refers-to: resolve.go :: expenseSetting, purchasePrice, resolveLines (the item branch)
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+An item line's expense account is the code in the setting `purchase.expense_account`, else `5100` from the starter chart. Its default price comes from `item_stock.purchase_price`; the table is looked up in sqlite_master first because the stock slice (L3) writes it at the same time and this package must not import internal/stock. An item with no `item_stock` row defaults to price 0, which the line may override. The currency check only applies when that stock price is used.
+
+### internal/cli/purchase.go · purchaseVerbs
+- refers-to: internal/cli/purchase.go :: purchaseVerbs; internal/cli/cli.go :: groups (the purchase line)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/cli/sales.go. It reuses salesLineIn, parseSalesLine, parseQuantity and milliText from sales.go rather than declaring them twice; `purchase new` adds `--warehouse` and `--ref`.
