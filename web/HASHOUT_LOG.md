@@ -607,3 +607,10 @@ The five screens set `--tbl-block` to the window height less `--ls-above` (250px
 - logged: v0.8.0 · 2026-11-27
 
 The amounts column of the totals list is a fixed 16ch, not `auto`: with `auto` it widened as the total grew and the three amounts moved sideways on post (0.00003, sources the three `dd`). The form passes the loaded document's currency to `grid.setCurrency`, which returns early when it has not changed, so the label is written once per document.
+
+### src/ui/views/payments.ts · one invoice load per party
+- refers-to: src/ui/views/payments.ts :: loadInvoices; src/styles/views/payments.css :: .pay__alloc-box, .pay .tbl__fill
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+Each invoice load takes its own number and only the latest may write rows, and a pick of the party already loaded does nothing, so `open()` and a party pick no longer race to add, remove and re-add a row. The party is the shared picker; a picked party outside the first 200 is added to the local map so its invoices still load. The allocation box is a fixed eight rows with the unallocated line sticky at its foot: before, rows arriving pushed the error line and buttons (0.008 on the received form, 0.0023 on the made form). The shared filler row is hidden under `.pay`: it moved from y 281 to 633 and shrank from 358 to 6px as rows arrived, 0.082 on a goods receipt and 0.085 on the received list.
