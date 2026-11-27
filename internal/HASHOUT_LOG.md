@@ -1585,3 +1585,42 @@ Copied from internal/payments/allocate.go. The invoice is a purchase_docs row fo
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/payments/post.go. Post: draft only, allocations checked, then series.Next with the local prefix PM, then posting.PostNew (debit the supplier's payable account, credit the paid-from account, memo "Payment PM-... to CODE"), allocations inserted, then the posting step. The post answer carries paidFromBalance (the account's ledger balance after the payment) and overdrawn when it is below zero: the ledger does not know a bank's limit, so an overdraft is shown, never refused. Allocate and Cancel as on the selling side; a cancelled payment's allocations stay and stop counting.
+
+## internal/delivery {#delivery}
+
+Map: `internal/delivery/` · `load.go` note shape and loader, `service.go` audit and refusals, `make.go` make from an order, `post.go` post, `cancel.go` cancel and delete, `module.go` routes and list; `internal/cli/delivery.go` the verbs; `internal/store/migrations/0017_delivery.sql` the tables and triggers.
+
+### internal/store/migrations/0017_delivery.sql · triggers
+- refers-to: internal/store/migrations/0017_delivery.sql :: delivery_lines_no_*, delivery_notes_no_delete, delivery_notes_draft_step, delivery_notes_posted_frozen, delivery_notes_cancelled_frozen
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Modelled on 0011. A draft leaves draft only to posted, and then must carry number, posted_by, posted_at and journal_entry_id with every content column unchanged; a draft is deleted, never cancelled. The tables reference warehouses (0014) by name only; SQLite resolves the reference when a row is written.
+
+### internal/delivery/post.go · Post, issue
+- refers-to: internal/delivery/post.go :: issue, Post
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+One Store.Tx in this order: series.Next with the local prefix DN (series has no constant for it), then per line stock.IssueIn with source kind delivery_note and a positive QtyMilli, then the line's unit_cost and value are written while the note is still a draft (so the line triggers allow it, no trigger exception needed), then posting.PostNew (debit each cost of sales account, credit each inventory account, summed per account pair), then the status step. Any refusal (negative_stock from the seam, any ledger refusal) rolls back everything, the number included. The value is taken as a magnitude because the seam may answer an issue's value signed. The entry's currency is the first inventory account's currency, since stock is valued in the company currency, not the order's.
+
+### internal/delivery/make.go · Make
+- refers-to: internal/delivery/make.go :: Make, findWarehouse, orderLines
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+From a sales_docs row of kind order with status posted only. No invoice is required first: that is the owner's question. Lines are the order lines with an item that stock.IsStocked answers stocked; none gives 422 nothing_to_deliver. A note that is not cancelled on the same order gives 422 already_delivered, because there are no part deliveries in this phase. The warehouse is found by code or id with SQL on warehouses.
+
+### internal/delivery/cancel.go · Cancel
+- refers-to: internal/delivery/cancel.go :: noteMoves, Cancel, Delete
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The note's moves are found by SQL on stock_moves (source_kind delivery_note, source_id the note, not a reversal and not yet reversed), each reversed through stock.ReverseIn, then posting.ReverseIn on the entry, then the step to cancelled, in one Store.Tx. Audit delivery.cancel.
+
+### internal/cli/delivery.go · deliveryVerbs
+- refers-to: internal/cli/delivery.go :: deliveryVerbs, deliveryTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`formledger cli delivery make ORDER_ID --warehouse CODE [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `list [--status] [--order]`, `show ID`. The table reads a single note, cancel's {note, reversal}, or list's {notes}. Hooked into groups() in cli.go by one line.
