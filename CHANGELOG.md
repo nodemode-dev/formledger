@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.9.0
+
+The window has had its first design pass, and two ways to take your figures out have arrived.
+
+### New
+- Home is a working page: what customers owe you, what you owe suppliers, cash and bank, and your last five sales and purchase invoices, each a link to its screen.
+- CSV export for every list and statement, from the server and from the command line (`./formledger cli export NAME`). `docs/EXPORT.md` lists every name and its columns. The window has no export buttons yet.
+- `./formledger report snapshot` writes a plain, read-only SQLite file of your books for a spreadsheet to open, with the server stopped. `docs/SNAPSHOT.md` describes every table and gives ready queries.
+- The trial balance, the stock screen and the balance sheet say with a badge whether they agree.
+
+### Changed
+- Every list and ledger screen fills the window, with its filters in one bar, and its main button on the title row.
+- A status is a coloured badge everywhere. Codes and document numbers use the fixed-width face; amounts line up on the right.
+- The document form reads like the paper: one heading with the number and status, a tidy header block, the lines, totals under the amount column, then the buttons with the main one last. A posted document shows as read-only.
+- Profit and loss and the balance sheet are laid out as statements, with the result as the one large number at the foot.
+- The setup screens show the list beside a form panel that scrolls, with its buttons always in view. The chart of accounts is indented by level.
+- The top bar shows where you are on the left and who you are on the right. The sidebar scrolls on a short window.
+- A zero in a debit or credit column is left blank.
+
+### Fixed
+- The setup form no longer cuts off its lower fields.
+- A document line with a quantity or price but no item is now pointed out when you save, where it used to be dropped without a word.
+
+### Known issues
+- The design pass followed rules written for this app on form.md's colours and type; it has not been compared with form.md's own screens side by side.
+- The light theme, windows narrower than 1400 px and the purchase form were not looked at in this pass.
+- Totals on a draft document show 0.00 until it is saved.
+- An exported delivery note list stops at 500 notes.
+- Invoice and statement PDFs are not built yet.
+- The desktop app has not been built yet; the window runs in a browser against the server.
+
+### Under the hood
+- One page of design rules, `docs/window/DESIGN.md`, and shared page, bar, badge, field and table classes that every screen now uses.
+
 ## 0.8.0
 
 The window has now been run as a whole: a twenty-line invoice typed, posted and followed through three ledger screens, with nothing on screen moving.
