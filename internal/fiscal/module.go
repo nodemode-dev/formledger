@@ -29,6 +29,26 @@ func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	r.HandleFunc("GET /api/periods", m.auth.Require(policy.ReportsRead, m.listPeriods))
 	r.HandleFunc("POST /api/fiscal-years", m.auth.Require(policy.LedgerPost, m.createYear))
 	r.HandleFunc("POST /api/periods/{id}/lock", m.auth.Require(policy.LedgerPost, m.lock))
+	r.HandleFunc("POST /api/periods/{id}/unlock", m.auth.Require(policy.LedgerPost, m.unlock))
+	return nil
+}
+
+func (m *module) unlock(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var out Period
+	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		var before Period
+		var err error
+		if out, before, err = Unlock(r.Context(), tx, r.PathValue("id")); err != nil {
+			return err
+		}
+		return m.auth.Record(r, tx, m.auth.Actor(r, p), "period.unlock", "period", out.ID, audit.OK, map[string]any{
+			"name": out.Name, "fiscalYearId": out.FiscalYearID, "wasLockedBy": before.LockedBy, "wasLockedAt": before.LockedAt,
+		})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"period": out})
 	return nil
 }
 
