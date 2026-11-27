@@ -47,6 +47,7 @@ func groups() []group {
 		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
 		{"payables", "supplier balances, statements, ageing and the tie to the ledger", payablesVerbs()},
 		{"delivery", "delivery notes: stock out of a warehouse against a confirmed sales order", deliveryVerbs()},
+		{"stock", "warehouses, item stock settings, balances, the stock ledger, valuation and its tie to the ledger", stockVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},

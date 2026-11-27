@@ -1629,6 +1629,13 @@ As-of figures are sums of qty_milli and value over moves dated on or before the 
 
 Guards per the phase contract: every GET needs reports.read; warehouses, an item's stock settings and the stock settings need stock.post. Audit actions: warehouse.create, warehouse.update, item.stock (before and after of stocked, both accounts and the price), stock.settings. asOf defaults to today in US Eastern, the reports module's rule. `warehouse` and `item` query parameters and the `{id}` path values take a code or an id. Mounted with `stock.Module(st, accounts)` in internal/server/server.go.
 
+### internal/cli/stock.go · stockVerbs
+- refers-to: internal/cli/stock.go :: stockVerbs, stockItemSet; internal/cli/cli.go :: groups (one line)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/cli/items.go and report.go. `item-set` reads the item's stock row first only when `--price` is given, to parse the decimal in the item's currency; a flag left out is left out of the body, so the server keeps the current value. Quantities print from thousandths with trailing zeros trimmed; values in table mode use money.Format with the row's currency (valuation) or `--currency` (moves, reconcile).
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
