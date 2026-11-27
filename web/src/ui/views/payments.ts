@@ -1,4 +1,4 @@
-import { money, parseMoney, today } from "../../engine/format";
+import { money, parseMoney, qty, today } from "../../engine/format";
 import { ApiError } from "../../engine/index";
 import {
   allocatePayment,
@@ -6,13 +6,18 @@ import {
   createPayment,
   FAMILIES,
   getPayment,
+  getStockDoc,
   listAssetAccounts,
   listParties,
   listPayments,
   openInvoices,
   postPayment,
   remainder,
+  stockAction,
   updatePayment,
+  type StockDoc,
+  type StockKind,
+  type StockLine,
   type AllocationInput,
   type OpenInvoice,
   type Party,
@@ -433,4 +438,125 @@ function formView(dir: PayDir): ViewDef {
   };
 }
 
-export const views: ViewDef[] = [listView("in"), listView("out"), formView("in"), formView("out")];
+function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+  const perm = "stock.post";
+  const number = h("span", { class: "pay__number" });
+  const status = h("span", { class: "pay__badge" });
+  const value = (label: string) => {
+    const v = h("span", { class: "pay__value" });
+    return { v, el: h("div", { class: "field pay__field" }, h("span", { class: "field__label", text: label }), v) };
+  };
+  const party = value(kind === "receipt" ? "Supplier" : "Customer");
+  const date = value("Date");
+  const warehouse = value("Warehouse");
+  const memo = value("Memo");
+  const root = h("div", { class: "pay pay--stock panel", attrs: { "data-status": "new" } });
+  const tableHost = h("div", { class: "pay__table" });
+  const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
+  const cancel = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Cancel" });
+  const back = h("button", { class: "btn", attrs: { type: "button" }, text: kind === "receipt" ? "All receipts" : "All delivery notes" });
+  const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
+  root.append(
+    h("div", { class: "pay__head" }, number, status),
+    h("div", { class: "pay__grid" }, party.el, date.el, warehouse.el, memo.el),
+    tableHost,
+    error,
+    h("div", { class: "pay__actions" }, post, cancel, back),
+  );
+  host.append(root);
+  const table = mountTable<StockLine>(tableHost, {
+    label: "Lines",
+    columns: [
+      { key: "line", label: "#", width: "var(--pay-col-line)", align: "end", text: (l) => String(l.lineNo) },
+      { key: "item", label: "Item", width: "var(--pay-col-number)", text: (l) => l.item },
+      { key: "description", label: "Description", width: "auto", text: (l) => l.description },
+      { key: "qty", label: "Quantity", width: "var(--pay-col-money)", align: "end", text: (l) => qty(l.quantityMilli) },
+      { key: "amount", label: kind === "receipt" ? "Amount" : "Value", width: "var(--pay-col-money)", align: "end", text: (l) => money(l.amount) },
+    ],
+    rowKey: (l) => l.id,
+    empty: "No lines.",
+    foot: true,
+  });
+  const canPost = ctx.can(perm);
+  post.hidden = cancel.hidden = !canPost;
+  let current: StockDoc | null = null;
+  let seq = 0;
+  const setButtons = () => {
+    const st = current?.status ?? "";
+    setAttr(root, "data-status", st || "new");
+    post.disabled = st !== "draft" || !canPost;
+    cancel.disabled = st !== "posted" || !canPost;
+    setText(number, current ? current.number || "Draft" : "");
+    setText(status, st);
+  };
+  const open = async (id: string | null) => {
+    const mine = ++seq;
+    setText(error, "");
+    if (!id) {
+      current = null;
+      table.setRows([]);
+      setButtons();
+      setText(error, "No document named in the address.");
+      return;
+    }
+    table.setBusy(true);
+    try {
+      const d = await getStockDoc(ctx.api, kind, id);
+      if (mine !== seq) return;
+      current = d;
+      setText(party.v, d.party);
+      setText(date.v, d.date);
+      setText(warehouse.v, d.warehouse);
+      setText(memo.v, d.memo);
+      table.setRows(d.lines);
+      table.setFoot({ description: `${d.lines.length} lines`, amount: money(d.total) });
+      setButtons();
+    } catch (e) {
+      if (mine === seq) setText(error, e instanceof Error ? e.message : String(e));
+    } finally {
+      if (mine === seq) table.setBusy(false);
+    }
+  };
+  const act = (action: "post" | "cancel") => async () => {
+    if (!current) return;
+    const id = current.id;
+    post.disabled = cancel.disabled = true;
+    setText(error, "");
+    try {
+      await stockAction(ctx.api, kind, id, action);
+      await open(id);
+    } catch (e) {
+      setText(error, e instanceof Error ? e.message : String(e));
+      setButtons();
+    }
+  };
+  post.addEventListener("click", () => void act("post")());
+  cancel.addEventListener("click", () => void act("cancel")());
+  back.addEventListener("click", () => ctx.go(kind === "receipt" ? "goods-receipts" : "delivery-notes"));
+  return (params) => void open(params.get("id"));
+}
+
+function stockView(kind: StockKind): ViewDef {
+  let show: ((p: URLSearchParams) => void) | null = null;
+  return {
+    id: kind === "receipt" ? "goods-receipt" : "delivery-note",
+    title: kind === "receipt" ? "Goods receipt" : "Delivery note",
+    group: kind === "receipt" ? "Buying" : "Stock",
+    nav: false,
+    mount(host, ctx) {
+      show = mountStock(kind, host, ctx);
+    },
+    show(params) {
+      show?.(params);
+    },
+  };
+}
+
+export const views: ViewDef[] = [
+  listView("in"),
+  listView("out"),
+  formView("in"),
+  formView("out"),
+  stockView("delivery"),
+  stockView("receipt"),
+];
