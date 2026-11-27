@@ -78,7 +78,7 @@ function makeCard(): Card {
     { class: "tplcard is-pending", attrs: { "aria-busy": "true" } },
     h("div", { class: "tplcard__thumb" }, mini, flag),
     h("div", { class: "tplcard__text" }, name, rename, meta),
-    h("div", { class: "tplcard__actions" }, use, edit, dup, del),
+    h("div", { class: "tplcard__actions" }, use, dup, edit, del),
   );
   return { el, kind, party, rows, total, name, meta, flag, use, edit, dup, del, rename, t: null, armed: false };
 }

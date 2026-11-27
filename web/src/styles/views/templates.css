@@ -191,7 +191,7 @@
 
 .tplcard__flag {
   position: absolute;
-  inset-block-start: var(--space-2);
+  inset-block-end: var(--space-2);
   inset-inline-end: var(--space-2);
   display: inline-flex;
   align-items: center;
