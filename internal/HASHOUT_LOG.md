@@ -603,3 +603,10 @@ Every check refusal is an `httpx.APIError` with status 422 and a plain code, so 
 - logged: v0.4.0 · 2026-11-27
 
 Takes the tx, never the pool, so it can only run inside the posting transaction. One upsert with RETURNING: the first posting of a year creates the series at 1, later ones step it by one (the 0008 trigger allows exactly that). The fiscal year comes from the period the entry falls in, so the reversal of a cancelled entry takes its number from its own date's year. Format `JE-<label>-<6 digits>`; past 999999 the counter just gets wider.
+
+### internal/posting/load.go · loadEntry, periodFor
+- refers-to: internal/posting/load.go :: Entry, loadEntry, periodFor, periodByID
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The journal, fiscal and accounts packages are written in parallel, so this package reads `journal_entries`, `journal_lines`, `periods`, `fiscal_years` and `accounts` with its own SQL against the Phase 4 contract and imports none of them. Entry is this package's JSON for the answer of post and cancel; nullable columns are pointers so JSON shows null. periodFor compares `YYYY-MM-DD` text, which orders like dates; periods of a year do not overlap, and a date in no period returns nil (no error) for checkInPeriod to refuse.
