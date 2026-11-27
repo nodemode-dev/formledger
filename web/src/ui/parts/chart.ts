@@ -92,7 +92,9 @@ export function xyChart(kind: "bars" | "line", label: string, fmt: Fmt, area = f
 
   const read = (i: number | null) => {
     if (i === null) {
-      setText(f.readout, "");
+      f.readout.replaceChildren(
+        ...shown.series.map((s) => h("span", { class: "chart__key", attrs: { "data-tone": s.tone } }, h("span", { class: "chart__swatch", attrs: { "aria-hidden": "true" } }), s.name)),
+      );
       cursor.setAttribute("visibility", "hidden");
       return;
     }

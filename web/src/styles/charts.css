@@ -52,6 +52,25 @@
   text-overflow: ellipsis;
 }
 
+.chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-end: var(--space-3);
+}
+
+.chart__key[data-tone="accent"] { --oc: var(--accent); }
+.chart__key[data-tone="info"] { --oc: var(--info); }
+.chart__key[data-tone="ok"] { --oc: var(--success); }
+.chart__key[data-tone="warn"] { --oc: var(--warning); }
+
+.chart__swatch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 2px;
+  background: var(--oc, var(--accent));
+}
+
 .chart__grid {
   stroke: var(--border);
   stroke-width: 1;
