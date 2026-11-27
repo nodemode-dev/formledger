@@ -942,6 +942,13 @@ Reads sales_docs and sales_lines with SQL against the Phase 5 contract; the sale
 
 Make is one Store.Tx: the source must be an order with status posted (a confirmed order, 422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced, because this phase has no part-invoicing. The invoice is a draft with source_id, the order's currency, customer, memo and stored totals, and its lines copied row for row (amounts are not recomputed, so the invoice says exactly what the order said). The date defaults to today in US Eastern; due_date is the date plus the customer's payment_terms_days. Audit `invoice.make` on the new invoice in the same tx; a refusal (422 or 409) is recorded after the rollback on the order id, the way internal/posting records its own.
 
+### internal/invoicing/post.go · Post, ledgerLines, checkPostable
+- refers-to: internal/invoicing/post.go :: loadCustomer, sums, ledgerLines, checkPostable, Post
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One Store.Tx: checkPostable (409 not_draft; 422 no_lines, not_positive, customer_inactive, currency_mismatch), then series.Next(SI, the invoice date), then the journal entry through posting.PostNew, then the one UPDATE the 0011 triggers allow (status posted, number, journal_entry_id, posted_by, posted_at), then audit `invoice.post`. The number is taken before the entry so the entry memo can name it; because both run in the same tx, any ledger refusal (period_locked, no_period, inactive_account and the rest) rolls back the SI step too and comes back with the ledger's own code. Lines: one debit of the stored total to the customer's receivable account, then one credit per income account (sum of line subtotals) and one per tax payable account (sum of line tax), each in the order first seen on the lines, zero sums left out. The stored total is not recomputed: if it disagrees with the lines the entry does not balance and the ledger refuses it as unbalanced. A line with tax and no tax rate is 422 tax_without_rate.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
