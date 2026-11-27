@@ -51,3 +51,9 @@ WHEN (SELECT status FROM delivery_notes WHERE id = OLD.note_id) <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'delivery: a line of a posted or cancelled note cannot be deleted');
 END;
+
+CREATE TRIGGER delivery_notes_no_delete BEFORE DELETE ON delivery_notes
+WHEN OLD.status <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a posted or cancelled note cannot be deleted');
+END;
