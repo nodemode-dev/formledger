@@ -55,3 +55,24 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'journal: a posted or cancelled entry cannot be deleted');
 END;
+
+CREATE TRIGGER journal_entries_posted_frozen BEFORE UPDATE ON journal_entries
+WHEN OLD.status = 'posted' AND NOT (
+	NEW.status = 'cancelled'
+	AND OLD.reversed_by_id IS NULL
+	AND NEW.reversed_by_id IS NOT NULL
+	AND NEW.id IS OLD.id
+	AND NEW.number IS OLD.number
+	AND NEW.entry_date IS OLD.entry_date
+	AND NEW.period_id IS OLD.period_id
+	AND NEW.memo IS OLD.memo
+	AND NEW.currency IS OLD.currency
+	AND NEW.reverses_id IS OLD.reverses_id
+	AND NEW.created_by IS OLD.created_by
+	AND NEW.created_at IS OLD.created_at
+	AND NEW.posted_by IS OLD.posted_by
+	AND NEW.posted_at IS OLD.posted_at
+)
+BEGIN
+	SELECT RAISE(ABORT, 'journal: a posted entry can only change to cancelled with its reversal');
+END;
