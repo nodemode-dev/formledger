@@ -1621,6 +1621,13 @@ The account rule, in order: the code given in the body (checked: right type, not
 
 As-of figures are sums of qty_milli and value over moves dated on or before the day, not the *_after columns, because a back-dated move has a higher seq than a later-dated one; the sums are right in any order. Moves pages in seq order with the cursor's At holding the last seq. Valuation's averageCost is value times 1000 over quantity, half-up, in minor units per one whole unit, shown only when quantity is above zero and value not negative. `totals` is per currency; `total` adds every currency and is meaningful for a one-currency company. Reconcile reads the balance (debit minus credit) of every account named as an inventory account in item_stock, over entries posted or cancelled dated on or before the day, the rule of internal/reports `counted`, and answers the difference ledger minus stock.
 
+### internal/stock/module.go · Mount
+- refers-to: internal/stock/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Guards per the phase contract: every GET needs reports.read; warehouses, an item's stock settings and the stock settings need stock.post. Audit actions: warehouse.create, warehouse.update, item.stock (before and after of stocked, both accounts and the price), stock.settings. asOf defaults to today in US Eastern, the reports module's rule. `warehouse` and `item` query parameters and the `{id}` path values take a code or an id. Mounted with `stock.Module(st, accounts)` in internal/server/server.go.
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
