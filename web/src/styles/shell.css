@@ -40,6 +40,11 @@
   padding-block-end: var(--space-2);
 }
 
+.sidebar__foot {
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--border);
+}
+
 .ws-switch,
 .user-chip {
   display: grid;
@@ -360,6 +365,12 @@
   gap: var(--space-2);
 }
 
+.home__actions .btn {
+  display: inline-grid;
+  place-items: center;
+  block-size: calc(var(--control) + var(--space-1));
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -534,52 +545,6 @@
 .empty__title {
   font-weight: var(--weight-medium);
   color: var(--text-muted);
-}
-
-.status {
-  display: grid;
-  grid-template-columns: var(--space-2) minmax(0, 1fr) var(--version-w);
-  align-items: center;
-  column-gap: var(--space-2);
-  block-size: var(--status-h);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.status__dot {
-  inline-size: var(--space-2);
-  block-size: var(--space-2);
-  border-radius: 50%;
-  background: var(--text-faint);
-  transition: background-color var(--dur) var(--ease);
-}
-
-.status[data-phase="ok"] .status__dot {
-  background: var(--success);
-}
-
-.status[data-phase="degraded"] .status__dot {
-  background: var(--warning);
-}
-
-.status[data-phase="down"] .status__dot {
-  background: var(--danger);
-}
-
-.status__text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.status__version {
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  text-align: end;
-  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
