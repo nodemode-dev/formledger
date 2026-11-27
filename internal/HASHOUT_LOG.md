@@ -815,7 +815,7 @@ Same shape as internal/reports: every route is wrapped in auth.Require(reports.r
 - kind: explainer
 - logged: v0.5.0 · 2026-11-27
 
-The position takes every posted document (allTime), and counts days past due against today in US Eastern: MAX(0, julianday(today) - julianday(due date)), a whole number of days. An invoice without a due date is due on its own date. Outstanding, unallocated and the balance are summed in SQL; Go only scans.
+Without asOf the position takes every posted document (allTime) and counts days past due against today in US Eastern; with asOf it is the position as of that day (liveCTE with ?1 = asOf) and days are counted to asOf: MAX(0, julianday(today) - julianday(due date)), a whole number of days. An invoice without a due date is due on its own date. Outstanding, unallocated and the balance are summed in SQL; Go only scans.
 
 ### internal/receivables/statement.go · eventsCTE, customerStatement
 - refers-to: internal/receivables/statement.go :: eventsCTE, statementTotalsSQL, statementLinesSQL, customerStatement

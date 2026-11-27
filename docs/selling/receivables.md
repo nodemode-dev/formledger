@@ -17,7 +17,7 @@ Package `internal/receivables`. It reads; it never writes. Every route needs `re
 
 | Route | Parameters | Answer |
 | --- | --- | --- |
-| `GET /api/receivables/customers/{id}` | `{id}` is the customer id or code | `{customer, asOf, currency, outstanding, unallocated, balance, invoices:[{id, number, date, dueDate, total, allocated, outstanding, daysPastDue}], payments:[{id, number, date, amount, allocated, unallocated}]}` |
+| `GET /api/receivables/customers/{id}` | `{id}` is the customer id or code; `asOf` | `{customer, asOf, currency, outstanding, unallocated, balance, invoices:[{id, number, date, dueDate, total, allocated, outstanding, daysPastDue}], payments:[{id, number, date, amount, allocated, unallocated}]}` |
 | `GET /api/receivables/statement` | `customer` (id or code, required), `from`, `to` | `{customer, currency, from, to, opening, lines:[{date, kind, id, number, debit, credit, balance}], closing}` |
 | `GET /api/receivables/ageing` | `asOf`, `by=due` (default) or `by=date` | `{asOf, by, rows:[{customerId, code, name, currency, current, days1to30, days31to60, days61to90, over90, unallocated, total}], totals:[{currency, ...the same columns}]}` |
 | `GET /api/receivables/reconcile` | `asOf` | `{asOf, accounts:[{accountId, code, name, currency, customers, ledger, difference}], customers, ledger, difference, agrees}` |
@@ -26,7 +26,7 @@ Errors are `{"error":{"code","message"}}`: `bad_asOf`, `bad_from`, `bad_to` (400
 
 ## The position
 
-Every posted invoice and payment, whatever its date. `daysPastDue` is the whole number of days from the due date to today, and 0 when the invoice is not yet due. Only invoices with something outstanding and payments with a remainder are listed.
+Without `asOf`: every posted invoice and payment, whatever its date, with `daysPastDue` counted to today. With `asOf`: the position as of that day, by the rules above, with `daysPastDue` counted to that day. `daysPastDue` is a whole number of days, and 0 when the invoice is not yet due. Only invoices with something outstanding and payments with a remainder are listed.
 
 ## The statement
 

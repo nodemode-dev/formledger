@@ -58,8 +58,15 @@ func position(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	asOf, err := date(r, "asOf", allTime)
+	if err != nil {
+		return nil, err
+	}
 	day := today()
-	args := []any{allTime, endOfDayMS(allTime), day, c.ID}
+	if asOf != allTime {
+		day = asOf
+	}
+	args := []any{asOf, endOfDayMS(asOf), day, c.ID}
 	p := &customerPosition{Customer: c, Currency: c.Currency, Invoices: []openInvoice{}, Payments: []openPayment{}}
 	if err := db.QueryRowContext(ctx, positionTotalsSQL, args...).Scan(&p.Outstanding, &p.Unallocated, &p.Balance, &p.AsOf); err != nil {
 		return nil, err
