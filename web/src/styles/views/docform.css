@@ -29,6 +29,7 @@
 }
 
 .df-title {
+  --df-busy-w: calc(var(--space-14) + var(--space-4));
   flex: none;
   margin-inline-end: auto;
   inline-size: calc(var(--df-busy-w) * 2 + var(--space-8));
