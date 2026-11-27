@@ -137,7 +137,7 @@ One row per line of every journal entry that counts in the ledger: posted entrie
 | line_no | INTEGER | line number inside the entry |
 | account_code, account_name, account_type | TEXT | the account posted to |
 | doc_type | TEXT | the document that made the entry: `sales_invoice`, `purchase_receipt`, `purchase_invoice`, `payment_received`, `payment_made`, `delivery_note`, or `journal` for a manual entry |
-| doc_number | TEXT | that document's number, or the entry number for a manual entry |
+| doc_number | TEXT | that document's number, or the entry number for a manual entry; a reversal carries the number of what it reverses, so the pair groups together |
 | party_kind, party_code, party_name | TEXT | the customer or supplier of the document, NULL for a manual entry |
 | description | TEXT | line memo, or the entry memo when the line has none |
 | currency | TEXT | entry currency |
@@ -259,6 +259,15 @@ Stock on hand and value by warehouse:
 SELECT warehouse_code, warehouse_name, item_code, SUM(quantity) AS quantity, ROUND(SUM(value), 2) AS value
 FROM stock_moves GROUP BY warehouse_code, item_code
 HAVING SUM(quantity_milli) <> 0 ORDER BY warehouse_code, item_code;
+```
+
+Sales by customer by month (posted invoices only, so a cancelled invoice drops out; pivot month across, customer down):
+
+```sql
+SELECT month, party_code AS customer_code, party_name AS customer_name, COUNT(*) AS invoices,
+	ROUND(SUM(subtotal), 2) AS net_sales, ROUND(SUM(tax_total), 2) AS tax, ROUND(SUM(total), 2) AS gross_sales
+FROM documents WHERE doc_type = 'sales_invoice' AND status = 'posted'
+GROUP BY month, party_code ORDER BY month, party_code;
 ```
 
 Trial balance as of a date, equal to the app's own:
