@@ -308,3 +308,12 @@ Ported from form.md; only the splash hook name changed to `formledgerSplashDone`
 - logged: v0.1.0 · 2026-11-26
 
 Verbatim from form.md. On Windows the server is placed in a job object with kill-on-close, so it ends when the app ends, and `end` terminates it if it does not stop within 8 s of the app's exit.
+
+## icons/ {#icons}
+
+### icons/ · the icon set
+- refers-to: icons/32x32.png, icons/128x128.png, icons/128x128@2x.png, icons/icon.png, icons/icon.icns, icons/icon.ico
+- kind: explainer
+- logged: v0.5.0 · 2026-11-26
+
+The owner supplied the official artwork on 2026-11-26; the six originals (1024 px, with alpha) are in `assets/brand/`. This set is made from `assets/brand/formledger_icon_dark.png` by resizing with a Lanczos filter: 32, 128, 256 (`128x128@2x.png`) and 512 (`icon.png`) px PNGs, `icon.ico` holding 16, 24, 32, 48, 64, 128 and 256 px, and `icon.icns` holding 16 to 1024 px. Nothing was redrawn. The paths match `bundle.icon` in `tauri.conf.json`. `tauri build` has still not been run here, so the set is unproven in a bundle, and the splash page still shows the name in text where the donor showed its mark. When the artwork changes, remake every file from the new original rather than editing one.
