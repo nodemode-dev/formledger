@@ -1,0 +1,34 @@
+CREATE TABLE delivery_notes (
+	id TEXT PRIMARY KEY,
+	number TEXT UNIQUE,
+	doc_date TEXT NOT NULL,
+	sales_order_id TEXT NOT NULL REFERENCES sales_docs (id),
+	customer_id TEXT NOT NULL REFERENCES customers (id),
+	warehouse_id TEXT NOT NULL REFERENCES warehouses (id),
+	status TEXT NOT NULL CHECK (status IN ('draft', 'posted', 'cancelled')),
+	journal_entry_id TEXT REFERENCES journal_entries (id),
+	memo TEXT NOT NULL DEFAULT '',
+	created_by TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	posted_by TEXT,
+	posted_at INTEGER,
+	cancelled_by TEXT,
+	cancelled_at INTEGER
+) STRICT;
+
+CREATE INDEX delivery_notes_list ON delivery_notes (status, doc_date, id);
+CREATE INDEX delivery_notes_order ON delivery_notes (sales_order_id, status);
+
+CREATE TABLE delivery_lines (
+	id TEXT PRIMARY KEY,
+	note_id TEXT NOT NULL REFERENCES delivery_notes (id),
+	line_no INTEGER NOT NULL,
+	sales_line_id TEXT REFERENCES sales_lines (id),
+	item_id TEXT NOT NULL REFERENCES items (id),
+	description TEXT NOT NULL DEFAULT '',
+	quantity_milli INTEGER NOT NULL CHECK (quantity_milli > 0),
+	unit_cost INTEGER NOT NULL DEFAULT 0,
+	value INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+CREATE UNIQUE INDEX delivery_lines_note ON delivery_lines (note_id, line_no);
