@@ -178,7 +178,7 @@
 
 .grid__totals {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) 16ch;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
   inline-size: var(--grid-totals-w);
