@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.11.0
+
+FormLedger gets dashboards with charts, document templates, a short sidebar with a command palette and a full menubar, and encryption at rest.
+
+### New
+- **Dashboards:** four tiles (revenue, expenses, profit, cash) with a sparkline and the change on the period before, and six charts: revenue and expenses by month, profit, cash, receivables and payables, top customers and top items. Each chart has a data table for screen readers, and pointing at a month shows its exact figures. `docs/ledger/dashboards.md` says where every number comes from.
+- **Templates:** a Templates screen with built-in starting points and your own. A document form can be saved as a template and filled from one.
+- **Print** on the document form.
+- **A short sidebar, as in form.md:** Search, Home and Dashboards, the selling and buying documents, and a foot with Reports, Setup and Templates. Reports and Setup are pages of cards, one per screen.
+- **A command palette** (Ctrl or Cmd+Shift+P, or Search in the sidebar) that opens every screen and starts every new document from the keyboard.
+- **A full menubar for the desktop app,** ported from form.md: File (new documents, Export CSV, Print), Edit, View, Go (every screen), Window and Help. It has not been compiled or run.
+- **Encryption at rest,** as form.md does it: `formledger keygen` makes a key, `FORMLEDGER_KEY_FILE` names it, and `formledger encrypt` converts an existing ledger. `docs/ENCRYPTION.md` has the steps. Without a key the ledger is stored plain and the server says so at start.
+- **Cash on Home** can be chosen in the window, above the chart of accounts.
+- **PDFs through FormTxt:** the server asks a running FormTxt to draw a printout first and falls back to the built-in pages. `./formledger cli print` takes `--plain` and says which one answered.
+- Routes `GET /api/reports/series` and `GET /api/reports/top` behind the dashboards.
+
+### Changed
+- Buttons and empty lists look as they do in form.md.
+- Spelling is American English on screen and in the docs: "Canceled", "aging". Stored values and route names are unchanged.
+- The README follows the family's layout.
+
+### Known issues
+- Nothing creates a key for you, on the desktop or elsewhere, so encryption is off until you make one. form.md works the same way.
+- `formledger encrypt` keeps no plain copy of the old database; copy the data folder first.
+- The FormTxt printout has not been seen working: FormTxt refuses outside requests unless its window is open and a person allows them, and it holds its own templates. Every print here came from the built-in pages.
+- FormCel's engine read a snapshot with one SELECT and pivoted it; FormCel's window was not used.
+- Write Snapshot in the menubar and palette only tells you the command to run.
+- The desktop shell has not been compiled.
+
 ## 0.10.0
 
 FormLedger now looks and behaves like a member of the Form family: its shell, sign-in, page heads and fields were brought over from form.md and checked against form.md running beside it.
