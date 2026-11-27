@@ -986,6 +986,13 @@ Order of checks: fields, then 409 code_taken, then the receivable account (which
 
 Customers land before the document slices (sales_docs in 0011, payments in 0012), so each table is first looked up in sqlite_master and skipped while it does not exist; no import of those packages. The table names come from a fixed list, never from input, so the string concatenation is safe. Any row counts, whatever its status: a cancelled invoice still posted to the old receivable account.
 
+### internal/customers/update.go · Update, Changes
+- refers-to: internal/customers/update.go :: Patch, Update, Changes
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Every field is a pointer; absent means unchanged. No delete: active false is the deactivation, and reactivation is active true. A currency or receivable change runs HasDocuments first and answers 422 customer_has_documents; re-sending the current values is not a change. A new currency without a new account re-checks the current account against it. Changes returns only fields that moved, each as [before, after], for the customer.update audit row.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
@@ -1036,6 +1043,13 @@ A made order and an amendment copy the lines with their stored unit prices, tax 
 - logged: v0.5.0 · 2026-11-27
 
 From a confirmed quote only. Dated today in US Eastern (`posting.Today`) or the date asked. A quote with an order that is not cancelled is refused `has_order` unless the caller passes `again`, so a double click or a retried request does not make two orders by accident, while a deliberate second order (a repeat delivery at the quoted price) stays possible.
+
+### internal/salesflow/amend.go · Amend, checkAmendable, amendedToReplace
+- refers-to: internal/salesflow/amend.go :: checkAmendable
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+B-DOC-06. A confirmed or cancelled quote or order can be amended into a new draft of the same kind with amends_id, the same source_id and the same date unless another is asked. Refused: a draft (`is_draft`), a document that already has an amendment that is not cancelled (`already_amended`), and a confirmed document something depends on (`has_order`, `has_invoice`). The owner's decision for an order that already has an invoice: amending it is refused; cancel the invoice first (L5 reverses its ledger entry), then amend. The same check runs again when the amendment is confirmed (`amended_has_dependent`), because an invoice can be made from the order in between. Unlike B-DOC-06's wording the amendment gets its number when it is confirmed, from the contract's SQ or SO series, so drafts never use a number.
 
 ---
 
