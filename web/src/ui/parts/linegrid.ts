@@ -100,10 +100,23 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   const head = h(
     "div",
     { class: "grid__row grid__head", attrs: { role: "row" } },
-    ...["Item", "Description", "Quantity", "Unit price", "Tax", "Subtotal", "Tax amount", "Total", ""].map((t) => h("div", { class: "grid__th", attrs: { role: "columnheader" }, text: t })),
+    ...["Item", "Description", "Quantity", "Unit price", "Tax", "Subtotal", "Tax amount", "Amount", ""].map((t) => h("div", { class: "grid__th", attrs: { role: "columnheader" }, text: t })),
   );
   const body = h("div", { class: "grid__body", attrs: { role: "rowgroup" } });
-  const addBtn = h("button", { class: "btn grid__add", attrs: { type: "button" }, text: "Add line" });
+  const addBtn = h("button", { class: "btn grid__add", attrs: { type: "button", title: "Add line (Enter on the last line)" } });
+  const plus = document.createElementNS(SVG, "svg");
+  plus.setAttribute("viewBox", "0 0 16 16");
+  plus.setAttribute("width", "16");
+  plus.setAttribute("height", "16");
+  plus.setAttribute("fill", "none");
+  plus.setAttribute("stroke", "currentColor");
+  plus.setAttribute("stroke-width", "1.5");
+  plus.setAttribute("stroke-linecap", "round");
+  plus.setAttribute("aria-hidden", "true");
+  const plusPath = document.createElementNS(SVG, "path");
+  plusPath.setAttribute("d", "M8 3v10M3 8h10");
+  plus.append(plusPath);
+  addBtn.append(plus, h("span", { text: "Add line" }));
   const sumSub = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTax = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTotal = h("span", { class: "grid__sum-value grid__sum-value--total", text: fmt(0) });
@@ -135,6 +148,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   }
 
   function collect(): GridLine[] {
+    for (const r of rows) r.el.classList.toggle("is-idle", idle(r));
     emitted = rows.filter((r) => !idle(r));
     return emitted.map((r) => ({ ...r.line }));
   }
