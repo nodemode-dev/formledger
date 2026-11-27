@@ -72,9 +72,12 @@
 }
 
 .st .tbl {
-  block-size: calc(var(--row) * var(--st-rows));
-  min-block-size: calc(var(--row) * var(--st-rows));
-  overflow: auto;
+  --tbl-block: calc(var(--row) * var(--st-rows));
+  min-block-size: var(--tbl-block);
+}
+
+.st .tbl__fill {
+  visibility: hidden;
 }
 
 .st__summary {
