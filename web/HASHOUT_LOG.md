@@ -599,7 +599,7 @@ Under CPU 4x and 400 ms latency, the only node that shifted on a hard reload was
 - kind: rationale
 - logged: v0.8.0 · 2026-11-27
 
-The five screens set `--tbl-block` to the window height less `--ls-above` (250px: the shell header, title, filter bar and status line plus a bottom margin), never under eight rows, so a long trial balance or ledger scrolls inside a box that ends near the bottom of the window. The filler row is hidden and the totals stick as a row (`tfoot`), not as cells: with cells the row's own box moved when rows arrived and Chrome reported it, 0.18 on the trial balance and 0.30 on the ledger, 0.096 on the other three. Both rules sit under `.ls` until the shared table styles take them.
+The five screens set `--tbl-block` to the window height less `--ls-above` (250px: the shell header, title, filter bar and status line plus a bottom margin), never under eight rows, so a long trial balance or ledger scrolls inside a box that ends near the bottom of the window. The shared table now sizes its hidden filler from the row count and sticks the whole totals row, so these screens carry no rules of their own for it. Before that, the filler and the totals row moved when rows arrived and Chrome reported it: 0.18 on the trial balance, 0.30 on the ledger, 0.096 on the other three. Re-measured on the fixed table under CPU 4x and 400 ms latency: 0 on all five screens, with the general ledger's account picked by keyboard, every body row 30px, the header cells at y 218 and the totals cells at y 736 whether the body is short or scrolled.
 
 ### src/styles/views/grid.css · totals column
 - refers-to: src/styles/views/grid.css :: .grid__totals; src/ui/views/docform.ts :: fill
