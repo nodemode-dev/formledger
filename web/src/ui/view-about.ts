@@ -27,4 +27,6 @@ export const VIEW_ABOUT: Record<string, string> = {
   "tax-rates": "The tax codes applied to document lines, and the rate each one charges.",
   warehouses: "The places stock is kept; every stock movement names one.",
   accounts: "The chart of accounts every posting lands in, grouped by type.",
+  reports: "The ledger, the statements, both ageing lists and stock, one click each.",
+  setup: "The lists every document draws on: who you trade with, what you sell, and where it lands.",
 };
