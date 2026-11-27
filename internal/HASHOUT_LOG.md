@@ -1840,3 +1840,10 @@ Ported from form.md internal/store/store.go (Register, the vfs DSN, the 4096-byt
 - logged: v0.10.0 · 2026-11-27
 
 Revenue, expenses and profit use the statements' filter (`counted`) per month, so their totals equal `buildProfitAndLoss` for the same range. Cash, receivables and payables are balances at each month end through `balancesSQL`, with cash chosen by `cashOf` and the company's preference; receivables and payables are the accounts customers and suppliers name as their control accounts. `previous` is the same number of days just before `from`; for a balance metric its total is the balance at its last day. There is no stored base currency yet, so the series names the currency most accounts are kept in. Top rows sum posted invoices before tax by `doc_date`; cancelled invoices are left out and amounts are not converted between currencies. Checked on a year of seeded data: revenue, expenses and profit equal the profit and loss route, and the last cash point equals the balances route.
+
+### templates/template.go, templates/module.go · Document templates
+- refers-to: internal/templates/template.go :: builtins, Service.List, Service.Use, clean; internal/templates/module.go :: canWrite, Mount; internal/store/migrations/0019_templates.sql :: doc_templates
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Built-in templates live in Go, not in the table, so an upgraded database gets them without a data migration and they can never be changed; their ids start with `builtin-` and change or delete answers 409. Every route is behind `reports.read`; writing and `use` then check `sales.draft` or `purchase.draft` for the template's kind (and, on change, for the stored kind too). Lines are a JSON column because a template is read and written whole. Built-in free lines name 4100, 4900, 5100 and 5200: the starter chart's 4000 and 6000 are groups and a line cannot post to a group. `use` never writes; `currentPrice` takes the item's sale price for purchase templates too, since items carry no purchase price.
