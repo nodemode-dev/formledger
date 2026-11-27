@@ -74,3 +74,32 @@ WHEN OLD.status = 'draft' AND NEW.status <> 'draft' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'paymentsmade: a draft becomes posted only with its number, journal entry and poster');
 END;
+
+CREATE TRIGGER payments_made_posted_frozen BEFORE UPDATE ON payments_made
+WHEN OLD.status = 'posted' AND NOT (
+	NEW.status = 'cancelled'
+	AND NEW.cancelled_by IS NOT NULL
+	AND NEW.cancelled_at IS NOT NULL
+	AND NEW.id IS OLD.id
+	AND NEW.number IS OLD.number
+	AND NEW.pay_date IS OLD.pay_date
+	AND NEW.supplier_id IS OLD.supplier_id
+	AND NEW.currency IS OLD.currency
+	AND NEW.amount IS OLD.amount
+	AND NEW.paid_from_account_id IS OLD.paid_from_account_id
+	AND NEW.journal_entry_id IS OLD.journal_entry_id
+	AND NEW.memo IS OLD.memo
+	AND NEW.created_by IS OLD.created_by
+	AND NEW.created_at IS OLD.created_at
+	AND NEW.posted_by IS OLD.posted_by
+	AND NEW.posted_at IS OLD.posted_at
+)
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: a posted payment can only change to cancelled');
+END;
+
+CREATE TRIGGER payments_made_cancelled_frozen BEFORE UPDATE ON payments_made
+WHEN OLD.status = 'cancelled'
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: a cancelled payment cannot be changed');
+END;
