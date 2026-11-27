@@ -210,7 +210,7 @@
 }
 
 .grid__c-total {
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .grid__c-rm {

@@ -140,6 +140,10 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   host.append(root);
 
   function emit(): void {
+    for (const r of rows) {
+      const net = isBlank(r.line) ? "" : fmt(Math.round((r.line.qtyMilli * r.line.unitPrice) / 1000));
+      if (r.total.textContent !== net) setText(r.total, net);
+    }
     o.onChange(collect());
   }
 
@@ -390,7 +394,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         if (lt) {
           setText(r.sub, fmt(lt.subtotal));
           setText(r.taxAmt, fmt(lt.tax));
-          setText(r.total, fmt(lt.total));
+          setText(r.total, fmt(lt.subtotal));
         } else clearTotals(r);
       }
       setText(sumSub, fmt(t.subtotal));
