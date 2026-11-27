@@ -97,7 +97,9 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     if (!list) return;
     const r = input.getBoundingClientRect();
     list.style.left = `${Math.round(r.left)}px`;
-    list.style.top = `${Math.round(r.bottom)}px`;
+    const room = list.offsetHeight || 9 * 32;
+    const below = r.bottom + room <= window.innerHeight || r.top < room;
+    list.style.top = `${Math.round(below ? r.bottom : r.top - room)}px`;
     list.style.width = `${Math.max(Math.round(r.width), 240)}px`;
   }
 
@@ -136,6 +138,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
       const pool = accept ? all.filter((e) => accept(toPicked(e))) : all;
       const hits = filterEntries(pool, input.value, ROWS);
       paint(hits, hits.length ? "" : "No match");
+      place();
     } catch (err) {
       if (mine !== token || !open) return;
       paint([], err instanceof Error ? err.message : "Could not load the list");
@@ -150,6 +153,8 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
       open = true;
       setAttr(el, "hidden", null);
       setAttr(input, "aria-expanded", "true");
+      window.addEventListener("scroll", place, true);
+      window.addEventListener("resize", place);
     }
     void refresh();
   }
@@ -158,6 +163,8 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     if (!open) return;
     open = false;
     token++;
+    window.removeEventListener("scroll", place, true);
+    window.removeEventListener("resize", place);
     if (list) setAttr(list, "hidden", "");
     setAttr(input, "aria-expanded", "false");
     mark(-1);
