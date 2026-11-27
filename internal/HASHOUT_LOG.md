@@ -1098,6 +1098,13 @@ Written after internal/invoicing/post.go with the sides swapped. Checks: draft (
 
 Copied with cp from internal/invoicing/cancel.go and edited by hand: package name, messages, table purchase_docs, audit action bill.cancel. Refused with 422 has_allocations while posted payments made are allocated to it (allocated reads payment_made_allocations joined to payments_made only when sqlite_master has both). Otherwise posting.ReverseIn and the posted-to-cancelled step that purchase_docs_posted_frozen allows (status, cancelled_by, cancelled_at).
 
+### internal/billing/view.go · View, Get
+- refers-to: internal/billing/view.go :: View, Get
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The read behind GET /api/purchase/invoices/{id}, on Store.R: the invoice with its lines, `outstanding`, and `journalEntryNumber` once posted. Moved out of the donor's module.go into its own file.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
