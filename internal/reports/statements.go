@@ -3,6 +3,7 @@ package reports
 import (
 	"context"
 	"database/sql"
+	"strings"
 )
 
 type statementLine struct {
@@ -103,16 +104,7 @@ func statementQuery(from, to string, kinds []string) (string, []any) {
 		marks += "?"
 		args = append(args, k)
 	}
-	return replaceOnce(statementSQL, "%s", marks), args
-}
-
-func replaceOnce(s, old, new string) string {
-	for i := 0; i+len(old) <= len(s); i++ {
-		if s[i:i+len(old)] == old {
-			return s[:i] + new + s[i+len(old):]
-		}
-	}
-	return s
+	return strings.Replace(statementSQL, "%s", marks, 1), args
 }
 
 func buildProfitAndLoss(ctx context.Context, db *sql.DB, from, to string) (*profitAndLoss, error) {
