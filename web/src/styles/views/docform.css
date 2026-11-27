@@ -127,6 +127,10 @@
   block-size: var(--control);
 }
 
+.df-fields input[type="date"].input {
+  padding-inline: var(--space-2);
+}
+
 .df-field--party {
   grid-column: span 3;
 }
