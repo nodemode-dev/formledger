@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -36,58 +35,6 @@ type Def struct {
 
 var Defs = []Def{
 	{Key: "instance.name", Kind: Text, Default: "FormLedger"},
-	{Key: "instance.public_url", Kind: Text},
-	{Key: "net.trust_proxy", Kind: Bool, Default: "false", Env: "FORMLEDGER_TRUST_PROXY"},
-	{Key: "auth.session_days", Kind: Int, Default: "90", Min: 1, Max: 365},
-	{Key: "auth.signup", Kind: Enum, Default: "invite", Options: []string{"invite", "domain", "open"}},
-	{Key: "auth.signup_domains", Kind: Text},
-	{Key: "workspaces.member_create", Kind: Bool, Default: "true"},
-	{Key: "sso.google.client_id", Kind: Text},
-	{Key: "sso.google.client_secret", Kind: Secret},
-	{Key: "sso.microsoft.client_id", Kind: Text},
-	{Key: "sso.microsoft.client_secret", Kind: Secret},
-	{Key: "sso.microsoft.tenant", Kind: Text, Default: "common"},
-	{Key: "sso.oidc.name", Kind: Text},
-	{Key: "sso.oidc.issuer", Kind: Text},
-	{Key: "sso.oidc.client_id", Kind: Text},
-	{Key: "sso.oidc.client_secret", Kind: Secret},
-	{Key: "sso.saml.name", Kind: Text},
-	{Key: "sso.saml.metadata", Kind: Text},
-	{Key: "sso.saml.email_attr", Kind: Text},
-	{Key: "sso.saml.name_attr", Kind: Text},
-	{Key: "auth.saml_only", Kind: Bool, Default: "false"},
-	{Key: "mail.mode", Kind: Enum, Default: "off", Options: []string{"off", "smtp", "gmail", "graph"}},
-	{Key: "mail.from", Kind: Text},
-	{Key: "mail.smtp.host", Kind: Text},
-	{Key: "mail.smtp.port", Kind: Int, Default: "587", Min: 1, Max: 65535},
-	{Key: "mail.smtp.user", Kind: Text},
-	{Key: "mail.smtp.password", Kind: Secret},
-	{Key: "mail.smtp.security", Kind: Enum, Default: "starttls", Options: []string{"starttls", "tls", "none"}},
-	{Key: "mail.oauth.client_id", Kind: Text},
-	{Key: "mail.oauth.client_secret", Kind: Secret},
-	{Key: "mail.oauth.refresh_token", Kind: Secret},
-	{Key: "mail.oauth.account", Kind: Text},
-	{Key: "trash.days", Kind: Int, Default: "30", Env: "FORMLEDGER_TRASH_DAYS", Min: 0, Max: 3650},
-	{Key: "files.max_upload_mb", Kind: Int, Default: "50", Min: 1, Max: 2048},
-	{Key: "audit.retention_days", Kind: Int, Default: "0", Min: 0, Max: 36500},
-	{Key: "update.check", Kind: Bool, Default: "true", Env: "FORMLEDGER_UPDATE_CHECK"},
-	{Key: "docs.print_page_size", Kind: Enum, Default: "a4", Options: []string{"a4", "letter"}},
-	{Key: "https.auto", Kind: Bool, Default: "false"},
-	{Key: "https.domain", Kind: Text},
-	{Key: "tunnel.mode", Kind: Enum, Default: "off", Options: []string{"off", "quick", "token"}},
-	{Key: "tunnel.token", Kind: Secret},
-	{Key: "tunnel.autostart", Kind: Bool, Default: "false"},
-	{Key: "history.days", Kind: Int, Default: "30", Min: 0, Max: 3650},
-	{Key: "push.vapid_private", Kind: Secret},
-	{Key: "notify.email_delay_minutes", Kind: Int, Default: "10", Min: 1, Max: 1440},
-	{Key: "sites.key", Kind: Secret},
-	{Key: "ai.enabled", Kind: Bool, Default: "true"},
-	{Key: "ai.default_model", Kind: Text},
-	{Key: "ai.transcribe_model", Kind: Text},
-	{Key: "ai.user_limit_per_hour", Kind: Int, Default: "200", Min: 1, Max: 100000},
-	{Key: "ai.web.mode", Kind: Enum, Default: "off", Options: []string{"off", "searxng", "brave"}},
-	{Key: "ai.web.url", Kind: Text},
-	{Key: "ai.web.key", Kind: Secret},
 }
 
 var byKey = func() map[string]Def {
@@ -231,13 +178,6 @@ func normalize(d Def, v string) (string, error) {
 			}
 		}
 		return "", &FieldError{d.Key, "expected one of " + strings.Join(d.Options, ", ")}
-	}
-	if d.Key == "instance.public_url" && v != "" {
-		u, err := url.Parse(v)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return "", &FieldError{d.Key, "expected an absolute http or https address"}
-		}
-		return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/"), nil
 	}
 	return v, nil
 }
