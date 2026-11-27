@@ -600,3 +600,10 @@ Under CPU 4x and 400 ms latency, the only node that shifted on a hard reload was
 - logged: v0.8.0 · 2026-11-27
 
 The five screens set `--tbl-block` to the window height less `--ls-above` (250px: the shell header, title, filter bar and status line plus a bottom margin), never under eight rows, so a long trial balance or ledger scrolls inside a box that ends near the bottom of the window. The filler row is hidden and the totals stick as a row (`tfoot`), not as cells: with cells the row's own box moved when rows arrived and Chrome reported it, 0.18 on the trial balance and 0.30 on the ledger, 0.096 on the other three. Both rules sit under `.ls` until the shared table styles take them.
+
+### src/styles/views/grid.css · totals column
+- refers-to: src/styles/views/grid.css :: .grid__totals; src/ui/views/docform.ts :: fill
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The amounts column of the totals list is a fixed 16ch, not `auto`: with `auto` it widened as the total grew and the three amounts moved sideways on post (0.00003, sources the three `dd`). The form passes the loaded document's currency to `grid.setCurrency`, which returns early when it has not changed, so the label is written once per document.
