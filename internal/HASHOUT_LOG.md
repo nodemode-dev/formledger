@@ -626,6 +626,13 @@ Every method that combines two amounts checks the code first and answers ErrCurr
 
 Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed with a 128-bit product (math/bits Mul64 and Div64) so no step overflows or uses a float; the units left over go one each to the largest remainders, ties to the earlier index (stable sort). A negative total is split by magnitude and every share negated, so shares of a refund mirror the sale. Zero weights are allowed and get zero; all-zero, negative or overflowing weights are errors. The shares always sum to the total exactly.
 
+### internal/money/json.go · UnmarshalJSON, MinorFromJSON
+- refers-to: internal/money/json.go :: UnmarshalJSON, MinorFromJSON
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`minor` is decoded as a raw JSON token, never through float64, and must be an optional minus followed by digits only: 1050.5, 1050.0, 1e3, "1050" and null are refused with ErrNotInteger; a value past int64 is ErrOverflow. Both keys are required and the code must be in the table. MarshalJSON writes the integer with strconv and does not check the code, so a zero Amount in a response still encodes; validation happens on the way in. Handlers that take a bare integer amount field can call MinorFromJSON on a json.RawMessage.
+
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
 - kind: rationale
@@ -678,6 +685,20 @@ Columns exactly as the Phase 4 contract, plus indexes: (entry_date, id), (status
 - logged: v0.4.0 · 2026-11-27
 
 Amounts arrive as `json.RawMessage` so a float (`1.5`, `1e2`) or a string (`"100"`) is refused with 400 bad_amount naming the line, instead of being silently truncated or failing inside the generic decoder. null or absent reads as 0. Nullable columns (number, period_id, reverses_id, reversed_by_id, posted_by, posted_at) read as "" or 0 in JSON. Currency is upper-cased, defaults to money.DefaultCurrency and must be one money.Exponent knows. DraftInput fields are pointers so PATCH can tell absent from empty.
+
+### internal/journal/draft.go and read.go · Create, Update, Delete, Get
+- refers-to: internal/journal/draft.go :: resolveLines, draftStatus, Create, Update, Delete; internal/journal/read.go :: Get, entryCols
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Functions take a store.Querier so the module runs them inside one `Store.Tx` on the writer together with the audit row. A draft may hold one line and may hold zero-amount lines or inactive or group accounts; posting refuses those (contract). An unknown account code answers 422 unknown_account. A non-draft answers 409 not_draft before any SQL touches it, so the triggers are a backstop and not the normal path. Update with `lines` deletes and reinserts every line, numbered 1..n. period_id and number stay NULL in a draft; posting sets them.
+
+### internal/journal/list.go · ParseFilter, List
+- refers-to: internal/journal/list.go :: ParseFilter, List
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Newest first by (entry_date, created_at, id) descending, keyset paging with a row-value comparison. The cursor reuses httpx.Cursor: `At` is created_at, `ID` is `date|id`. One extra row is read to know whether a next page exists. Lines are not returned in the list; totals and lineCount are.
 
 ### internal/posting/refusal.go · refuse, IsRefusal
 - refers-to: internal/posting/refusal.go :: refuse, IsRefusal
