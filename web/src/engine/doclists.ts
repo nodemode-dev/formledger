@@ -32,16 +32,17 @@ export interface DocListSpec {
   paged: boolean;
   form: string;
   newAction: string | null;
+  empty: string;
 }
 
 export const DOC_LISTS: readonly DocListSpec[] = [
-  { id: "quotes", title: "Quotes", group: "Selling", path: "/api/sales/docs", kind: "quote", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft" },
-  { id: "sales-orders", title: "Sales orders", group: "Selling", path: "/api/sales/docs", kind: "order", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft" },
-  { id: "sales-invoices", title: "Sales invoices", group: "Selling", path: "/api/sales/docs", kind: "invoice", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft" },
-  { id: "delivery-notes", title: "Delivery notes", group: "Stock", path: "/api/delivery/notes", kind: "", key: "notes", party: "customer", totalLabel: "Stock value", paged: false, form: "delivery-note", newAction: null },
-  { id: "purchase-orders", title: "Purchase orders", group: "Buying", path: "/api/purchase/docs", kind: "order", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "purchase-doc", newAction: "purchase.draft" },
-  { id: "goods-receipts", title: "Goods receipts", group: "Buying", path: "/api/purchase/docs", kind: "receipt", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "goods-receipt", newAction: null },
-  { id: "purchase-invoices", title: "Purchase invoices", group: "Buying", path: "/api/purchase/docs", kind: "invoice", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "purchase-doc", newAction: "purchase.draft" },
+  { id: "quotes", title: "Quotes", group: "Selling", path: "/api/sales/docs", kind: "quote", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft", empty: "Quotes you send to customers appear here. Use New to draft the first one." },
+  { id: "sales-orders", title: "Sales orders", group: "Selling", path: "/api/sales/docs", kind: "order", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft", empty: "Orders customers have placed appear here. Use New, or make one from a quote." },
+  { id: "sales-invoices", title: "Sales invoices", group: "Selling", path: "/api/sales/docs", kind: "invoice", key: "docs", party: "customer", totalLabel: "Total", paged: true, form: "sales-doc", newAction: "sales.draft", empty: "Invoices you bill to customers appear here. Use New to draft the first one." },
+  { id: "delivery-notes", title: "Delivery notes", group: "Stock", path: "/api/delivery/notes", kind: "", key: "notes", party: "customer", totalLabel: "Stock value", paged: false, form: "delivery-note", newAction: null, empty: "Goods sent to customers appear here. Make a delivery note from a confirmed sales order." },
+  { id: "purchase-orders", title: "Purchase orders", group: "Buying", path: "/api/purchase/docs", kind: "order", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "purchase-doc", newAction: "purchase.draft", empty: "Orders you place with suppliers appear here. Use New to draft the first one." },
+  { id: "goods-receipts", title: "Goods receipts", group: "Buying", path: "/api/purchase/docs", kind: "receipt", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "goods-receipt", newAction: null, empty: "Goods received from suppliers appear here. Make a receipt from a confirmed purchase order." },
+  { id: "purchase-invoices", title: "Purchase invoices", group: "Buying", path: "/api/purchase/docs", kind: "invoice", key: "docs", party: "supplier", totalLabel: "Total", paged: true, form: "purchase-doc", newAction: "purchase.draft", empty: "Bills from suppliers appear here. Use New to enter the first one." },
 ];
 
 export const PAGE_SIZE = 100;
