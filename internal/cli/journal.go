@@ -189,7 +189,7 @@ func (e *env) entryTable(raw json.RawMessage) error {
 	if ls, ok := m["lines"].([]any); ok {
 		for _, x := range ls {
 			l, _ := x.(map[string]any)
-			rows = append(rows, []string{str(l, "account", "accountCode", "code"), amount(minor(l, "debit"), cur), amount(minor(l, "credit"), cur), str(l, "memo")})
+			rows = append(rows, []string{str(l, "account", "accountCode", "code", "accountId"), amount(minor(l, "debit"), cur), amount(minor(l, "credit"), cur), str(l, "memo")})
 		}
 	}
 	head := []string{"ACCOUNT", "DEBIT", "CREDIT", "MEMO"}
