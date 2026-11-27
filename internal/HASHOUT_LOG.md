@@ -1186,7 +1186,7 @@ Routes under `/api/sales/docs/{id}/`: `confirm`, `cancel`, `make-order` (`{date?
 - kind: explainer
 - logged: v0.5.0 · 2026-11-27
 
-`sales confirm|cancel|make-order|amend|chain ID`. The `sales` group belongs to the sales documents slice (internal/cli/sales.go); Run takes the first group of a name, so these verbs join it in cli.go as `append(salesVerbs(), salesFlowVerbs()...)` instead of a second `sales` group. `--again` sends `?again=1`. The chain table prints the documents before in order from the oldest, then this one, then those after.
+`sales confirm|cancel|make-order|amend|chain ID`. The `sales` group belongs to the sales documents slice (internal/cli/sales.go); Run takes the first group of a name, so these verbs join it in cli.go as `append(salesVerbs(), salesFlowVerbs()...)` instead of a second `sales` group. `--again` sends `?again=1`. The chain table prints the documents before, then this one, then those after, each list oldest first as the server sorts it by createdAt.
 
 ---
 
@@ -1281,3 +1281,45 @@ Tax on one line is subtotal times rate_bp over 10000 through money.MulRate with 
 - logged: v0.5.0 · 2026-11-27
 
 rateBp arrives as json.RawMessage and goes through money.MinorFromJSON, so 7.25 or "7.25" is refused with bad_rate instead of a decode error. The payable account must be a liability that is not a group (coa.Resolve, then type and is_group). A rate already on a sales line never changes (rate_in_use): a posted line keeps its tax amount, but a changed rate would make the line disagree with its tax rate row; a new rate is a new row. inUse looks for sales_lines in sqlite_master first because that table belongs to another slice and may not exist yet. Resolve refuses an inactive rate so new lines cannot pick it.
+
+### internal/taxrates/module.go · routes
+- refers-to: internal/taxrates/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+GET /api/tax-rates behind reports.read on Store.R; POST and PATCH behind sales.post, each change and its audit row (taxrate.create, taxrate.update with before and after) in one store.Tx. Mounted by one line in internal/server/server.go: `taxrates.Module(accounts)`.
+
+### internal/items/item.go · income, DefaultIncome, parsePrice
+- refers-to: internal/items/item.go :: income, DefaultIncome, parsePrice, taxRate
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+salePrice arrives as json.RawMessage through money.MinorFromJSON so 19.99 answers bad_price. The income account must be an active income account, not a group, in the item's currency. Left out, it defaults to the active non-group income account with the lowest code (4100 Sales in the starter chart): one rule a person can predict, with no special code baked in. The tax rate is resolved through taxrates.Resolve, the merged-in-this-slice package, so an inactive rate is refused.
+
+### internal/items/read.go · List
+- refers-to: internal/items/read.go :: List, Resolve
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+q matches lower(code) or lower(name) with LIKE, escaping % and _ so they match literally. The cursor is httpx.Cursor with an offset, as the journal list uses; one extra row is read to know whether a next page exists. Resolve is the seam for later packages and refuses inactive items.
+
+### internal/items/write.go · Create, Update
+- refers-to: internal/items/write.go :: Create, Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+No delete: an item named by a sales line must stay readable, so active false retires it. Changing the income account or price affects only lines written afterwards, because a sales line copies unit_price, tax_rate_id and income_account_id when it is written. taxRate "" in a patch clears the default. Currency is fixed at create.
+
+### internal/items/module.go · routes
+- refers-to: internal/items/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Reads behind reports.read, so the sales role can list; create and update behind sales.post (owner, accountant), audit item.create and item.update in the same store.Tx. Mounted by one line in internal/server/server.go: `items.Module(accounts)`.
+
+### internal/cli/items.go · parseRateBP
+- refers-to: internal/cli/items.go :: parseRateBP, itemsAdd, itemsUpdate
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A rate ending in % is split at the dot with strings.Cut; the fraction is padded to two digits, so 7.25% is 7*100+25 = 725 and 8.5% is 850, with no float. More than two decimals is a usage error. Without %, the value is whole basis points. Prices go through money.Parse with the item's currency. The helper is rateDigits because the sales verbs already declare digits in the same package. Update flags are read with flag.Visit so an empty value (for example --description "") still counts as given.
