@@ -930,6 +930,13 @@ Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post
 
 Reads sales_docs and sales_lines with SQL against the Phase 5 contract; the sales documents package is not imported. Outstanding is the one definition the payments and receivables slices mirror in SQL: a cancelled invoice owes 0, any other invoice owes total minus the sum of payment_allocations whose payment is posted. payments and payment_allocations belong to another slice, so allocated asks sqlite_master first and counts nothing when either table is missing. A document that is not an invoice answers 404 invoice_not_found.
 
+### internal/invoicing/make.go · Service, Make
+- refers-to: internal/invoicing/make.go :: Service, refuse, record, refused, addDays, Make
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Make is one Store.Tx: the source must be an order with status posted (a confirmed order, 422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced, because this phase has no part-invoicing. The invoice is a draft with source_id, the order's currency, customer, memo and stored totals, and its lines copied row for row (amounts are not recomputed, so the invoice says exactly what the order said). The date defaults to today in US Eastern; due_date is the date plus the customer's payment_terms_days. Audit `invoice.make` on the new invoice in the same tx; a refusal (422 or 409) is recorded after the rollback on the order id, the way internal/posting records its own.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
