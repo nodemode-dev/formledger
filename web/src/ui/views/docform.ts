@@ -1,3 +1,319 @@
-import type { ViewDef } from "../views";
+import {
+  SPECS,
+  actionState,
+  amendDoc,
+  cancelDoc,
+  confirmDoc,
+  confirmLabel,
+  kindLabel,
+  loadDoc,
+  makeNext,
+  saveDraft,
+  statusLabel,
+  type Doc,
+  type Draft,
+  type Family,
+  type FamilySpec,
+} from "../../engine/docform";
+import { money, today } from "../../engine/format";
+import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
+import { mountPicker, type PickerHandle } from "../parts/picker";
+import type { ViewContext, ViewDef } from "../views";
 
-export const views: ViewDef[] = [];
+const SVG = "http://www.w3.org/2000/svg";
+
+function glyph(d: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
+}
+
+const GLYPHS = {
+  save: "M3 2.5h8l2.5 2.5v8.5h-10.5z M5.5 2.5v3.5h5v-3.5 M5 13.5v-4h6v4",
+  confirm: "M3 8.5l3 3 7-7",
+  cancel: "M4 4l8 8 M12 4l-8 8",
+  amend: "M10.5 2.5l3 3-8 8h-3v-3z",
+  make: "M3 8h9 M9 4.5l3.5 3.5-3.5 3.5",
+};
+
+function button(label: string, d: string, primary = false): HTMLButtonElement {
+  const b = h("button", { class: primary ? "btn btn--primary df-btn" : "btn df-btn", attrs: { type: "button" } });
+  b.append(glyph(d), h("span", { class: "df-btn__label", text: label }));
+  b.disabled = true;
+  return b;
+}
+
+function field(label: string, control: HTMLElement): HTMLElement {
+  return h("label", { class: "field df-field" }, h("span", { class: "field__label", text: label }), control);
+}
+
+function sameLines(a: GridLine[], b: GridLine[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((l, i) => {
+    const o = b[i];
+    if (!o) return false;
+    return l.itemId === o.itemId && l.description === o.description && l.qtyMilli === o.qtyMilli && l.unitPrice === o.unitPrice && l.taxRateId === o.taxRateId;
+  });
+}
+
+function emptyTotals(): GridTotals {
+  return { lines: [], subtotal: 0, tax: 0, total: 0 };
+}
+
+function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+  const firstKind = spec.kinds[0]?.id ?? "order";
+  let doc: Doc | null = null;
+  let newKind = firstKind;
+  let loadSeq = 0;
+
+  const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
+
+  const kindSelect = h("select", { class: "input df-kind", attrs: { "aria-label": "Kind" } });
+  for (const k of spec.kinds) kindSelect.append(h("option", { attrs: { value: k.id }, text: k.label }));
+  const numberText = h("span", { class: "df-number", text: "New draft" });
+  const statusText = h("span", { class: "df-status", attrs: { "data-status": "draft" }, text: "Draft" });
+  const busyText = h("span", { class: "df-busy", attrs: { "aria-live": "polite" }, text: "Working" });
+  const head = h("div", { class: "df-head" }, kindSelect, numberText, statusText, busyText);
+
+  const partyHost = h("div", { class: "df-picker" });
+  const dateInput = h("input", { class: "input", attrs: { type: "date", required: "" } });
+  const dueInput = h("input", { class: "input", attrs: { type: "date" } });
+  const refInput = h("input", { class: "input", attrs: { type: "text", maxlength: "120", autocomplete: "off" } });
+  const warehouseHost = h("div", { class: "df-picker" });
+  const memoInput = h("input", { class: "input", attrs: { type: "text", maxlength: "500", autocomplete: "off" } });
+  const fields = h(
+    "div",
+    { class: "df-fields" },
+    h("div", { class: "field df-field df-field--party" }, partyHost),
+    field("Date", dateInput),
+    field("Due date", dueInput),
+    ...(spec.hasReference ? [field("Supplier reference", refInput)] : []),
+    h("div", { class: "field df-field" }, warehouseHost),
+    h("label", { class: "field df-field df-field--notes" }, h("span", { class: "field__label", text: "Notes" }), memoInput),
+  );
+
+  const gridHost = h("div", { class: "df-lines" });
+  const errorLine = h("p", { class: "df-error", attrs: { role: "alert" } });
+
+  const saveBtn = button("Save draft", GLYPHS.save);
+  const confirmBtn = button("Confirm", GLYPHS.confirm, true);
+  const cancelBtn = button("Cancel", GLYPHS.cancel);
+  const amendBtn = button("Amend", GLYPHS.amend);
+  const makeBtns = new Map(spec.makes.map((m) => [m.key, button(m.label, GLYPHS.make)]));
+  const actions = h("div", { class: "df-actions" }, saveBtn, confirmBtn, cancelBtn, amendBtn, h("span", { class: "df-actions__gap" }), ...makeBtns.values());
+
+  root.append(head, fields, gridHost, errorLine, actions);
+  host.append(root);
+
+  const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
+  const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined });
+
+  const setError = (message: string) => setText(errorLine, message);
+
+  const setValue = (input: HTMLInputElement | HTMLSelectElement, value: string) => {
+    if (input.value !== value) input.value = value;
+  };
+
+  const setDenied = (b: HTMLButtonElement, denied: boolean) => {
+    b.classList.toggle("is-denied", denied);
+    setAttr(b, "aria-hidden", denied ? "true" : null);
+  };
+
+  const refresh = () => {
+    const state = actionState(spec, doc, ctx.can, warehouse.get()?.id ?? "");
+    const kind = doc?.kind ?? newKind;
+    const postAction = kind === "invoice" ? spec.postAction : spec.draftAction;
+    saveBtn.disabled = !state.save;
+    confirmBtn.disabled = !state.confirm;
+    cancelBtn.disabled = !state.cancel;
+    amendBtn.disabled = !state.amend;
+    setDenied(saveBtn, !ctx.can(spec.draftAction));
+    setDenied(amendBtn, !ctx.can(spec.draftAction));
+    setDenied(confirmBtn, !ctx.can(postAction));
+    setDenied(cancelBtn, !ctx.can(postAction));
+    setText(confirmBtn.querySelector(".df-btn__label") as HTMLElement, confirmLabel(kind));
+    for (const m of spec.makes) {
+      const b = makeBtns.get(m.key) as HTMLButtonElement;
+      b.disabled = !state.makes[m.key];
+      setDenied(b, !ctx.can(m.action) || !spec.kinds.some((k) => k.id === m.from));
+    }
+    const editable = !doc || doc.status === "draft";
+    kindSelect.disabled = !!doc;
+    for (const input of [dateInput, dueInput, refInput, memoInput]) input.readOnly = !editable;
+    party.setDisabled(!editable);
+    warehouse.setDisabled(!editable && spec.family === "purchase");
+    setText(numberText, doc ? doc.number || "Draft, not numbered" : "New draft");
+    const status = doc?.status ?? "draft";
+    setAttr(statusText, "data-status", status);
+    setText(statusText, `${kindLabel(spec, kind)} · ${statusLabel(kind, status)}${doc ? ` · ${doc.currency} ${money(doc.total)}` : ""}`);
+  };
+
+  const writeTotals = (d: Doc) => {
+    grid.setTotals({
+      lines: d.lines.map((l) => ({ subtotal: l.lineSubtotal, tax: l.lineTax, total: l.lineTotal })),
+      subtotal: d.subtotal,
+      tax: d.taxTotal,
+      total: d.total,
+    });
+  };
+
+  const fill = async (d: Doc) => {
+    doc = d;
+    setValue(kindSelect, d.kind);
+    setValue(dateInput, d.date);
+    setValue(dueInput, d.dueDate);
+    setValue(refInput, d.reference);
+    setValue(memoInput, d.memo);
+    const lines: GridLine[] = d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
+    if (!sameLines(grid.getLines(), lines)) grid.setLines(lines);
+    writeTotals(d);
+    grid.setReadOnly(d.status !== "draft");
+    refresh();
+    await Promise.all([
+      party.get()?.id === d.partyId ? Promise.resolve() : party.setById(d.partyId),
+      !d.warehouseId || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
+    ]);
+    refresh();
+  };
+
+  const reset = (kind: string) => {
+    doc = null;
+    newKind = spec.kinds.some((k) => k.id === kind) ? kind : firstKind;
+    setValue(kindSelect, newKind);
+    setValue(dateInput, today());
+    setValue(dueInput, "");
+    setValue(refInput, "");
+    setValue(memoInput, "");
+    party.set(null);
+    if (grid.getLines().length) grid.setLines([]);
+    grid.setTotals(emptyTotals());
+    grid.setReadOnly(false);
+    setError("");
+    refresh();
+  };
+
+  const draft = (): Draft => ({
+    kind: doc?.kind ?? newKind,
+    date: dateInput.value,
+    dueDate: dueInput.value,
+    partyId: party.get()?.id ?? "",
+    warehouseId: warehouse.get()?.id ?? "",
+    reference: refInput.value,
+    memo: memoInput.value,
+    lines: grid.getLines(),
+  });
+
+  let running = false;
+  const run = async (work: () => Promise<void>) => {
+    if (running) return;
+    running = true;
+    setError("");
+    root.setAttribute("aria-busy", "true");
+    const done = delayedIndicator(
+      () => busyText.classList.add("is-on"),
+      () => busyText.classList.remove("is-on"),
+    );
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      done();
+      root.removeAttribute("aria-busy");
+      running = false;
+    }
+  };
+
+  const save = async (): Promise<Doc> => {
+    const wasNew = !doc;
+    const saved = await saveDraft(ctx.api, spec, doc?.id ?? null, draft());
+    await fill(saved);
+    if (wasNew) ctx.go(spec.view, { id: saved.id });
+    return saved;
+  };
+
+  saveBtn.addEventListener("click", () => run(async () => void (await save())));
+  confirmBtn.addEventListener("click", () =>
+    run(async () => {
+      const saved = await save();
+      await fill(await confirmDoc(ctx.api, spec, saved));
+    }),
+  );
+  cancelBtn.addEventListener("click", () =>
+    run(async () => {
+      if (doc) await fill(await cancelDoc(ctx.api, spec, doc));
+    }),
+  );
+  amendBtn.addEventListener("click", () =>
+    run(async () => {
+      if (doc) ctx.go(spec.view, { id: await amendDoc(ctx.api, spec, doc) });
+    }),
+  );
+  for (const m of spec.makes) {
+    (makeBtns.get(m.key) as HTMLButtonElement).addEventListener("click", () =>
+      run(async () => {
+        if (doc) ctx.go(m.target, { id: await makeNext(ctx.api, spec, doc, m, warehouse.get()?.id ?? "") });
+      }),
+    );
+  }
+  kindSelect.addEventListener("change", () => {
+    if (doc) return;
+    newKind = kindSelect.value;
+    refresh();
+  });
+  root.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (!saveBtn.disabled) saveBtn.click();
+    }
+  });
+
+  reset(newKind);
+
+  return (params) => {
+    const id = params.get("id");
+    if (!id) {
+      const kind = params.get("kind") ?? firstKind;
+      if (doc || kind !== newKind) reset(kind);
+      return;
+    }
+    if (doc?.id === id) return;
+    const seq = ++loadSeq;
+    void run(async () => {
+      const d = await loadDoc(ctx.api, spec, id);
+      if (seq === loadSeq) await fill(d);
+    });
+  };
+}
+
+function formView(family: Family): ViewDef {
+  const spec = SPECS[family];
+  let show: ((params: URLSearchParams) => void) | null = null;
+  return {
+    id: spec.view,
+    title: spec.title,
+    group: family === "sales" ? "Selling" : "Buying",
+    nav: false,
+    mount(host, ctx) {
+      show = mountForm(spec, host, ctx);
+    },
+    show(params) {
+      show?.(params);
+    },
+  };
+}
+
+export const views: ViewDef[] = [formView("sales"), formView("purchase")];
