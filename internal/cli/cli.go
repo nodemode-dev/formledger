@@ -42,6 +42,7 @@ func groups() []group {
 		{"receipt", "goods receipts: post into stock and the ledger, cancel", receiptVerbs()},
 		{"bill", "purchase invoices: make from a purchase order, post, cancel, show", billVerbs()},
 		{"payment", "payments received and their allocation to invoices", paymentVerbs()},
+		{"pay", "payments made to suppliers and their allocation to purchase invoices", payVerbs()},
 		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
 		{"delivery", "delivery notes: stock out of a warehouse against a confirmed sales order", deliveryVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
