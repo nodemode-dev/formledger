@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.0
+
+The window has now been run as a whole: a twenty-line invoice typed, posted and followed through three ledger screens, with nothing on screen moving.
+
+### New
+- Every screen in the sidebar has an icon.
+- The payment form picks the customer or supplier with the same search box the document form uses.
+- Profit and loss starts on the first day of your fiscal year, not on January 1.
+
+### Changed
+- Tables with a totals row have a fixed height and scroll inside it. The totals stay at the foot and the header stays at the top.
+- The line grid on a document shows eight lines and scrolls after that, so the totals and buttons under it stay where they are while you add lines.
+- The list of open invoices on a payment shows eight rows and scrolls after that.
+- A new account, customer, item or other setup row appears at its place in code order, not at the end.
+
+### Fixed
+- Choosing a party on a payment no longer adds, removes and re-adds an invoice row.
+- The totals on a document no longer move sideways when it is posted.
+- The search box's list no longer jumps from above the field to below it while you type.
+- "Load more" no longer moves when the count beside it changes width.
+- Profit and loss, the balance sheet and the ledger screens no longer shift when their rows arrive.
+
+### Known issues
+- The look of the screens is plain. Row heights and spacing are now steady, but the design has not had a pass of its own.
+- A line with only a quantity or a price, and no item or description, is dropped without a message when the document is saved.
+- Amounts show two decimals for every currency.
+- Delivery notes are still outside a sales order's chain, and there are no part receipts, part deliveries or part invoices.
+- The desktop app has not been built yet; the window runs in a browser against the server.
+
+### Under the hood
+- The shared table writes its row count to one custom property and a hidden filler row takes the spare height.
+
 ## 0.7.0
 
 The web client gets its first screens. Until now everything was done from the command line or the server's routes. This is a first pass: it has been run in a browser in parts, not yet as a whole.
