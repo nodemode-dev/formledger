@@ -1557,3 +1557,10 @@ Copied from internal/payments/draft.go. Supplier by code (unknown_supplier, inac
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/payments/list.go: newest first, keyset cursor "date|id", limit 1 to 200, filters status and supplier code.
+
+### internal/paymentsmade/allocate.go · checkAllocations
+- refers-to: internal/paymentsmade/allocate.go :: AllocationInput, findInvoice, checkAllocations, insertAllocations
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/allocate.go. The invoice is a purchase_docs row found by id or number with SQL against the contract. Same order of checks as the selling side, with other_supplier in place of other_customer: invoice_required, bad_amount, bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_supplier, currency_mismatch, duplicate_invoice, over_outstanding, over_payment.
