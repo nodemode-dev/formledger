@@ -1460,3 +1460,26 @@ The goods-received-not-invoiced account is the account whose code is in setting 
 - logged: v0.6.0 · 2026-11-27
 
 Kitbashed from internal/customers (cp, then hand edits): same field checks, same code-ordered cursor and LIKE search over code and name. The default payable account rule: among active liability accounts that are not groups and share the supplier's currency, the one with code `2110` (the starter chart's accounts payable) wins; failing that, the lowest code whose name contains "accounts payable"; failing that, `payable_required`. Migration 0013 repeats the liability, not-a-group rule as triggers so a direct SQL write is refused too.
+
+## internal/paymentsmade {#paymentsmade}
+
+### internal/store/migrations/0016_payments_made.sql · tables and triggers
+- refers-to: internal/store/migrations/0016_payments_made.sql :: payments_made, payment_made_allocations
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The exact mirror of 0012_payments.sql: supplier_id for customer_id, paid_from_account_id for deposit_account_id, invoice_id referencing purchase_docs. Same seven triggers, rule for rule: allocations inserted into a draft or a posted payment within its remainder; allocations change or go only while the payment is a draft; a payment that is not a draft is never deleted; draft to posted only with number, journal entry and poster; posted only to cancelled; cancelled never changes. Same decision as the selling side: no unallocate on a posted payment; a wrong allocation is corrected by cancelling the payment and entering it again.
+
+### internal/paymentsmade/payment.go · Payment, Allocation, Get
+- refers-to: internal/paymentsmade/payment.go :: Payment, Allocation, scanPayment, Get, Prefix
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/payment.go and hand edited. Joins the supplier code and the paid-from account code. Prefix "PM" is local because internal/series names only the selling prefixes and is not this slice's file. PaidFromBalance and Overdrawn are filled only on the post answer.
+
+### internal/paymentsmade/reads.go · allocations, Outstanding, AccountBalance
+- refers-to: internal/paymentsmade/reads.go :: PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding, AccountBalance
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/reads.go. Outstanding is a purchase invoice's total minus allocations whose payment made is posted, read from purchase_docs with SQL (kind invoice only). AccountBalance is debit minus credit over entries posted or cancelled, the trial balance's rule, used for the paid-from balance after a payment.
