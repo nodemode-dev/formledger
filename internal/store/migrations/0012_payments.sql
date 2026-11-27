@@ -54,3 +54,9 @@ WHEN (SELECT status FROM payments WHERE id = OLD.payment_id) IS NOT 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'payments: an allocation of a posted or cancelled payment cannot be removed');
 END;
+
+CREATE TRIGGER payments_no_delete BEFORE DELETE ON payments
+WHEN OLD.status <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'payments: a posted or cancelled payment cannot be deleted');
+END;
