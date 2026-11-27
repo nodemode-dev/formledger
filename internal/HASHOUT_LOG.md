@@ -1770,3 +1770,17 @@ An item line's expense account is the code in the setting `purchase.expense_acco
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/cli/sales.go. It reuses salesLineIn, parseSalesLine, parseQuantity and milliText from sales.go rather than declaring them twice; `purchase new` adds `--warehouse` and `--ref`.
+
+### internal/reports/statements.go · buildBalanceSheet
+- refers-to: internal/reports/statements.go :: buildBalanceSheet, movements, statementSQL
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+There is no closing entry yet, so the balance sheet adds income minus expenses of every counted line up to `as_of` as `unclosedResult` inside equity; with balanced entries that makes assets equal liabilities plus equity by construction. The query takes the same `counted` filter as the trial balance, so a cancelled entry and its reversal both count and net to zero. The type list is spliced into the SQL as `?` placeholders, never as values. Accounts netting to zero in the range are dropped by `HAVING`. `beginning` (`0000-01-01`) stands for "from the first entry".
+
+### internal/reports/statements_routes.go · profitAndLossRoute
+- refers-to: internal/reports/statements_routes.go :: profitAndLossRoute, balanceSheetRoute; internal/reports/reports.go :: Mount (the mountStatements line)
+- kind: explainer
+- logged: v0.7.0 · 2026-11-27
+
+`from` defaults to the first of January of `to`, not the fiscal year start, to keep the route free of the fiscal tables. The balance sheet query key is `as_of` as the brief names it, unlike the trial balance's `asOf`.
