@@ -96,7 +96,7 @@ internal/money/                  (v0.4.0)
 ├── parse.go                     Parse: decimal string to minor units, no floats
 ├── format.go                    Format and FormatGrouped: minor units to text
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, Sum, AddMinor, SubMinor
-├── allocate.go                  Allocate: split by weights, largest remainder
+├── allocate.go                  Allocate and Amount.Allocate: split by weights, largest remainder
 ├── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
 └── rate.go                      MulRate with HalfEven or HalfUp rounding, integers only
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
@@ -655,7 +655,7 @@ Every method that combines two amounts checks the code first and answers ErrCurr
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed with a 128-bit product (math/bits Mul64 and Div64) so no step overflows or uses a float; the units left over go one each to the largest remainders, ties to the earlier index (stable sort). A negative total is split by magnitude and every share negated, so shares of a refund mirror the sale. Zero weights are allowed and get zero; all-zero, negative or overflowing weights are errors. The shares always sum to the total exactly.
+Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed with a 128-bit product (math/bits Mul64 and Div64) so no step overflows or uses a float; the units left over go one each to the largest remainders, ties to the earlier index (stable sort). A negative total is split by magnitude and every share negated, so shares of a refund mirror the sale. Zero weights are allowed and get zero; all-zero, negative or overflowing weights are errors. The shares always sum to the total exactly. Amount.Allocate wraps it and keeps the code on every share.
 
 ### internal/money/json.go · UnmarshalJSON, MinorFromJSON
 - refers-to: internal/money/json.go :: UnmarshalJSON, MinorFromJSON

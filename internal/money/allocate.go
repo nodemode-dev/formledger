@@ -8,6 +8,18 @@ import (
 
 var ErrWeights = errors.New("money: allocation weights must be non-negative with a positive sum")
 
+func (a Amount) Allocate(weights []int64) ([]Amount, error) {
+	parts, err := Allocate(a.Minor, weights)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Amount, len(parts))
+	for i, p := range parts {
+		out[i] = Amount{Minor: p, Currency: a.Currency}
+	}
+	return out, nil
+}
+
 func Allocate(total int64, weights []int64) ([]int64, error) {
 	if len(weights) == 0 {
 		return nil, ErrWeights
