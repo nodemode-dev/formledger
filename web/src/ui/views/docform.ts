@@ -240,6 +240,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
 
   const save = async (): Promise<Doc> => {
     const wasNew = !doc;
+    const missing = grid.flagMissing();
+    if (missing.length) throw new Error(`${missing.length === 1 ? "Line" : "Lines"} ${missing.join(", ")} ${missing.length === 1 ? "needs" : "need"} an item. Pick an item or remove the line.`);
     const saved = await saveDraft(ctx.api, spec, doc?.id ?? null, draft());
     await fill(saved);
     if (wasNew) ctx.go(spec.view, { id: saved.id });

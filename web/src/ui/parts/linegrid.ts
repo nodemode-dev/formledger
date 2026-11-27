@@ -40,6 +40,7 @@ export interface LineGridHandle {
   setLineError(index: number, message: string): void;
   focusFirst(): void;
   setCurrency(code: string): void;
+  flagMissing(): number[];
 }
 
 const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
@@ -60,6 +61,7 @@ interface Row {
   remove: HTMLButtonElement;
   error: HTMLElement;
   line: GridLine;
+  touched: boolean;
 }
 
 function removeIcon(): SVGSVGElement {
@@ -128,13 +130,31 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     o.onChange(collect());
   }
 
+  function idle(r: Row): boolean {
+    return isBlank(r.line) && !r.touched;
+  }
+
   function collect(): GridLine[] {
-    emitted = rows.filter((r) => !isBlank(r.line));
+    emitted = rows.filter((r) => !idle(r));
     return emitted.map((r) => ({ ...r.line }));
+  }
+
+  function flagMissing(): number[] {
+    const out: number[] = [];
+    rows.forEach((r, i) => {
+      const bad = !idle(r) && isBlank(r.line);
+      if (bad) out.push(i + 1);
+      if (bad) setText(r.error, "Needs an item: pick one or remove the line");
+      else if (r.el.classList.contains("needs-item")) setText(r.error, "");
+      r.el.classList.toggle("needs-item", bad);
+    });
+    return out;
   }
 
   function writeLine(r: Row, l: GridLine): void {
     r.line = { ...l };
+    r.touched = false;
+    r.el.classList.remove("needs-item");
     if (r.desc.value !== l.description) r.desc.value = l.description;
     const q = qty(l.qtyMilli);
     if (r.qty.value !== q) r.qty.value = q;
@@ -235,13 +255,14 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         emit();
       },
     });
-    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l } });
+    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l }, touched: false });
 
     desc.addEventListener("input", () => {
       r.line.description = desc.value;
       emit();
     });
     qtyIn.addEventListener("input", () => {
+      r.touched = qtyIn.value.trim() !== "";
       const v = parseQty(qtyIn.value);
       const ok = v !== null && v > 0;
       qtyIn.classList.toggle("is-invalid", !ok);
@@ -254,6 +275,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qty(r.line.qtyMilli);
     });
     price.addEventListener("input", () => {
+      r.touched = price.value.trim() !== "";
       const v = parseMoney(price.value, places);
       const ok = v !== null && v >= 0;
       price.classList.toggle("is-invalid", !ok);
@@ -370,6 +392,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.el.classList.toggle("has-error", Boolean(message));
     },
     focusFirst: () => focusCell(rows[0], "item"),
+    flagMissing,
     setCurrency: (code) => {
       if (code === currency) return;
       currency = code;

@@ -138,8 +138,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.grid__input.is-invalid {
-  outline: 1px solid var(--danger, red);
+.grid__input.is-invalid,
+.grid__line.needs-item .picker__input {
+  outline: 1px solid var(--danger);
 }
 
 .grid__c-num {
