@@ -1,8 +1,8 @@
 [
   {"code": "1000", "name": "Assets", "type": "asset", "isGroup": true},
   {"code": "1100", "name": "Current assets", "type": "asset", "isGroup": true, "parent": "1000"},
-  {"code": "1110", "name": "Cash on hand", "type": "asset", "parent": "1100"},
-  {"code": "1120", "name": "Bank account", "type": "asset", "parent": "1100"},
+  {"code": "1110", "name": "Cash on hand", "type": "asset", "parent": "1100", "isCash": true},
+  {"code": "1120", "name": "Bank account", "type": "asset", "parent": "1100", "isCash": true},
   {"code": "1200", "name": "Accounts receivable", "type": "asset", "parent": "1100"},
   {"code": "1300", "name": "Inventory", "type": "asset", "parent": "1100"},
   {"code": "1400", "name": "Prepaid expenses", "type": "asset", "parent": "1100"},

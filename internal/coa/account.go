@@ -30,6 +30,7 @@ type Account struct {
 	ParentID   string `json:"parentId"`
 	ParentCode string `json:"parentCode"`
 	IsGroup    bool   `json:"isGroup"`
+	IsCash     bool   `json:"isCash"`
 	Currency   string `json:"currency"`
 	Active     bool   `json:"active"`
 	CreatedAt  int64  `json:"createdAt"`
@@ -74,6 +75,19 @@ func cleanName(name string) (string, error) {
 		return "", invalid("bad_name", "name must be 1 to 120 characters")
 	}
 	return name, nil
+}
+
+func checkCash(cash bool, typ string, group bool) error {
+	if !cash {
+		return nil
+	}
+	if typ != Asset {
+		return invalid("bad_cash", "only an asset account can be a cash or bank account")
+	}
+	if group {
+		return invalid("bad_cash", "a group account cannot be a cash or bank account; mark the accounts under it")
+	}
+	return nil
 }
 
 func cleanCurrency(c string) (string, error) {

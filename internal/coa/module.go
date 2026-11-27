@@ -63,7 +63,7 @@ func (m module) update(w http.ResponseWriter, r *http.Request, p *policy.Princip
 		}
 		out = after
 		return m.auth.Record(r, tx, m.auth.Actor(r, p), "account.update", "account", after.ID, audit.OK,
-			map[string]any{"code": after.Code, "name": [2]string{before.Name, after.Name}, "active": [2]bool{before.Active, after.Active}})
+			map[string]any{"code": after.Code, "name": [2]string{before.Name, after.Name}, "active": [2]bool{before.Active, after.Active}, "isCash": [2]bool{before.IsCash, after.IsCash}})
 	})
 	if err != nil {
 		return err
@@ -85,7 +85,7 @@ func (m module) create(w http.ResponseWriter, r *http.Request, p *policy.Princip
 		}
 		out = a
 		return m.auth.Record(r, tx, m.auth.Actor(r, p), "account.create", "account", a.ID, audit.OK,
-			map[string]any{"code": a.Code, "name": a.Name, "type": a.Type, "parent": a.ParentCode, "isGroup": a.IsGroup, "currency": a.Currency})
+			map[string]any{"code": a.Code, "name": a.Name, "type": a.Type, "parent": a.ParentCode, "isGroup": a.IsGroup, "isCash": a.IsCash, "currency": a.Currency})
 	})
 	if err != nil {
 		return err

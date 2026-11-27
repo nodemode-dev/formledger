@@ -9,6 +9,7 @@ import (
 type Patch struct {
 	Name   *string `json:"name,omitempty"`
 	Active *bool   `json:"active,omitempty"`
+	IsCash *bool   `json:"isCash,omitempty"`
 }
 
 func (s *Service) Update(ctx context.Context, q store.Querier, id string, p Patch) (before, after Account, err error) {
@@ -16,10 +17,10 @@ func (s *Service) Update(ctx context.Context, q store.Querier, id string, p Patc
 	if err != nil {
 		return
 	}
-	if p.Name == nil && p.Active == nil {
-		return before, before, invalid("empty_patch", "give name or active")
+	if p.Name == nil && p.Active == nil && p.IsCash == nil {
+		return before, before, invalid("empty_patch", "give name, active or isCash")
 	}
-	name, active := before.Name, before.Active
+	name, active, cash := before.Name, before.Active, before.IsCash
 	if p.Name != nil {
 		if name, err = cleanName(*p.Name); err != nil {
 			return
@@ -28,8 +29,14 @@ func (s *Service) Update(ctx context.Context, q store.Querier, id string, p Patc
 	if p.Active != nil {
 		active = *p.Active
 	}
-	_, err = q.ExecContext(ctx, `UPDATE accounts SET name = ?, active = ?, updated_at = ? WHERE id = ?`,
-		name, store.Bool(active), store.NowMS(), id)
+	if p.IsCash != nil {
+		if err = checkCash(*p.IsCash, before.Type, before.IsGroup); err != nil {
+			return
+		}
+		cash = *p.IsCash
+	}
+	_, err = q.ExecContext(ctx, `UPDATE accounts SET name = ?, active = ?, is_cash = ?, updated_at = ? WHERE id = ?`,
+		name, store.Bool(active), store.Bool(cash), store.NowMS(), id)
 	if err != nil {
 		return
 	}
