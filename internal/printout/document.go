@@ -8,20 +8,33 @@ import (
 var ErrUnavailable = errors.New("renderer not available")
 
 type Renderer interface {
+	Name() string
 	Render(d *Document) ([]byte, error)
+	Statement(s *Statement) ([]byte, error)
 }
 
-var renderers = []Renderer{plain{}}
+var renderers = []Renderer{formtxt{}, plain{}}
 
-func Render(d *Document) ([]byte, error) {
+func pick(plainOnly bool, draw func(Renderer) ([]byte, error)) ([]byte, string, error) {
 	for _, r := range renderers {
-		b, err := r.Render(d)
+		if plainOnly && r.Name() != "plain" {
+			continue
+		}
+		b, err := draw(r)
 		if errors.Is(err, ErrUnavailable) {
 			continue
 		}
-		return b, err
+		return b, r.Name(), err
 	}
-	return nil, ErrUnavailable
+	return nil, "", ErrUnavailable
+}
+
+func Render(d *Document, plainOnly bool) ([]byte, string, error) {
+	return pick(plainOnly, func(r Renderer) ([]byte, error) { return r.Render(d) })
+}
+
+func RenderStatement(s *Statement, plainOnly bool) ([]byte, string, error) {
+	return pick(plainOnly, func(r Renderer) ([]byte, error) { return r.Statement(s) })
 }
 
 type Line struct {

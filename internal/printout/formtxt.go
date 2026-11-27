@@ -1,0 +1,109 @@
+package printout
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type formtxt struct{}
+
+func (formtxt) Name() string { return "formtxt" }
+
+func formtxtBase() string {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("FORMLEDGER_PRINT")), "plain") {
+		return ""
+	}
+	port := strings.TrimSpace(os.Getenv("FORMTXT_ENGINE_PORT"))
+	if port == "" {
+		port = "8210"
+	}
+	return "http://127.0.0.1:" + port
+}
+
+func formtxtTemplate(kind string) string {
+	return strings.TrimSpace(os.Getenv("FORMLEDGER_FORMTXT_TEMPLATE_" + strings.ToUpper(strings.ReplaceAll(kind, "-", "_"))))
+}
+
+func (f formtxt) Render(d *Document) ([]byte, error) {
+	kind := d.Kind
+	if d.Side == "purchase" {
+		kind = "purchase-" + d.Kind
+	}
+	head := map[string]any{
+		"company": d.Company, "title": d.Title(), "number": d.Number, "date": d.Date, "dueDate": d.DueDate,
+		"customer": d.Customer, "customerName": d.CustomerName, "supplier": d.Supplier, "supplierName": d.SupplierName,
+		"currency": d.Currency, "status": d.Status, "memo": d.Memo,
+		"subtotal": amount(d.Subtotal, d.Currency), "taxTotal": amount(d.TaxTotal, d.Currency), "total": amount(d.Total, d.Currency),
+	}
+	var rows []map[string]any
+	for _, l := range d.Lines {
+		r := map[string]any{"item": l.Item, "description": l.Description, "quantity": quantity(l.QuantityMilli),
+			"unitPrice": amount(l.UnitPrice, d.Currency), "taxRate": l.TaxRate, "lineSubtotal": amount(l.LineSubtotal, d.Currency)}
+		for k, v := range head {
+			r[k] = v
+		}
+		rows = append(rows, r)
+	}
+	if len(rows) == 0 {
+		rows = append(rows, head)
+	}
+	return f.run(kind, d.Title()+" "+d.Number, rows)
+}
+
+func (f formtxt) Statement(s *Statement) ([]byte, error) {
+	head := map[string]any{
+		"company": s.Company, "customer": s.Customer.Code, "customerName": s.Customer.Name, "currency": s.Currency,
+		"from": s.From, "to": s.To, "opening": amount(s.Opening, s.Currency), "closing": amount(s.Closing, s.Currency),
+	}
+	var rows []map[string]any
+	for _, l := range s.Lines {
+		r := map[string]any{"lineDate": l.Date, "event": eventWords[l.Kind], "reference": l.Number,
+			"debit": amount(l.Debit, s.Currency), "credit": amount(l.Credit, s.Currency), "balance": amount(l.Balance, s.Currency)}
+		for k, v := range head {
+			r[k] = v
+		}
+		rows = append(rows, r)
+	}
+	if len(rows) == 0 {
+		rows = append(rows, head)
+	}
+	return f.run("statement", "Statement "+s.Customer.Code, rows)
+}
+
+func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
+	base, template := formtxtBase(), formtxtTemplate(kind)
+	if base == "" || template == "" {
+		return nil, ErrUnavailable
+	}
+	dir, err := os.MkdirTemp("", "formledger-print-")
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	defer os.RemoveAll(dir)
+	out := filepath.Join(dir, "print.pdf")
+	body, err := json.Marshal(map[string]any{
+		"template": template, "data": map[string]any{"records": rows},
+		"mode": "list", "format": "pdf", "out": out, "title": title,
+	})
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	resp, err := (&http.Client{Timeout: 45 * time.Second}).Post(base+"/api/reports/run", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, ErrUnavailable
+	}
+	pdf, err := os.ReadFile(out)
+	if err != nil || !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		return nil, ErrUnavailable
+	}
+	return pdf, nil
+}

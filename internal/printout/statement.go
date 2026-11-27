@@ -43,7 +43,7 @@ func DecodeStatement(raw []byte, company string) (*Statement, error) {
 
 var eventWords = map[string]string{"invoice": "Invoice", "payment": "Payment", "invoice_cancelled": "Invoice cancelled", "payment_cancelled": "Payment cancelled"}
 
-func RenderStatement(s *Statement) ([]byte, error) {
+func (plain) Statement(s *Statement) ([]byte, error) {
 	pdf := fpdf.New("P", "mm", PageSize(s.Currency), "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("cp1252")
 	t := func(v string) string { return tr(printable(v)) }
