@@ -27,7 +27,9 @@ type group struct {
 }
 
 func groups() []group {
-	return []group{}
+	return []group{
+		{"accounts", "the chart of accounts", accountVerbs()},
+	}
 }
 
 func Run(args []string, out, errw io.Writer) int {

@@ -92,7 +92,8 @@ internal/money/                  (v0.4.0)
 ├── parse.go                     Parse: decimal string to minor units, no floats
 ├── format.go                    Format and FormatGrouped: minor units to text
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
-└── allocate.go                  Allocate: split by weights, largest remainder
+├── allocate.go                  Allocate: split by weights, largest remainder
+└── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
 ├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
@@ -559,6 +560,13 @@ Read-only module in the shape of internal/auditapi. Every route goes through `ro
 B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
 
 ## internal/cli {#cli}
+
+### internal/cli/accounts.go · accountID
+- refers-to: internal/cli/accounts.go :: env.accountID
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`PATCH /api/accounts/{id}` takes the table id, but a person knows the code, so rename and deactivate read `GET /api/accounts` and match the code (or an id given as is). Fiscal years and periods are found by name the same way.
 
 ### internal/cli/cli.go · Run, env.parse
 - refers-to: internal/cli/cli.go :: Run, env.exec, env.parse
