@@ -103,6 +103,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 ├── fiscal.go                    year add, year list, period list, lock, unlock
 ├── journal.go                   journal new (--post), list, show, delete; post; cancel
 ├── report.go                    report tb, report gl; money.Format in table mode
+├── whoami.go                    whoami (GET /api/me); token explains how to make a token
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
 internal/store/migrations/0005_accounts.sql   accounts: the chart of accounts (v0.4.0)
@@ -741,6 +742,13 @@ Functions take a store.Querier so the module runs them inside one `Store.Tx` on 
 - logged: v0.4.0 · 2026-11-27
 
 Newest first by (entry_date, created_at, id) descending, keyset paging with a row-value comparison. The cursor reuses httpx.Cursor: `At` is created_at, `ID` is `date|id`. One extra row is read to know whether a next page exists. Lines are not returned in the list; totals and lineCount are.
+
+### internal/journal/module.go · Mount
+- refers-to: internal/journal/module.go :: Module, Mount
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Mounted in internal/server/server.go as `journal.Module(accounts)`. Reads (`GET /api/journal`, `GET /api/journal/{id}`) need reports.read and run on `Store.R`. Writes (`POST /api/journal`, `PATCH` and `DELETE /api/journal/{id}`) need ledger.draft and run in one `Store.Tx` that also writes the audit row (journal.draft_create, journal.draft_update, journal.draft_delete), so a failed audit write undoes the change. DELETE answers 204. `/post` and `/cancel` under the same prefix belong to internal/posting.
 
 ### internal/posting/refusal.go · refuse, IsRefusal
 - refers-to: internal/posting/refusal.go :: refuse, IsRefusal
