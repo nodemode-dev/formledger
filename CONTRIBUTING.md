@@ -51,7 +51,7 @@ There are no automated tests yet.
 
 FormLedger is maintained by:
 
-- the [nodemode-dev](https://github.com/nodemode-dev) organisation on GitHub
+- the [nodemode-dev](https://github.com/nodemode-dev) organization on GitHub
 - [@nodemode-ai](https://github.com/nodemode-ai)
 - [@gbarnai](https://github.com/gbarnai)
 
@@ -72,14 +72,14 @@ release. See [BRANCHING.md](BRANCHING.md).
 FormLedger is licensed under the Apache License 2.0 ([LICENSE](LICENSE), SPDX
 `Apache-2.0`). By contributing, you agree that your contribution is licensed under the
 same terms. Only add code you have the right to contribute, and name any third-party
-code and its licence in the pull request.
+code and its license in the pull request.
 
 ### Rules for every contribution
 
 - Patents: do not add a feature, or a dependency that provides one, that reproduces a method you know to be patented. If you are unsure, open an issue that describes what the feature does, not which patent it resembles. Patent numbers stay out of code, commits, comments, logs and changelogs.
 - Trademarks: other vendors' product and feature names appear only to name a file format or compatibility ("opens <format> files", "for use with"). No command, menu, panel or tool takes another product's feature name, and no text says "like X" or "the way X does it". Describe what the feature does.
 - Copyright: never copy another product's help, tooltip, dialog or documentation text (link to it instead); never trace or import vendor icons; never bundle vendor templates, themes, sample files, stock media or fonts.
-- Licences: every new dependency, binary or data file gets a row in `NOTICE.md` before it is used. GPL stays outside the distributed bundle, AGPL nowhere, LGPL dynamically linked and replaceable, MPL files unedited. CC BY credited, CC BY-SA only unmodified, CC NC and ND never.
+- Licenses: every new dependency, binary or data file gets a row in `NOTICE.md` before it is used. GPL stays outside the distributed bundle, AGPL nowhere, LGPL dynamically linked and replaceable, MPL files unedited. CC BY credited, CC BY-SA only unmodified, CC NC and ND never.
 
 ## Conduct
 
