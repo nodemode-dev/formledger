@@ -1400,3 +1400,33 @@ A patch is a merge onto the stored header; lines are replaced whole or kept. A c
 - logged: v0.5.0 · 2026-11-27
 
 QTY is split at the dot, the fraction right-padded to three digits, so 2.5 is 2500 and 0.25 is 250, with no float. PRICE goes through money.Parse in --currency (default USD) because the CLI does not know the customer's currency before the request; the server refuses nothing on that, so a wrong --currency only changes how the decimal is read. The group hook in cli.go is committed separately from this file because cli.go carried other slices' uncommitted hook lines at the time.
+
+## internal/purchaseflow {#purchaseflow}
+
+### internal/purchaseflow/doc.go · Doc, Line, loadDoc, loadHead
+- refers-to: internal/purchaseflow/doc.go :: loadDoc
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The life of purchase orders and goods receipts (Phase 6, L4). `purchase_docs` and `purchase_lines` belong to the purchase drafts slice; this package reaches them by SQL against the Phase 6 contract and imports no other new package except internal/stock. The shape mirrors internal/salesflow with supplier, warehouse and supplier reference added.
+
+### internal/purchaseflow/refusal.go · codes, prefixes, setting keys
+- refers-to: internal/purchaseflow/refusal.go :: Code*, Prefix*, GRNISetting
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Every business refusal is a 422 with its own code. `PO` and `GR` are kept here as constants because internal/series holds only the selling prefixes and is not this slice's file. Moves written by a receipt carry source kind `goods_receipt` and the receipt's id, which is how cancelling finds them again.
+
+### internal/purchaseflow/service.go · Service.run
+- refers-to: internal/purchaseflow/service.go :: run, refused
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Same shape as internal/salesflow: one `store.Tx` on the single writer, the success audit row inside it, a refused audit row written after the rollback for a 422. Actor is posting.Actor so the same value goes to posting.PostNew and posting.ReverseIn. Audit object kind is `purchase_doc`.
+
+### internal/purchaseflow/grni.go · grniAccount, setting
+- refers-to: internal/purchaseflow/grni.go :: grniAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140`. The value is read from the `settings` table inside the caller's transaction rather than from the cached settings.Service, because modules are not handed that service and the key is not yet declared in settings.Defs (that file is not this slice's; the orchestrator may add `{Key: "purchasing.grni_account", Kind: Text, Default: "2140"}`). The same reader answers `stock.allow_negative` for the receipt cancel check. A missing account, or one that is a group or not a liability, is refused with `no_grni_account` naming what to create.
