@@ -1038,6 +1038,24 @@ Decision for the owner, to confirm: an invoice with allocations from posted paym
 
 Shape of internal/posting/module.go. `GET /api/sales/invoices/{id}` needs reports.read and reads on Store.R: the invoice, `outstanding` and `journalEntryNumber`. `POST /api/sales/docs/{id}/make-invoice` needs sales.draft (body optional {date}) and answers 201. `POST /api/sales/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need sales.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
 
+## internal/billing {#billing}
+
+Purchase invoices, the mirror of internal/invoicing on purchase_docs (kind invoice). Reaches suppliers, purchase_docs, purchase_lines, payments_made and payment_made_allocations by SQL only; the one new package it imports is internal/stock (IsStocked).
+
+### internal/billing/load.go · Doc, loadDoc, loadInvoice
+- refers-to: internal/billing/load.go :: Line, Doc, loadDoc, loadInvoice
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/load.go: customer becomes supplier, income_account_id becomes expense_account_id, and the purchase columns warehouse_id and supplier_ref are read. A missing id is 404 doc_not_found; a purchase document that is not an invoice is 404 invoice_not_found.
+
+### internal/billing/outstanding.go · Outstanding, allocated
+- refers-to: internal/billing/outstanding.go :: hasTable, allocated, Outstanding
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+A cancelled purchase invoice owes zero; any other owes its total minus payment_made_allocations joined to payments_made with status posted. The payments-made tables are asked for in sqlite_master first, so the package works on a database where 0016 has not run.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
