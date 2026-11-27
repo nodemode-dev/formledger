@@ -70,11 +70,19 @@ func encrypt() int {
 		return 2
 	}
 	defer release()
-	if err := store.Encrypt(context.Background(), cfg.DataDir, cfg.KeyFile); err != nil {
+	copyPath, err := store.Encrypt(context.Background(), cfg.DataDir, cfg.KeyFile)
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "formledger encrypt:", err)
 		return 1
 	}
+	if copyPath == "" {
+		fmt.Println("the database was already encrypted with this key; nothing changed")
+		return 0
+	}
 	fmt.Println("encrypted the database; start FormLedger with the same FORMLEDGER_KEY_FILE")
+	fmt.Println("the old plain database was kept at:", copyPath)
+	fmt.Println(store.PlainCopyNote)
+	fmt.Println(crypt.LossWarning)
 	return 0
 }
 
