@@ -1154,6 +1154,13 @@ B-SELL-01 (the source shows what was made from it). Read on `Store.R`. `before` 
 
 Routes under `/api/sales/docs/{id}/`: `confirm`, `cancel`, `make-order` (`{date?}`, `?again=1`), `amend` (`{date?}`) behind sales.draft, since quotes and orders carry no ledger lines; `chain` behind reports.read on the reader pool. Each answers the document it changed or made, with lines. Refusals are 422 with their code. Mounted by one line in internal/server/server.go: `salesflow.Module(st, accounts)`.
 
+### internal/cli/salesflow.go · salesFlowVerbs
+- refers-to: internal/cli/salesflow.go :: salesFlowVerbs, salesChain
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`sales confirm|cancel|make-order|amend|chain ID`. The `sales` group belongs to the sales documents slice (internal/cli/sales.go); Run takes the first group of a name, so these verbs join it in cli.go as `append(salesVerbs(), salesFlowVerbs()...)` instead of a second `sales` group. `--again` sends `?again=1`. The chain table prints the documents before in order from the oldest, then this one, then those after.
+
 ---
 
 ## internal/payments {#payments}
