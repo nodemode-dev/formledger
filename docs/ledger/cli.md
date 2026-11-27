@@ -23,8 +23,7 @@ Every command prints JSON on stdout, or a table with `--table`. A problem prints
 
 A token cannot be made from the command line. `POST /api/me/tokens` needs a signed-in browser session, and an app token may not make another one; `formledger cli token` only prints these steps.
 
-1. In the web app, open Account, add an app token, choose read and write or read only, and copy the `fl_...` value. It is shown once.
-2. Or with curl and a session cookie:
+The web app has no screen for app tokens yet, so for now a token is made with curl and a session cookie. The `fl_...` value is in the answer's `token` field and is shown once:
 
 ```
 curl -c jar -H 'Content-Type: application/json' \
