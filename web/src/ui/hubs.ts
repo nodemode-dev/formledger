@@ -15,8 +15,8 @@ export const REPORT_SCREENS: readonly HubScreen[] = [
   { id: "general-ledger", title: "General ledger", group: "Ledger" },
   { id: "profit-and-loss", title: "Profit and loss", group: "Ledger" },
   { id: "balance-sheet", title: "Balance sheet", group: "Ledger" },
-  { id: "receivables-ageing", title: "Receivables ageing", group: "Selling" },
-  { id: "payables-ageing", title: "Payables ageing", group: "Buying" },
+  { id: "receivables-ageing", title: "Receivables aging", group: "Selling" },
+  { id: "payables-ageing", title: "Payables aging", group: "Buying" },
   { id: "stock-balance", title: "Stock balance", group: "Stock" },
   { id: "delivery-notes", title: "Delivery notes", group: "Stock" },
 ];

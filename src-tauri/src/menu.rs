@@ -12,14 +12,14 @@ const SELLING: [(&str, &str); 5] = [
     ("sales-orders", "Sales Orders"),
     ("sales-invoices", "Sales Invoices"),
     ("payments-in", "Payments Received"),
-    ("receivables-ageing", "Receivables Ageing"),
+    ("receivables-ageing", "Receivables Aging"),
 ];
 const BUYING: [(&str, &str); 5] = [
     ("purchase-orders", "Purchase Orders"),
     ("goods-receipts", "Goods Receipts"),
     ("purchase-invoices", "Purchase Invoices"),
     ("payments-out", "Payments Made"),
-    ("payables-ageing", "Payables Ageing"),
+    ("payables-ageing", "Payables Aging"),
 ];
 const STOCK: [(&str, &str); 2] = [("delivery-notes", "Delivery Notes"), ("stock-balance", "Stock Balance")];
 const LEDGER: [(&str, &str); 5] = [
