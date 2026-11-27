@@ -585,3 +585,11 @@ Six setup views come from one table of specs. Each view builds its table and a f
 - logged: v0.7.0 · 2026-11-27
 
 The shared table appends a row it has not seen. After a create, the one new row is moved to its place among the siblings by comparing first-column text with a numeric collation, so a new account lands in code order. Only that row moves; saving an edit rewrites the row in place.
+
+## statements layout shift and fiscal start
+
+- refers-to: src/ui/views/statements.ts, src/styles/views/statements.css :: .st .tbl__fill
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Under CPU 4x and 400 ms latency, the only node that shifted on a hard reload was the empty filler body inside each totals table (0.061 on profit and loss, 0.060 on the balance sheet); it shrinks as rows arrive and holds nothing, so it is hidden and the tables take their height from the shared block variable. Profit and loss leaves From empty (same size) until the fiscal years answer, then fills it and loads once; an address with a from skips the wait. A stale answer is dropped by a counter.

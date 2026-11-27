@@ -39,4 +39,4 @@ Two views in the Ledger group, "Profit and loss" (a From and To date) and "Balan
 ## Defaults to confirm
 
 - One currency: amounts of accounts in different currencies are added together as they are. Every account in the starter chart is in `USD`.
-- The profit and loss starts on the first of January of the end date's year by default, not the start of the fiscal year.
+- In the window, the profit and loss starts on the first day of the fiscal year (from `GET /api/fiscal-years`) that contains the end date, and on the first of January of the end date's year when no fiscal year contains it. The route itself, called without `from`, still uses the first of January.
