@@ -10,6 +10,14 @@ func Format(minor int64, code string) string {
 	return format(minor, digits, "")
 }
 
+func FormatGrouped(minor int64, code, sep string) string {
+	digits, _ := Exponent(code)
+	if sep == "" {
+		sep = ","
+	}
+	return format(minor, digits, sep)
+}
+
 func format(minor int64, digits int, sep string) string {
 	neg := minor < 0
 	var u uint64
