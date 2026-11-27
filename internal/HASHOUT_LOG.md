@@ -2,8 +2,8 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.2.0
-Last updated: 2026-11-26 (US Eastern) · core skeleton ported from form.md
+Current build version: v0.3.0
+Last updated: 2026-11-26 (US Eastern) · accounts, roles, the audit trail and the encryption packages
 
 ---
 
@@ -22,6 +22,11 @@ internal/
 │   └── version.go           Version v0.1.0, Product FormLedger
 ├── config/
 │   └── config.go            FORMLEDGER_ env vars, defaults, Load, WindowKeyLine
+├── crypt/
+│   ├── key.go               at-rest Key: Generate, Parse, KeyPath, Load, WriteMeta, Sub (not wired yet)
+│   └── stream.go            sealed file format, AES-GCM in 64 KiB chunks (not wired yet)
+├── cryptvfs/
+│   └── vfs.go               SQLite VFS with XTS-AES-256 per page (not wired yet)
 ├── httpx/
 │   ├── cursor.go            opaque page cursors
 │   ├── middleware.go        request id, recover, access log, security headers
@@ -51,7 +56,23 @@ internal/
     ├── tx.go                Tx helper, Querier, ErrNotFound
     └── migrations/
         ├── 0001_instance.sql    instance table
-        └── 0002_settings.sql    settings table
+        ├── 0002_settings.sql    settings table
+        ├── 0003_accounts.sql    users, sessions, api_tokens, invites
+        └── 0004_audit.sql       audit_log, append-only by trigger (v0.3.0)
+internal/auth/                   (v0.3.0)
+├── service.go                   Service, sessions by cookie, bearer app tokens, Middleware, Public/Signed/Session/Require
+├── users.go                     setup, sign-in, sign-out, /api/me, claim, app lock, app tokens
+├── invites.go                   invitations with a role, owner only
+├── desktop.go                   desktop key entry, silent owner owner@localhost, unlock
+├── password.go                  argon2id hashing (donor verbatim but one string)
+└── module.go                    route table
+internal/policy/                 (v0.3.0)
+└── policy.go                    roles, actions, Principal, Can
+internal/audit/                  (v0.3.0)
+├── audit.go                     Actor, Entry, Log.Record (in the caller's tx when given)
+└── query.go                     Row, Filter, Log.Query newest first
+internal/auditapi/               (v0.3.0)
+└── auditapi.go                  GET /api/audit behind audit.read
 ```
 
 ---
@@ -60,6 +81,8 @@ internal/
 
 - [internal/app](#app)
 - [internal/config](#config)
+- [internal/crypt](#crypt)
+- [internal/cryptvfs](#cryptvfs)
 - [internal/events](#events)
 - [internal/httpx](#httpx)
 - [internal/i18n](#i18n)
@@ -69,6 +92,9 @@ internal/
 - [internal/secrets](#secrets)
 - [internal/settings](#settings)
 - [internal/store](#store)
+- [internal/auth](#auth)
+- [internal/policy](#policy)
+- [internal/audit and internal/auditapi](#audit)
 
 ---
 
@@ -132,6 +158,62 @@ Points at dl.formai.studio/formledger/updates/latest.json by analogy with the do
 - logged: v0.1.0 · 2026-11-26
 
 Prefix FORMLEDGER_, default ADDR 127.0.0.1:8340. The donor's whole variable set is kept with the new prefix, including ones whose features are not in this scaffold (TERMINAL, CLAUDE_BIN and the other agent binaries, AGENT_DIR, MCP_AUTOSTART, KEY_FILE, CLOUDFLARED). WindowKeyLine is `formledger-window-key: `; the desktop shell must read that exact prefix.
+
+### internal/config/config.go · Vars and Config trimmed to what is read
+- refers-to: internal/config/config.go :: Config, Vars, Load
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-26
+
+Kept: ADDR, DATA, TLS_CERT, TLS_KEY, ACME_DOMAINS, ACME_EMAIL, ACME_DIRECTORY, HTTP_ADDR, DESKTOP (read by cmd/formledger, internal/app and src-tauri/src/main.rs). FORMLEDGER_SHELL_PID (internal/startup) and FORMLEDGER_ENGINE_WINDOWED (internal/nowindow) are read where they live and were never in Vars. Removed, nothing reads them:
+
+```go
+	KeyFile   string
+	UpdateURL string
+	FetchPrivate bool
+	Family string
+
+	{"TERMINAL", "", "on or off: the in-app terminal and Claude Code for the owner; unset means on only when ADDR is a loopback address"},
+	{"CLAUDE_BIN", "", "path to the claude executable when it is not on the PATH or in the usual install folders"},
+	{"CODEX_BIN", "", "the same for the codex executable"},
+	{"CURSOR_BIN", "", "the same for Cursor's cursor-agent executable"},
+	{"ANTIGRAVITY_BIN", "", "the same for Antigravity's agy executable"},
+	{"AGENT_DIR", "", "folder Claude Code starts in; unset means DATA/agent"},
+	{"MCP_AUTOSTART", "", "0 stops formledger mcp from starting a local server that is not running"},
+	{"KEY_FILE", "", "path to the at-rest encryption key (formledger keygen makes one); keep it outside the data directory. A systemd credential named formledger.key is used when this is unset"},
+	{"CLOUDFLARED", "", "path to cloudflared for the public tunnel (looked up on PATH when unset)"},
+	{"UPDATE_URL", "", "where the daily update check reads the latest release (GitHub's API when unset); point it at a mirror on a closed network"},
+	{"FAMILY", "", "where the other form family apps run on this computer, as product=url pairs separated by commas (formlit=http://127.0.0.1:8390,formvis=http://127.0.0.1:8190 are assumed); loopback addresses only; off stops the lookups"},
+	{"FETCH_PRIVATE", "", "set to 1 to let link previews and media imports reach private network addresses such as intranet sites; off by default"},
+
+		KeyFile:   get("KEY_FILE"),
+		UpdateURL: get("UPDATE_URL"),
+		FetchPrivate: get("FETCH_PRIVATE") == "1" || get("FETCH_PRIVATE") == "true",
+		Family: get("FAMILY"),
+```
+
+KEY_FILE and the KeyFile field come back with the change that wires internal/crypt into store, secrets and cmd. UpdateURL comes back if app.CheckUpdates is ever called. DATA's purpose text no longer says "and uploads": there are none.
+
+---
+
+## internal/crypt {#crypt}
+
+### internal/crypt · port
+- refers-to: internal/crypt/key.go, internal/crypt/stream.go
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+From form.md internal/crypt, standard library only. Changed: CredentialName formledger.key; messages name FormLedger, FORMLEDGER_KEY_FILE and `formledger keygen`; the file magic is `FLDENC1\n`; the HKDF info prefix is `formledger/` and the check string `formledger key check`, so a form.md key file or sealed file does not open here. The donor messages that pointed at `form-md encrypt` and `form-md doctor` no longer name a command: neither exists in FormLedger. `formledger keygen` does not exist yet either; it comes with the wiring change (donor cmd/form-md/tool.go `if cmd == "keygen" { fmt.Println(crypt.Generate()) }`). Nothing imports the package yet.
+
+---
+
+## internal/cryptvfs {#cryptvfs}
+
+### internal/cryptvfs/vfs.go · port
+- refers-to: internal/cryptvfs/vfs.go :: Register, Keys, PageSize
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Verbatim from form.md. Imports golang.org/x/crypto/xts, modernc.org/libc and modernc.org/sqlite/lib, all already in go.mod; libc stays marked indirect until a `go mod tidy`. Nothing imports the package yet; donor store.Register named the VFS `formmd-crypt` (see the store entry below).
 
 ---
 
@@ -243,6 +325,42 @@ The key file was sealed with the at-rest key from the donor `crypt` package, whi
 
 instance.name defaults to FormLedger; env overrides use FORMLEDGER_TRUST_PROXY, FORMLEDGER_TRASH_DAYS, FORMLEDGER_UPDATE_CHECK. The donor's keys for sso, mail, tunnel, ai, sites and the rest are kept as definitions only; no feature here reads them yet.
 
+### internal/settings/settings.go · Defs trimmed to instance.name
+- refers-to: internal/settings/settings.go :: Defs, normalize
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-26
+
+Only instance.name is kept. Nothing in cmd, internal or web/src read any other key, so the FORMLEDGER_TRUST_PROXY, FORMLEDGER_TRASH_DAYS and FORMLEDGER_UPDATE_CHECK overrides are gone too. A key the donor's auth and server read (net.trust_proxy, auth.session_days, auth.signup, auth.signup_domains, auth.saml_only, instance.public_url, workspaces.member_create, update.check) must come back as its Def in the same change as its reader: Get on an unknown key returns "" and Int returns 0, silently. Removed:
+
+```go
+	{Key: "instance.public_url", Kind: Text},
+	{Key: "net.trust_proxy", Kind: Bool, Default: "false", Env: "FORMLEDGER_TRUST_PROXY"},
+	{Key: "auth.session_days", Kind: Int, Default: "90", Min: 1, Max: 365},
+	{Key: "auth.signup", Kind: Enum, Default: "invite", Options: []string{"invite", "domain", "open"}},
+	{Key: "auth.signup_domains", Kind: Text},
+	{Key: "workspaces.member_create", Kind: Bool, Default: "true"},
+	{Key: "auth.saml_only", Kind: Bool, Default: "false"},
+	{Key: "trash.days", Kind: Int, Default: "30", Env: "FORMLEDGER_TRASH_DAYS", Min: 0, Max: 3650},
+	{Key: "files.max_upload_mb", Kind: Int, Default: "50", Min: 1, Max: 2048},
+	{Key: "audit.retention_days", Kind: Int, Default: "0", Min: 0, Max: 36500},
+	{Key: "update.check", Kind: Bool, Default: "true", Env: "FORMLEDGER_UPDATE_CHECK"},
+	{Key: "docs.print_page_size", Kind: Enum, Default: "a4", Options: []string{"a4", "letter"}},
+	{Key: "https.auto", Kind: Bool, Default: "false"},
+	{Key: "https.domain", Kind: Text},
+	{Key: "history.days", Kind: Int, Default: "30", Min: 0, Max: 3650},
+	{Key: "notify.email_delay_minutes", Kind: Int, Default: "10", Min: 1, Max: 1440},
+
+	if d.Key == "instance.public_url" && v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return "", &FieldError{d.Key, "expected an absolute http or https address"}
+		}
+		return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/"), nil
+	}
+```
+
+Also removed, as definitions only: sso.google.*, sso.microsoft.*, sso.oidc.*, sso.saml.*, mail.*, tunnel.*, push.vapid_private, sites.key, ai.*; their text is in form.md internal/settings/settings.go. The `net/url` import went with the public_url branch.
+
 ---
 
 ## internal/store {#store}
@@ -302,3 +420,85 @@ At-rest database encryption through the donor `crypt` and `cryptvfs` packages, n
 - logged: v0.1.0 · 2026-11-26
 
 Kept: 0001_instance (verbatim) and 0002_settings (the settings table only, cut from donor 0002_accounts.sql). Left out: the rest of 0002_accounts (users and the other account tables) and 0003_pages through 0031_form_responses (pages, docs, collections, search, sharing, comments, suggestions, inbox, versions, sites, analytics, webhooks, scim, agent_runs, oauth, ai, agents, automations, page_reactions, templates, calendar_feeds, view_types, knowledge, page_style, fonts, style_presets, retire_sparkle, appearance, form_responses). Feature slices add their own migrations from 0003 on.
+
+### internal/store/migrations/0003_accounts.sql · accounts tables
+- refers-to: internal/store/migrations/0003_accounts.sql
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+Cut from donor form.md 0002_accounts.sql. Kept `users`, `sessions`, `api_tokens`, `invites`. Users lose color, avatar, email_verified, totp_*, lang, region, time_zone, hour_cycle, week_start, notes_mode, system_font; role is one of the six FormLedger roles; `app_lock` is new. `api_tokens` loses all_workspaces and last_used_ip; `invites` loses workspace_id and its role list is the five non-owner roles. Left out: settings (already 0002), sso_identities, recovery_codes, workspaces, workspace_members, api_token_workspaces, break_glass, audit_log. A password_hash starting with `!` means no password (the donor convention); the silent desktop owner has one.
+
+---
+
+## internal/auth {#auth}
+
+### internal/auth · port and cuts
+- refers-to: internal/auth/*.go
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-26
+
+From form.md internal/auth. password.go verbatim but the timing-guard string. desktop.go copied, then: import paths, createUser call, redirect target `/` instead of `/home?start=1`, product name in the second-claim message, the lock branch and `handleDesktopUnlock` added, `loopbackHost` and `viaSocket` removed (unused here). service.go, users.go, invites.go and module.go were written new on the donor's shapes (StartSession, EndSession, cookie, createUser, NormalizeEmail, cleanName, invite token hashing and TTL are the donor's code). apptoken.go not ported: it minted the donor's built-in assistant token; user-made app tokens live in users.go. Cut ties: workspaces (gate, workspace_members, invite workspace, Provision/JoinInvite hooks, personal spaces), pages (page invites, guest accept), mail (Mailer, invite email, i18n mail text), events and revoke hooks (OnRevoke, OnCredentialRevoke, CredentialRevoked, CredentialLive), single sign-on (sso and saml routes, sso_identities), signup, TOTP and recovery codes, OAuth principals, resolvers, settings service (session days, trust proxy), avatars and colors, meExtras, API rate limiter.
+
+### internal/auth/service.go · trust proxy and session length
+- refers-to: internal/auth/service.go :: Service.trustProxy, sessionTTL
+- kind: todo
+- logged: v0.3.0 · 2026-11-26
+
+The donor read `net.trust_proxy` and `auth.session_days` from settings. FormLedger has neither setting, so trustProxy is always false (client IP is the socket peer) and sessions last 30 days. Wire both when settings grows them.
+
+### internal/auth/service.go · Middleware
+- refers-to: internal/auth/service.go :: Middleware
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-26
+
+Runs on every request through `Deps.Middleware`. No credential: passes through with no principal, so open routes such as `/api/health` stay open. A bearer that is not a live token answers 401 on any route, health included.
+
+### internal/auth/desktop.go · app lock and claim
+- refers-to: internal/auth/desktop.go :: handleDesktopEnter, handleDesktopUnlock; users.go :: claimRequired, SilentOwnerOnly, errClaim
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+The key is accepted once per start. With the owner's lock on (users.app_lock = 1 and a real password) the key does not sign in: it marks an unlock as pending and redirects to `/?unlock=1`; `POST /api/desktop/unlock` with the owner password, from a loopback peer, then starts the session once. While the owner is still `owner@localhost` with no password, inviting and turning the lock on answer 409 `claim_required`, and `cmd/formledger` refuses to serve that data folder without the desktop flag. `POST /api/account/claim` sets the real email, name and password.
+
+---
+
+## internal/policy {#policy}
+
+### internal/policy/policy.go · grants
+- refers-to: internal/policy/policy.go :: grants, reads, Can
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+New design, not ported (the donor's page access levels do not apply). One role per user. A read-only principal may only use the actions in `reads`. The table in plain words, tied to behaviour ids, is docs/ROLES.md; change both together.
+
+---
+
+## internal/audit and internal/auditapi {#audit}
+
+### internal/store/migrations/0004_audit.sql · append-only audit_log
+- refers-to: internal/store/migrations/0004_audit.sql :: audit_log, audit_log_no_update, audit_log_no_delete
+- kind: rationale
+- logged: v0.3.0 · 2026-11-27
+
+B-AUDIT-01: records cannot be edited or deleted, so two BEFORE UPDATE / BEFORE DELETE triggers RAISE(ABORT). `at` is Unix milliseconds (UTC); the API adds an RFC 3339 UTC `time`. actor_kind is user, app_token or anonymous; actor_id and actor_name are the user id and email, or the token id and name; a failed sign-in is anonymous with the typed email as name. detail is JSON, checked valid and at most 4096 bytes. The triggers do not stop DROP TABLE or a file-level edit; nothing in the app does either.
+
+### internal/audit · port and cuts
+- refers-to: internal/audit/audit.go, internal/audit/query.go
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-27
+
+Copied from form.md internal/audit, then edited. Cut: workspace_id and page_id columns and filters, the pages join and page_title, agent_name and agent_run, Change lists (old and new values), Facets (distinct actions and actors per workspace) and Purge (retention delete, which B-AUDIT forbids; audit.retention_days is not a setting here). Added: Actor, outcome, object kind and id, peer, JSON detail, action prefix matching `auth` as well as `auth.`, actor match on id or email. Record logs at error level and returns the error on a failed write; every caller in internal/auth fails its request on that error, so no state change commits without its row.
+
+### internal/auditapi · port and cuts
+- refers-to: internal/auditapi/auditapi.go :: Module, filter, when
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-27
+
+Copied from form.md internal/auditapi, then edited. Cut: the workspace path and admin gate (policy.Gate), the settings service and retention_days, facets, the `before` and `page` parameters and the CSV export route `GET /api/workspaces/{id}/audit.csv` with its formula-escaping `safe`. Route is now `GET /api/audit` behind `Require(audit.read)`; from and to take Unix milliseconds or RFC 3339; a bad limit, time or cursor answers 400.
+
+### internal/auth · audit recording sites
+- refers-to: internal/auth/service.go :: Require, Actor, Record, tokenRef; users.go; invites.go; desktop.go
+- kind: explainer
+- logged: v0.3.0 · 2026-11-27
+
+Require no longer wraps Signed: it decides 401, 403 read_only and 403 forbidden itself and writes `access.refused` with the asked action before answering. Signed and Session refusals and a bad bearer token (401 in Middleware) are not recorded. Rows written inside the state change's transaction: account.setup (web and silent desktop owner), account.claim, account.lock, invite.create, invite.accept, invite.revoke, token.create, token.revoke. Written just before the session starts, so a failed write refuses the sign-in: auth.signin, desktop.unlock, desktop.enter. auth.signin_failed (also for a wrong unlock password, detail.path tells them apart) and auth.signout are written on the writer pool. The password is never written. The app token id and name reach the audit row through a context value set in Middleware.
