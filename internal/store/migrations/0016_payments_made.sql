@@ -30,3 +30,14 @@ CREATE TABLE payment_made_allocations (
 ) STRICT;
 
 CREATE INDEX payment_made_allocations_invoice ON payment_made_allocations (invoice_id);
+
+CREATE TRIGGER payment_made_allocations_no_insert BEFORE INSERT ON payment_made_allocations
+WHEN (SELECT status FROM payments_made WHERE id = NEW.payment_id) IS NOT 'draft'
+	AND NOT (
+		(SELECT status FROM payments_made WHERE id = NEW.payment_id) = 'posted'
+		AND (SELECT coalesce(sum(amount), 0) FROM payment_made_allocations WHERE payment_id = NEW.payment_id) + NEW.amount
+			<= (SELECT amount FROM payments_made WHERE id = NEW.payment_id)
+	)
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: an allocation is added only to a draft, or to a posted payment within its unallocated remainder');
+END;
