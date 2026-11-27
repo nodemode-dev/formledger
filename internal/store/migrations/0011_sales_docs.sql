@@ -130,3 +130,9 @@ WHEN OLD.status = 'posted' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'sales: a posted document can only change to cancelled with who cancelled it and when');
 END;
+
+CREATE TRIGGER sales_docs_cancelled_frozen BEFORE UPDATE ON sales_docs
+WHEN OLD.status = 'cancelled'
+BEGIN
+	SELECT RAISE(ABORT, 'sales: a cancelled document cannot be changed');
+END;
