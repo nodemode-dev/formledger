@@ -100,6 +100,20 @@
   border-color: var(--danger);
 }
 
+.pay__alloc-box {
+  display: flex;
+  flex-direction: column;
+  block-size: calc(var(--row) * 8);
+  overflow-y: auto;
+}
+
+.pay__alloc-box .pay__remain {
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: auto;
+  background: var(--surface);
+}
+
 .pay__remain {
   display: flex;
   justify-content: flex-end;
