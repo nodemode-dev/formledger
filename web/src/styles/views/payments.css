@@ -23,6 +23,41 @@
   min-block-size: 0;
 }
 
+.pay--stock,
+.pay--form {
+  --pay-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + var(--page-head, var(--control)));
+  block-size: max(calc(100dvh - var(--pay-chrome)), calc(var(--row) * 16));
+  box-sizing: border-box;
+}
+
+.pay--stock {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.pay--stock > .pay__table {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.pay--stock > .pay__table > .tbl {
+  block-size: 100%;
+}
+
+.pay--form {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.pay--form .pay__actions {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--surface);
+}
+
 .pay--list > .pay__table {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -166,7 +201,6 @@
   gap: var(--space-2);
 }
 
-.pay--form .pay__actions,
 .pay--stock .pay__actions {
   position: static;
   background: none;
