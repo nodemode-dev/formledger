@@ -279,18 +279,23 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     writeRemainder();
   };
 
+  let loadSeq = 0;
+  let loadedFor: string | null = null;
   const loadInvoices = async (p: Payment | null) => {
+    const mine = ++loadSeq;
     const who = parties.get(party.value);
     if (!who) {
+      loadedFor = "";
       setAllocRows([], p);
       return;
     }
-    const mine = seq;
     try {
       const inv = await openInvoices(ctx.api, f, who.id);
-      if (mine === seq) setAllocRows(inv, p);
+      if (mine !== loadSeq) return;
+      loadedFor = who.code;
+      setAllocRows(inv, p);
     } catch (e) {
-      if (mine === seq) fail(e);
+      if (mine === loadSeq) fail(e);
     }
   };
 
@@ -390,7 +395,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   );
   amount.addEventListener("input", writeRemainder);
   party.addEventListener("change", () => {
-    seq++;
+    if (loadedFor === party.value) return;
     for (const r of rows.values()) r.input.value = "";
     void loadInvoices(current);
   });
