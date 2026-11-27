@@ -1497,3 +1497,42 @@ Copied from internal/payments/payment.go and hand edited. Joins the supplier cod
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/payments/reads.go. Outstanding is a purchase invoice's total minus allocations whose payment made is posted, read from purchase_docs with SQL (kind invoice only). AccountBalance is debit minus credit over entries posted or cancelled, the trial balance's rule, used for the paid-from balance after a payment.
+
+## internal/stock {#stock}
+
+Map: `internal/store/migrations/0014_stock.sql` (warehouses, item_stock, stock_moves, append-only triggers); `internal/stock/seam.go` (Move, Moved, ReceiveIn, IssueIn, ReverseIn, IsStocked); `internal/stock/ledger.go` (checks, running state, the allow-negative setting, the one INSERT).
+
+### internal/store/migrations/0014_stock.sql · stock_moves triggers
+- refers-to: internal/store/migrations/0014_stock.sql :: stock_moves_no_update, stock_moves_no_delete, stock_moves_reverses
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+stock_moves refuses every UPDATE and DELETE, like audit_log. A correction is a reversing move. The partial unique index on reverses_id makes "a move is reversed at most once" hold even for a direct SQL write.
+
+### internal/stock/ledger.go · write, itemState, warehouseQty
+- refers-to: internal/stock/ledger.go :: write
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The truth is two running integers per item, item_qty_after and item_value_after on the move with the highest seq, and one per item and warehouse, warehouse_qty_after. The average cost is never stored; it is value over quantity whenever it is shown. seq is MAX(seq)+1 read inside the caller's transaction on the single writer connection, so it is gapless and in order. Moved answers magnitudes (quantity and value above zero) for every kind of move; the row keeps the sign (an issue or a reversal of a receipt is negative in both qty_milli and value). unit_cost on an issue or reversal is |value| times 1000 over |qty|, half-up, for display only.
+
+### internal/stock/ledger.go · AllowNegative, SetAllowNegative
+- refers-to: internal/stock/ledger.go :: AllowNegativeKey
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+`stock.allow_negative` is a row in the `settings` table, read inside the caller's transaction, default false when absent, value written as strconv.FormatBool (the form settings.Service normalizes a Bool to). It is read from the table rather than through settings.Service because modules are not handed that service and the key is not declared in settings.Defs (not this slice's file; the orchestrator may add `{Key: "stock.allow_negative", Kind: Bool, Default: "false"}`).
+
+### internal/paymentsmade/draft.go · Create, Replace, Delete
+- refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/draft.go. Supplier by code (unknown_supplier, inactive_supplier), read from the suppliers table with SQL against the contract; the currency is always the supplier's. Paid-from account: the code given (`paidFrom`), else DefaultPaidFromCode 1120; an active asset account, not a group, in the payment's currency (bad_paid_from_account, inactive_account, currency_mismatch, paid_from_required when 1120 is missing).
+
+### internal/paymentsmade/list.go · ParseFilter, List
+- refers-to: internal/paymentsmade/list.go :: Filter, ParseFilter, List
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/list.go: newest first, keyset cursor "date|id", limit 1 to 200, filters status and supplier code.
