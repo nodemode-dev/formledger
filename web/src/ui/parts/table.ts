@@ -54,7 +54,7 @@ function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
     setAttr(cell, "data-tone", null);
     const el = badge ?? h("span", { class: "badge" });
     if (!badge) cell.replaceChildren(el);
-    setText(el, text);
+    setText(el, text.charAt(0).toUpperCase() + text.slice(1));
     setAttr(el, "data-tone", statusTone(tone));
     return;
   }
@@ -97,7 +97,7 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     table.append(h("tbody", { class: "tbl__fill" }, h("tr", {}, fill)), h("tfoot", {}, row));
   }
   const root = h("div", { class: o.grow ? "tbl tbl--grow" : "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty, error);
-  host.append(root);
+  host.append(o.grow && o.foot ? h("div", { class: "tbl-wrap" }, root) : root);
 
   const rows = new Map<string, { el: HTMLTableRowElement; row: T }>();
 
