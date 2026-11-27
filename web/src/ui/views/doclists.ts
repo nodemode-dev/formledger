@@ -16,7 +16,7 @@ function plusIcon(): SVGSVGElement {
   return svg;
 }
 
-const STATUS_LABEL: Record<DocStatus, string> = { draft: "Draft", posted: "Posted", cancelled: "Cancelled" };
+const STATUS_LABEL: Record<DocStatus, string> = { draft: "Draft", posted: "Posted", cancelled: "Canceled" };
 
 function countText(shown: number): string {
   return shown ? `${shown} shown` : "";

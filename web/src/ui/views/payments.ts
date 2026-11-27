@@ -40,7 +40,7 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
   const root = h("div", { class: "pay pay--list" });
   const statusId = `pay-${dir}-status`;
   const status = h("select", { class: "input pay__status", attrs: { id: statusId } });
-  for (const v of STATUSES) status.append(h("option", { attrs: { value: v }, text: v ? v.charAt(0).toUpperCase() + v.slice(1) : "All" }));
+  for (const v of STATUSES) status.append(h("option", { attrs: { value: v }, text: v === "cancelled" ? "Canceled" : v ? v.charAt(0).toUpperCase() + v.slice(1) : "All" }));
   const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: dir === "in" ? "Receive payment" : "Make payment" });
   if (!ctx.can(f.draftPerm)) add.hidden = true;
   const count = h("span", { class: "pay__count num" });

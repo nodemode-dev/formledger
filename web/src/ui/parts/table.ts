@@ -72,7 +72,9 @@ export function statusTone(status: string): BadgeTone {
   return BADGE_TONES[status.toLowerCase().replace(/[\s_-]+/g, "")] ?? "muted";
 }
 
-const CELL_TONES = new Set(["muted", "danger"]);
+const BADGE_LABELS: Record<string, string> = { cancelled: "Canceled" };
+
+const CELL_TONES =new Set(["muted", "danger"]);
 
 function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
   const badge = cell.firstElementChild instanceof HTMLSpanElement && cell.firstElementChild.classList.contains("badge") ? cell.firstElementChild : null;
@@ -80,7 +82,7 @@ function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
     setAttr(cell, "data-tone", null);
     const el = badge ?? h("span", { class: "badge" });
     if (!badge) cell.replaceChildren(el);
-    setText(el, text.charAt(0).toUpperCase() + text.slice(1));
+    setText(el, BADGE_LABELS[text.toLowerCase()] ?? text.charAt(0).toUpperCase() + text.slice(1));
     setAttr(el, "data-tone", statusTone(tone));
     return;
   }
