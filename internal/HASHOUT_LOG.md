@@ -74,7 +74,8 @@ internal/audit/                  (v0.3.0)
 internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
 internal/reports/                (v0.4.0)
-└── reports.go                   module, reports.read guard, date and account-code parameters
+├── reports.go                   module, reports.read guard, date and account-code parameters
+└── trial.go                     GET /api/reports/trial-balance
 ```
 
 ---
@@ -514,3 +515,10 @@ Require no longer wraps Signed: it decides 401, 403 read_only and 403 forbidden 
 - logged: v0.4.0 · 2026-11-27
 
 Read-only module in the shape of internal/auditapi. Every route goes through `route`, which wraps `auth.Require(reports.read)` and runs on the reader pool `Store.R` (query_only). The ledger tables (0005, 0006, 0007) are read with SQL in this package against the Phase 4 contract; no other ledger package is imported. `counted` is the one place that says which entries count: posted and cancelled (a cancelled entry and its posted reversal net to zero); drafts never count (B-DOC-02). A date parameter must be a real calendar date written YYYY-MM-DD, compared as text against `entry_date`; a missing date falls back to today on the server clock. An account is named by its code; an unknown code answers 404 unknown_account.
+
+### internal/reports/trial.go · trialLeafSQL
+- refers-to: internal/reports/trial.go :: trialLeafSQL, trial
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
