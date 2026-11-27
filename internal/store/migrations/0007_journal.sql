@@ -49,3 +49,9 @@ WHEN (SELECT status FROM journal_entries WHERE id = NEW.entry_id) <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'journal: a line can only be added to a draft entry');
 END;
+
+CREATE TRIGGER journal_entries_no_delete BEFORE DELETE ON journal_entries
+WHEN OLD.status <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'journal: a posted or cancelled entry cannot be deleted');
+END;
