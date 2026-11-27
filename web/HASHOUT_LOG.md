@@ -593,3 +593,10 @@ The shared table appends a row it has not seen. After a create, the one new row 
 - logged: v0.7.0 · 2026-11-27
 
 Under CPU 4x and 400 ms latency, the only node that shifted on a hard reload was the empty filler body inside each totals table (0.061 on profit and loss, 0.060 on the balance sheet); it shrinks as rows arrive and holds nothing, so it is hidden and the tables take their height from the shared block variable. Profit and loss leaves From empty (same size) until the fiscal years answer, then fills it and loads once; an address with a from skips the wait. A stale answer is dropped by a counter.
+
+### src/styles/views/ledger-screens.css · table height
+- refers-to: src/styles/views/ledger-screens.css :: .ls
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The five screens set `--tbl-block` to the window height less `--ls-above` (250px: the shell header, title, filter bar and status line plus a bottom margin), never under eight rows, so a long trial balance or ledger scrolls inside a box that ends near the bottom of the window. The filler row is hidden and the totals stick as a row (`tfoot`), not as cells: with cells the row's own box moved when rows arrived and Chrome reported it, 0.18 on the trial balance and 0.30 on the ledger, 0.096 on the other three. Both rules sit under `.ls` until the shared table styles take them.
