@@ -24,7 +24,7 @@ FormLedger is the financial counterpart of form.md. It uses form.md's tokens, sh
 - A zero in a debit or credit column is blank, not "0.00". A negative amount has a leading minus sign and takes `--danger` only in a result (a loss, an overdue balance), never in ordinary rows.
 - A status is a `.badge` with a tone, never bold text: `muted` for a draft, `info` for confirmed or open, `ok` for posted or paid, `warn` for part paid or overdue, `bad` for cancelled.
 - A row that opens shows the pointer and the hover wash across the whole row; the document number is the row's first cell.
-- An empty table says what the list is for and how to add the first row, centred in the box (`.tbl__empty`), in muted text.
+- An empty table is form.md's empty state: a muted icon, a title (`.tbl__empty-title`, medium weight) and one muted line (`.tbl__empty-line`), centered in the box (`.tbl__empty`). The table option `empty` takes a string (it becomes the line under the default title "Nothing here yet") or `{ title, line }`; a view changes the text with `setEmpty(title, line)` on the table handle, never by writing into the element. The line says what the list is for and how to add the first row. The block is absolute inside the box, so its text never moves the rows.
 - Totals rows are semibold with a strong top border. Section subtotals in a statement are medium weight; the result line (net profit, total assets) is the only large number on the screen.
 
 ## Forms
@@ -32,13 +32,15 @@ FormLedger is the financial counterpart of form.md. It uses form.md's tokens, sh
 - A field is `.field`: label above, control below, optional hint or error line under it with reserved height. Fields sit on a grid of equal columns; short values (code, date, currency, terms) get short fields, names and addresses get wide ones.
 - A form never clips: if it is taller than its box, the box scrolls and the actions stay pinned at its foot (`.form__actions`).
 - Actions are trailing aligned at the foot: quiet buttons first, the primary button last. A destructive action is quiet and takes `--danger` on hover; it is never the primary.
+- Buttons are form.md's (`web/src/styles/forms.css` `.btn`), kept at `--control` height (28 px, form.md uses 32): an inline grid that lays an icon (14 px) and label out in a row with `--space-2` between, `--border` edge, `--surface-2` fill, `--active` on hover, 0.6 opacity when disabled or `aria-busy`, a 2 px focus offset. `.btn--primary` is the accent fill with a transparent edge and a hover tint (`--accent-hover` does not exist in the tokens, so the hover is `color-mix` of `--accent` with `--text`). `.btn--danger` is a `--danger` text on a 10 percent wash, for a confirmed destructive step. `.btn--quiet` is form.md's `.btn--ghost`: no fill, no edge, `--hover` wash. Rules live in `web/src/styles/account.css`.
+- The chart of accounts screen carries one quiet control above the list, "Cash on Home counts:", a fixed-size select (Automatic, Accounts marked cash or bank, Accounts named cash or bank) beside one muted line naming the accounts counted. It saves at the change; a refusal puts the old choice back and shows a toast. It is hidden (space kept) for a role without `settings.manage`.
 - Text, date and select fields follow form.md `web/src/styles/forms.css` (`.input`, `.select`): surface fill, `--border` edge, `--radius-sm`, `--space-3` inline padding, `--text-md` text, a `--border-strong` edge on hover, an accent edge with a 3 px `--accent-wash` ring on focus, `--danger` edge when invalid, a muted fill when disabled, and the native select's drawn arrow; checkboxes take `accent-color: var(--accent)` as in form.md `settings.css`. Rules live in `web/src/styles/base.css`.
 - Required fields are marked in the label. An error names the field and says what to do.
 - A document form reads top to bottom as the paper would: who and when in a header block, the lines, then totals trailing aligned under the amount column, then the actions.
 
 ## The shell
 
-- The top bar shows where you are on the leading side and who you are on the trailing side (name, then role as a muted badge, then sign out). Nothing sits in its middle.
+- The top bar holds back and forward, then the breadcrumb (the sidebar group, a tile, the screen title), as in form.md. It carries no name, role or sign out. Who you are lives in the user chip at the foot of the sidebar (avatar, name, a "more" mark); it opens a menu with Account (the role as a muted hint), the theme choice (system, light, dark) and Sign out.
 - The sidebar groups are the business areas. The current screen is marked with the accent wash and an accent icon.
 - Home is a working page: what is owed to you, what you owe, cash, and the last documents, each a link to its screen.
 
