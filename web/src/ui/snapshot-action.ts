@@ -17,7 +17,6 @@ const count = (n: number, one: string, many: string): string => `${n.toLocaleStr
 export async function writeSnapshot(engine: Engine): Promise<void> {
   if (running) return;
   running = true;
-  toast({ id: ID, tone: "info", message: "Writing a snapshot of the ledger...", durationMs: 60000 });
   try {
     const w = await engine.api.call<Written>("POST", "/api/snapshot");
     toast({
