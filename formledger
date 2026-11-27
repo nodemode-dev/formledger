@@ -12,6 +12,7 @@ usage: ./formledger [command] [options]
   (none) | boot        boot the server (8340) and the web client dev server (5340) together
   install              install the Go modules and the web client's packages
   backend              boot the server only
+  cli <command>        ledger commands against the running server (./formledger cli --help)
   frontend             boot the web client dev server only
   build                build the web client, compile bin/formledger and bundle the desktop app (same as ./build_app)
   desktop build|dev    build the desktop app, or run it from source with the server just compiled
@@ -27,6 +28,9 @@ case "$cmd" in
   boot|dev) ;;
   install) exec ./formledger_oc_install "$@" ;;
   backend) exec go run ./cmd/formledger "$@" ;;
+  cli)
+    if [ -x bin/formledger ]; then exec bin/formledger cli "$@"; fi
+    exec go run ./cmd/formledger cli "$@" ;;
   frontend) cd web && exec npm run dev -- "$@" ;;
   build) exec ./build_app "$@" ;;
   desktop)
