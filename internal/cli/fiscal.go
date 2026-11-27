@@ -90,16 +90,22 @@ func periodSet(e *env, args []string, action string) error {
 	if err != nil {
 		return err
 	}
-	raw, err := c.Do("GET", "/api/periods", nil, nil)
+	years, err := c.Do("GET", "/api/fiscal-years", nil, nil)
 	if err != nil {
 		return err
 	}
 	var id string
 	var found int
-	for _, p := range listOf(raw, "periods", "items") {
-		if str(p, "name") == pos[0] || str(p, "id") == pos[0] {
-			id = str(p, "id")
-			found++
+	for _, y := range listOf(years, "fiscalYears", "years", "items") {
+		raw, err := c.Do("GET", "/api/periods", url.Values{"year": {str(y, "id")}}, nil)
+		if err != nil {
+			return err
+		}
+		for _, p := range listOf(raw, "periods", "items") {
+			if str(p, "name") == pos[0] || str(p, "id") == pos[0] {
+				id = str(p, "id")
+				found++
+			}
 		}
 	}
 	switch {
