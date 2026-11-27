@@ -65,6 +65,45 @@
   flex: none;
 }
 
+.view--page[data-active]:has(.page__body > .page--fill) {
+  block-size: 100%;
+}
+
+.page:has(> .page__body > .page--fill) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.page:has(> .page__body > .page--fill) > .page__title {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-block-size: var(--control);
+}
+
+.page__body:has(> .page--fill) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.page__body > .page--fill {
+  flex: 1 1 0;
+  padding: 0;
+}
+
+.page__body > .page--fill > .page__head:not(:has(.page__title)) {
+  align-self: flex-end;
+  margin-block-start: calc(-1 * (var(--control) + var(--space-4)));
+}
+
+.page__body > .page--fill > .page__head:not(:has(.page__title)):empty {
+  display: none;
+}
+
 .page__head {
   display: flex;
   align-items: center;
