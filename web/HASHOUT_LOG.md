@@ -712,3 +712,10 @@ Ported from form.md `web/src/ui/bar-chart.ts` (the reuse-in-place `svg` and rect
 - logged: v0.10.0 · 2026-11-27
 
 Ported from form.md `web/src/ui/templates-dialog.ts` (rail with search and category counts, card grid) and `web/src/styles/templates.css` (`.tplgal__*`, `.tplcard`, `.tplcard__flag`), as a page instead of a dialog and with token sizes. The gallery draws eight placeholder cards at final size before the list arrives and then writes into them; Edit and Delete keep their slot with `visibility` on built-in cards. Save as template and Print sit in the page head, not in `.df-actions`, so the action row cannot wrap and `.df-actions button` index 1 stays Post or Confirm; the name field lives in a fixed `30ch` box and Print is hidden with `visibility` on a new draft. A free line from a template keeps its account in a description-to-account map, because the line grid has no account column; the draft body sends it as `incomeAccount` or `expenseAccount`.
+
+### src/ui/views/templates.ts · Zero shift and named accounts on template cards
+- refers-to: src/ui/views/templates.ts :: accountLabel, accountsOf, makeCard, writeCard; src/styles/views/templates.css :: .tplcard__text, .tplcard__accts
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+The 0.00007 to 0.00033 shift came from `.tplcard__meta`: on a placeholder card the empty name span was zero high, so the meta line filled the stretch row and dropped 4 px when the names arrived. `.tplcard__text` now fixes its rows (a control-high name row and two text rows), which also reserves the new accounts line. That line reads "Posts to 4100 Sales · 4900 Other income" from `accountName`, which the server looks up from the chart on every read, so a renamed account shows its new name; the full list is the line's tooltip and each preview row carries its own account as a tooltip. A template whose lines all name items reads "Posts to item accounts". Checked under 4x CPU and the slowed network after a hard reload at 1400 by 900: layout shift 0 without input and 0 with input.
