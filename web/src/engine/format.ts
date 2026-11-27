@@ -1,0 +1,40 @@
+const GROUP = /\B(?=(\d{3})+(?!\d))/g;
+
+export function money(minor: number, places = 2): string {
+  const neg = minor < 0;
+  const abs = Math.abs(Math.trunc(minor));
+  const scale = 10 ** places;
+  const whole = Math.trunc(abs / scale).toString().replace(GROUP, ",");
+  const frac = places ? `.${(abs % scale).toString().padStart(places, "0")}` : "";
+  return `${neg ? "-" : ""}${whole}${frac}`;
+}
+
+export function parseMoney(text: string, places = 2): number | null {
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text.replace(/[,\s]/g, ""));
+  if (!m || (!m[2] && !m[3])) return null;
+  const frac = (m[3] ?? "").padEnd(places, "0");
+  if (frac.length > places) return null;
+  const value = Number(m[2] || "0") * 10 ** places + Number(frac || "0");
+  return Number.isSafeInteger(value) ? (m[1] ? -value : value) : null;
+}
+
+export function qty(milli: number): string {
+  const neg = milli < 0;
+  const abs = Math.abs(Math.trunc(milli));
+  const frac = (abs % 1000).toString().padStart(3, "0").replace(/0+$/, "");
+  const whole = Math.trunc(abs / 1000).toString().replace(GROUP, ",");
+  return `${neg ? "-" : ""}${whole}${frac ? `.${frac}` : ""}`;
+}
+
+export function parseQty(text: string): number | null {
+  return parseMoney(text, 3);
+}
+
+export function percent(basisPoints: number): string {
+  return `${money(basisPoints, 2)}%`;
+}
+
+export function today(now: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
