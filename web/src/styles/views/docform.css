@@ -221,3 +221,33 @@
 .df[aria-busy="true"] .df-actions {
   pointer-events: none;
 }
+
+.df-head-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.df-head-btn.is-off,
+.df-tpl.is-off {
+  visibility: hidden;
+}
+
+.df-tpl {
+  display: inline-flex;
+  flex: none;
+  justify-content: flex-end;
+  inline-size: 30ch;
+}
+
+.df-tpl__form:not([hidden]) {
+  display: inline-flex;
+  column-gap: var(--space-1);
+  inline-size: 100%;
+}
+
+.df-tpl__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}

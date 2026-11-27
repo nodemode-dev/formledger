@@ -16,7 +16,9 @@ import {
   type FamilySpec,
 } from "../../engine/docform";
 import { today } from "../../engine/format";
+import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { toast } from "../toast";
 import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
 import { mountPicker, type PickerHandle } from "../parts/picker";
 import type { ViewContext, ViewDef } from "../views";
@@ -46,6 +48,8 @@ const GLYPHS = {
   cancel: "M4 4l8 8 M12 4l-8 8",
   amend: "M10.5 2.5l3 3-8 8h-3v-3z",
   make: "M3 8h9 M9 4.5l3.5 3.5-3.5 3.5",
+  print: "M4.5 6V2.5h7V6 M4.5 11.5h-2v-5.5h11v5.5h-2 M4.5 9.5h7v4h-7z",
+  template: "M2.5 2.5h11v11h-11z M2.5 6h11 M6 6v7.5",
 };
 
 const TONES: Record<string, string> = { draft: "muted", confirmed: "info", open: "info", posted: "ok", paid: "ok", cancelled: "bad" };
@@ -92,7 +96,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   const title = h("div", { class: "df-title" }, statusText, busyText);
   if (shellTitle) shellTitle.after(title);
   else title.prepend(numberText);
-  headActions.append(kindSelect);
+  const tplBtn = h("button", { class: "btn btn--quiet df-head-btn df-tpl__open", attrs: { type: "button", title: "Save these lines and this header as a reusable template" } });
+  tplBtn.append(glyph(GLYPHS.template), h("span", { text: "Save as template..." }));
+  const tplName = h("input", { class: "input df-tpl__name", attrs: { type: "text", maxlength: "120", autocomplete: "off", "aria-label": "Template name", placeholder: "Template name" } });
+  const tplSave = h("button", { class: "btn btn--primary df-tpl__save", attrs: { type: "button" }, text: "Save" });
+  const tplForm = h("span", { class: "df-tpl__form", attrs: { hidden: "" } }, tplName, tplSave);
+  const tplBox = h("span", { class: "df-tpl" }, tplBtn, tplForm);
+  const printBtn = h("button", { class: "btn btn--quiet df-head-btn df-print", attrs: { type: "button", title: "Download this document as a PDF" } });
+  printBtn.append(glyph(GLYPHS.print), h("span", { text: "Print" }));
+  headActions.append(tplBox, printBtn, kindSelect);
 
   const partyHost = h("div", { class: "df-picker" });
   const dateInput = h("input", { class: "input", attrs: { type: "date", required: "" } });
@@ -171,6 +183,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setAttr(statusText, "data-tone", TONES[status] ?? "muted");
     setText(statusText, statusLabel(kind, status));
     setAttr(root, "data-readonly", editable ? null : "");
+    printBtn.classList.toggle("is-off", !doc);
+    printBtn.disabled = !doc;
+    tplBox.classList.toggle("is-off", !ctx.can(spec.draftAction));
   };
 
   const writeTotals = (d: Doc) => {
@@ -284,6 +299,99 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       }),
     );
   }
+  const closeTpl = () => {
+    tplForm.hidden = true;
+    tplBtn.hidden = false;
+    tplName.value = "";
+  };
+  tplBtn.addEventListener("click", () => {
+    tplBtn.hidden = true;
+    tplForm.hidden = false;
+    tplName.focus();
+  });
+  const saveTpl = async () => {
+    const name = tplName.value.trim();
+    if (!name) {
+      tplName.focus();
+      return;
+    }
+    const d = draft();
+    const lines: TemplateLine[] = d.lines
+      .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
+      .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, currentPrice: false, taxRate: l.taxRateId || undefined }));
+    tplSave.disabled = true;
+    try {
+      await createTemplate(ctx.api, {
+        kind: templateKind(spec.family, d.kind),
+        name,
+        description: "",
+        category: "",
+        party: d.partyId,
+        currency: doc?.currency ?? "",
+        termsDays: termsFrom(d.date, d.dueDate),
+        notes: d.memo,
+        lines,
+      });
+      closeTpl();
+      toast({ id: "template", tone: "success", message: `Saved the template "${name}".` });
+    } catch (e) {
+      toast({ id: "template", tone: "danger", message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      tplSave.disabled = false;
+    }
+  };
+  tplSave.addEventListener("click", () => void saveTpl());
+  tplName.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void saveTpl();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeTpl();
+      tplBtn.focus();
+    }
+  });
+  let printing = false;
+  printBtn.addEventListener("click", async () => {
+    if (!doc || printing) return;
+    printing = true;
+    printBtn.disabled = true;
+    try {
+      const res = await fetch(printUrl(spec.family, doc.kind, doc.number || doc.id), { credentials: "same-origin", cache: "no-store" }).catch(() => null);
+      if (!res || !res.ok) {
+        const data = res ? ((await res.json().catch(() => null)) as { error?: { message?: string } } | null) : null;
+        const msg = !res ? "The server does not answer. Try again in a moment." : res.status === 403 ? "Your role cannot print this document." : (data?.error?.message ?? `The server answered ${res.status}.`);
+        toast({ id: "print", tone: "danger", message: `Print failed: ${msg}` });
+        return;
+      }
+      const m = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "");
+      const url = URL.createObjectURL(await res.blob());
+      const a = h("a", { attrs: { href: url, download: m?.[1] ?? `${doc.number || doc.kind}.pdf`, hidden: "" } });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } finally {
+      printing = false;
+      printBtn.disabled = !doc;
+    }
+  });
+  const fromTemplate = (id: string) => {
+    const seq = ++loadSeq;
+    void run(async () => {
+      const used = await useTemplate(ctx.api, id);
+      if (seq !== loadSeq) return;
+      reset(used.kind);
+      setValue(dateInput, used.date || today());
+      setValue(dueInput, used.dueDate ?? "");
+      setValue(memoInput, used.memo ?? "");
+      grid.setLines(used.lines.map((l) => ({ itemId: l.item ?? "", description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRate ?? "" })));
+      const partyId = spec.family === "sales" ? used.customer : used.supplier;
+      if (partyId) await party.setById(partyId);
+      refresh();
+    });
+  };
+
   kindSelect.addEventListener("change", () => {
     if (doc) return;
     newKind = kindSelect.value;
@@ -300,6 +408,11 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   return (params) => {
     const id = params.get("id");
+    const tpl = params.get("template");
+    if (!id && tpl) {
+      fromTemplate(tpl);
+      return;
+    }
     if (!id) {
       const kind = params.get("kind") ?? firstKind;
       if (doc || kind !== newKind) reset(kind);
