@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.6.0
+Current build version: v0.7.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -492,3 +492,88 @@ Calls `mountAccount` after the nav and status bindings.
 - logged: v0.3.0 · 2026-11-26
 
 The dev server also proxies `/desktop` so `/desktop/enter?key=KEY` reaches the server and its redirect lands on the dev client.
+
+### src/engine/doclists.ts · DOC_LISTS
+- refers-to: src/engine/doclists.ts :: DOC_LISTS, loadPage
+- kind: explainer
+- logged: v0.7.0 · 2026-11-27
+
+One spec per document list: route, `kind` query, the list key in the answer (`docs` or `notes`), party side, the form view a row opens and the right needed for "New" (`null` where a document is only made from another: delivery notes and goods receipts). Delivery notes answer only `customerId` and a stock `value`, no total or currency, so the party name comes from one cached `GET /api/customers?limit=500` (read again once when a note names an id not in the cache) and the amount column is labelled "Stock value". Only the paged routes (`/api/sales/docs`, `/api/purchase/docs`) give `nextCursor`; delivery notes show the first 100.
+
+### src/ui/views/doclists.ts · listView
+- refers-to: src/ui/views/doclists.ts :: listView
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Built once on mount on `mountTable`. The status filter writes the address (`?status=`) and `show` reads it back, so the filter survives a reload; every `show` re-reads the first page and `setRows` patches by id. "Load more" appends with `patchRow`. A sequence number drops answers that arrive after a newer request. A draft has no number and shows "Draft" in the number cell. "New" goes to the form view with `{kind}` and is left out at mount when `ctx.can` refuses.
+
+### src/ui/views/ledger-screens.ts · screens
+- refers-to: src/ui/views/ledger-screens.ts :: shell
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Five read-only views share one shell: a filter bar and a status line of fixed height above a `mountTable`, so growing rows push nothing. A filter change re-reads and `setRows` patches by key. A serial number drops an answer that arrives after a newer one. The status line carries the facts that are not table rows: whether the trial balance balances, opening and closing of an account, the tie of stock value to the ledger, and per-currency ageing totals when there is more than one currency (the foot row shows a total only for one).
+
+### src/engine/ledger-screens.ts · money places
+- refers-to: src/engine/ledger-screens.ts :: amount
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Amounts are shown with two places for every currency, because `format.money` takes the places as an argument and the engine does not hand the client a currency exponent. A currency with another exponent would be shown wrongly until that is added. The stock screen builds one row per item from the valuation and writes the warehouses and their quantities into one cell from the balances.
+
+### src/ui/views/statements.ts · profitAndLossView
+- refers-to: src/ui/views/statements.ts :: profitAndLossView, balanceSheetView, runner, goOrRefresh
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Each view builds its filter bar, status line, one `mountTable` per section and the summary block once on mount; every table is a fixed `--st-rows` rows high and scrolls inside, so a long section never pushes the next one down. The dates live in the address; Show navigates, or re-runs when the address would not change (no `hashchange` fires then). A sequence number drops answers older than the latest request, and the busy mark comes through `delayedIndicator`. The run icon is drawn here rather than in the shared `icons.ts`.
+
+### src/engine/lookups.ts · lookup
+- refers-to: src/engine/lookups.ts :: lookup, filterEntries, findById, forget
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One promise per kind, kept for the life of the page and dropped if it fails, so every picker of a kind shares one fetch. Paged routes are followed by `nextCursor` (items) or `next` (customers, suppliers) at 200 a page, up to 50 pages. Filtering puts code or name prefix matches before substring matches and skips inactive records. `forget(kind)` is there for a view that has just created a record.
+
+### src/ui/parts/picker.ts · mountPicker
+- refers-to: src/ui/parts/picker.ts :: mountPicker, overlayLayer
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The scaffold has no overlay root besides the toast root, so the picker makes one fixed layer on `body` at `--z-popover` and puts each list there, built on first open with eight rows that are rewritten in place and hidden when unused. The list is placed from the input's rectangle, follows it on scroll and resize while open, and opens upward when there is no room below. Enter on an open list is consumed so the grid does not also act on it. Blur with an empty input clears the value; otherwise the label of the current value is put back. `bare` drops the field label for use inside a grid cell; `input` is exposed for keyboard routing.
+
+### src/ui/parts/linegrid.ts · mountLineGrid
+- refers-to: src/ui/parts/linegrid.ts :: mountLineGrid
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Rows are CSS grid rows with fixed column widths and a reserved error strip; the totals block under the grid is a fixed width. Typing writes only the line model and calls `onChange`; subtotal, tax and total cells are written only by `setTotals`, which maps its `lines` to the rows `getLines` last returned (blank rows are left out of `getLines`). Picking an item fills an empty description, the sale price (sales family only, as items carry no purchase price) and the item's tax rate. Enter moves down a row in the same column and adds a row on the last; arrow keys move between rows outside the pickers; Ctrl+Delete or the button removes a row, and the last row is cleared rather than removed. Places come from a short list of zero-decimal currencies, else two, because the client has no exponent table; `setCurrency` was added for a form that learns the currency after mount.
+
+### src/engine/payments.ts · FAMILIES
+- refers-to: src/engine/payments.ts :: FAMILIES, getStockDoc, remainder
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One family record per direction carries the route base, the party and account field names (`customer`/`deposit`, `supplier`/`paidFrom`), the position route that lists open invoices, and the permissions, so the list and form code is shared. A delivery note answers only ids for its customer, warehouse and item, so the customer is read once per note and the warehouse and item lists once per page (cached, dropped on failure). A goods receipt is a purchase document of kind `receipt`; its post and cancel go to `/api/purchase/receipts/{id}`. Amounts are read and shown with two places.
+
+### src/ui/views/payments.ts · mountForm
+- refers-to: src/ui/views/payments.ts :: mountList, mountForm, mountStock
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The form is built once per direction. The party is a plain select filled once from the party list, not the shared picker. The allocation table is keyed by invoice id: the party's open invoices plus the invoices this payment already allocates to, ordered by number, rewritten cell by cell; typing an amount writes only the remainder. The remainder is the amount less the amounts typed for a draft, and the payment's own unallocated amount less those typed for a posted one. Post saves the draft first, then posts with the typed allocations; Allocate is for a posted payment with money left. Buttons are always present and only enabled or disabled; those the person may not use are hidden from mount. A refusal shows the server's sentence in the reserved error line.
+
+### src/ui/views/docform.ts · mountForm
+- refers-to: src/ui/views/docform.ts :: mountForm, formView; src/engine/docform.ts :: SPECS, draftBody, actionState
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One form per family (`sales-doc`, `purchase-doc`) is built on first show from `SPECS`; loading another document writes values in place, and the grid's lines are replaced only when they differ from what the server answered. A line naming an item sends only the fields the person filled, so the server fills description, price and tax from the item. Confirm or Post saves the draft first and then posts; every action re-reads the document so status, number and totals come from the server. Make steps for a delivery note or goods receipt need the warehouse picked in the header. Buttons stay in place: disabled when the status does not allow them, `visibility: hidden` when the person may not use them. Sales documents have no reference column, so the reference field is built only for purchase documents.
+
+## masters setup lists
+
+- refers-to: src/ui/views/masters.ts :: mountMaster, src/engine/masters.ts :: MASTERS, buildBody
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Six setup views come from one table of specs. Each view builds its table and a fixed-size form once; opening a row rewrites the field values and locks the fields the server refuses to change after create (code, type, currency, linked account codes). Edit sends only the fields that changed. Account, tax rate and item links are typed as codes, not picked, because the picker slice may not land; the server's own sentence shows when a code is unknown. Accounts have no cursor, so the whole chart is read once.

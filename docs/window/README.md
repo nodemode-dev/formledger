@@ -1,0 +1,45 @@
+# The window
+
+The web client is the same app as the command line and the server's routes, shown as screens. Everything it does goes through the routes described in `docs/selling/`, `docs/buying/`, `docs/stock/` and `docs/ledger/`; it keeps no numbers of its own. This page says what is on each screen as of v0.7.0 and what is not there yet.
+
+## Getting around
+
+The sidebar groups the screens: Selling, Buying, Stock, Ledger and Setup. The address in the browser names the screen, for example `#/quotes?status=posted`, so a reload or a bookmark comes back to the same place. A screen shows only the actions your role allows.
+
+## Lists
+
+There is one list for each kind of document: quotes, sales orders, sales invoices, delivery notes, payments received, purchase orders, goods receipts, purchase invoices and payments made. Each shows the number, date, party, status and total, can be narrowed by status, and loads more rows on request. A draft that has no number yet reads "Draft". Open a row with a click or with Enter.
+
+## The document form
+
+Quotes, sales orders, sales invoices, purchase orders and purchase invoices share one form: who it is for, the dates, and a grid of lines. A line is an item, a description, a quantity, a unit price and a tax rate. Pick the party and each item by typing part of its code or name.
+
+The server works out every amount. Line totals and the document total appear after a save, in space that was already there for them.
+
+The buttons along the bottom are always the same ones; a button that does not apply right now is greyed, not removed. From there a document is saved as a draft, confirmed or posted, cancelled or amended, and the next document in the chain is made: an order from a quote, an invoice from an order, a delivery note or a goods receipt.
+
+When the server refuses something, for example a locked period, its own sentence is shown under the grid.
+
+## Payments
+
+A payment names the party, the date, the amount and the account, and lists that party's open invoices. Type an amount against each invoice the payment covers; what is left over is shown as you type and stays on account.
+
+## Goods receipts and delivery notes
+
+These are made from an order and shown read-only, with Post and Cancel.
+
+## Setup
+
+Customers, suppliers, items, tax rates, warehouses and the chart of accounts each have a list and a small form to add one or edit the opened row. Linked accounts and tax rates are typed as codes for now.
+
+## Ledger and position screens
+
+Trial balance (as of a day, and whether it balances), general ledger (one account over a range, with a running balance), profit and loss (over a range), balance sheet (as of a day), receivables and payables ageing, and stock balance with its value and the check against the books. `docs/ledger/statements.md` describes how profit and loss and the balance sheet are built.
+
+## Not there yet
+
+- Amounts are shown with two decimal places for every currency.
+- Receipts and delivery notes cannot be edited before posting.
+- There are no icons in the sidebar, no search across documents, and no printing.
+- The setup lists have no delete, because the server has none.
+- A list's totals row sits under its rows and moves once when the rows arrive.

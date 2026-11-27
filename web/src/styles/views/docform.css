@@ -1,0 +1,121 @@
+.df {
+  --df-head-h: 32px;
+  --df-number-w: 200px;
+  --df-status-w: 300px;
+  --df-busy-w: 72px;
+  --df-kind-w: 168px;
+  --df-field-min: 160px;
+  --df-party-w: 280px;
+  --df-error-h: calc(var(--text-sm) * var(--leading) * 2);
+  --df-actions-h: calc(var(--control) + var(--space-4));
+  display: grid;
+  row-gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.df-head {
+  display: grid;
+  grid-template-columns: var(--df-kind-w) var(--df-number-w) var(--df-status-w) var(--df-busy-w);
+  align-items: center;
+  column-gap: var(--space-3);
+  block-size: var(--df-head-h);
+}
+
+.df-number,
+.df-status,
+.df-busy {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.df-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.df-status {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.df-status[data-status="posted"] {
+  color: var(--success);
+}
+
+.df-status[data-status="cancelled"] {
+  color: var(--danger);
+}
+
+.df-busy {
+  color: var(--text-muted);
+  visibility: hidden;
+}
+
+.df-busy.is-on {
+  visibility: visible;
+}
+
+.df-fields {
+  display: grid;
+  grid-template-columns: var(--df-party-w) repeat(auto-fill, minmax(var(--df-field-min), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.df-field {
+  min-inline-size: 0;
+}
+
+.df-field--notes {
+  grid-column: 1 / -1;
+}
+
+.df-lines {
+  min-inline-size: 0;
+}
+
+.df-error {
+  overflow: hidden;
+  block-size: var(--df-error-h);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  color: var(--danger);
+}
+
+.df-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  block-size: var(--df-actions-h);
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  border-block-start: 1px solid var(--border);
+}
+
+.df-actions__gap {
+  flex: 1 1 auto;
+}
+
+.df-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.df-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.df-btn.is-denied {
+  visibility: hidden;
+}
+
+.df[aria-busy="true"] .df-actions {
+  pointer-events: none;
+}

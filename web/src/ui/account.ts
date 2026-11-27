@@ -100,7 +100,7 @@ function bindFrame(engine: Engine): void {
   engine.state.watch(
     "route",
     (route) => {
-      setText(title, route === "account" ? "Account" : "Home");
+      if (route === "home" || route === "account") setText(title, route === "account" ? "Account" : "Home");
       setAttr(navAccount, "aria-current", route === "account" ? "page" : null);
     },
     { immediate: true },

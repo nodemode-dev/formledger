@@ -1,0 +1,67 @@
+.masters {
+  --masters-panel-w: 340px;
+  --masters-table-h: 62dvh;
+  --masters-form-h: 62dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--masters-panel-w);
+  column-gap: var(--space-4);
+  align-items: start;
+}
+
+.masters__list {
+  block-size: var(--masters-table-h);
+  min-inline-size: 0;
+  overflow: auto;
+}
+
+.masters__form {
+  block-size: var(--masters-form-h);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  overflow: hidden;
+}
+
+.masters__fields {
+  align-content: start;
+  row-gap: var(--space-2);
+  min-block-size: 0;
+  overflow: auto;
+  display: grid;
+}
+
+.masters__field {
+  row-gap: var(--space-1);
+  display: grid;
+}
+
+.masters__field--bool {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--control);
+}
+
+.masters__field .input {
+  inline-size: 100%;
+}
+
+.masters__actions {
+  column-gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  display: grid;
+}
+
+.masters__mode {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.masters .tbl__table tr[data-selected] td {
+  background: var(--active);
+}
+
+@media (max-width: 900px) {
+  .masters {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+}

@@ -2,6 +2,7 @@ import type { Engine, Health } from "../engine";
 import { delayedIndicator, ref, setAttr, setText } from "./dom";
 import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
+import { mountViews } from "./views";
 
 const SERVER_TOAST = "server-health";
 
@@ -72,4 +73,5 @@ export function mountApp(engine: Engine): void {
   bindNav(engine);
   bindStatus(engine);
   mountAccount(engine);
+  mountViews(engine);
 }

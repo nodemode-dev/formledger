@@ -1,0 +1,563 @@
+import { money, parseMoney, qty, today } from "../../engine/format";
+import { ApiError } from "../../engine/index";
+import {
+  allocatePayment,
+  cancelPayment,
+  createPayment,
+  FAMILIES,
+  getPayment,
+  getStockDoc,
+  listAssetAccounts,
+  listParties,
+  listPayments,
+  openInvoices,
+  postPayment,
+  remainder,
+  stockAction,
+  updatePayment,
+  type StockDoc,
+  type StockKind,
+  type StockLine,
+  type AllocationInput,
+  type OpenInvoice,
+  type Party,
+  type PayDir,
+  type PayFamily,
+  type Payment,
+  type PaymentDraft,
+} from "../../engine/payments";
+import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { mountTable } from "../parts/table";
+import type { ViewContext, ViewDef } from "../views";
+
+const STATUSES = ["", "draft", "posted", "cancelled"];
+
+function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+  const f: PayFamily = FAMILIES[dir];
+  const root = h("div", { class: "pay pay--list" });
+  const status = h("select", { class: "input pay__status", attrs: { "aria-label": "Status" } });
+  for (const v of STATUSES) status.append(h("option", { attrs: { value: v }, text: v ? v.charAt(0).toUpperCase() + v.slice(1) : "All" }));
+  const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "New payment" });
+  if (!ctx.can(f.draftPerm)) add.hidden = true;
+  const bar = h("div", { class: "pay__bar" }, status, add);
+  const tableHost = h("div", { class: "pay__table" });
+  root.append(bar, tableHost);
+  host.append(root);
+  const form = dir === "in" ? "payment-in" : "payment-out";
+  const table = mountTable<Payment>(tableHost, {
+    label: dir === "in" ? "Payments received" : "Payments made",
+    columns: [
+      { key: "number", label: "Number", width: "var(--pay-col-number)", text: (p) => p.number ?? "Draft" },
+      { key: "date", label: "Date", width: "var(--pay-col-date)", text: (p) => p.date },
+      { key: "party", label: dir === "in" ? "Customer" : "Supplier", width: "auto", text: (p) => p.party },
+      { key: "status", label: "Status", width: "var(--pay-col-status)", text: (p) => p.status, tone: (p) => p.status },
+      { key: "unallocated", label: "Unallocated", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.unallocated) },
+      { key: "amount", label: "Amount", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.amount) },
+    ],
+    rowKey: (p) => p.id,
+    empty: "No payments yet.",
+    foot: true,
+    onOpen: (p) => ctx.go(form, { id: p.id }),
+  });
+  let seq = 0;
+  const load = async () => {
+    const mine = ++seq;
+    table.setBusy(true);
+    try {
+      const rows = await listPayments(ctx.api, f, status.value);
+      if (mine !== seq) return;
+      table.setRows(rows);
+      table.setError("");
+      const total = rows.filter((p) => p.status !== "cancelled").reduce((a, p) => a + p.amount, 0);
+      table.setFoot({ number: `${rows.length} shown`, amount: money(total) });
+    } catch (e) {
+      if (mine === seq) table.setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (mine === seq) table.setBusy(false);
+    }
+  };
+  status.addEventListener("change", () => {
+    ctx.go(dir === "in" ? "payments-in" : "payments-out", status.value ? { status: status.value } : {});
+  });
+  add.addEventListener("click", () => ctx.go(form, { new: "1" }));
+  return (params) => {
+    const want = params.get("status") ?? "";
+    if (status.value !== want) status.value = STATUSES.includes(want) ? want : "";
+    void load();
+  };
+}
+
+function listView(dir: PayDir): ViewDef {
+  let show: ((p: URLSearchParams) => void) | null = null;
+  return {
+    id: dir === "in" ? "payments-in" : "payments-out",
+    title: dir === "in" ? "Payments received" : "Payments made",
+    group: dir === "in" ? "Selling" : "Buying",
+    nav: true,
+    mount(host, ctx) {
+      show = mountList(dir, host, ctx);
+    },
+    show(params) {
+      show?.(params);
+    },
+  };
+}
+
+interface AllocRow {
+  el: HTMLTableRowElement;
+  number: HTMLElement;
+  date: HTMLElement;
+  due: HTMLElement;
+  outstanding: HTMLElement;
+  done: HTMLElement;
+  input: HTMLInputElement;
+}
+
+function field(label: string, control: HTMLElement): HTMLElement {
+  return h("label", { class: "field pay__field" }, h("span", { class: "field__label", text: label }), control);
+}
+
+function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+  const f: PayFamily = FAMILIES[dir];
+  const formId = dir === "in" ? "payment-in" : "payment-out";
+  const party = h("select", { class: "input" });
+  party.append(h("option", { attrs: { value: "" }, text: "Choose" }));
+  const date = h("input", { class: "input", attrs: { type: "date" } });
+  const amount = h("input", { class: "input pay__num", attrs: { inputmode: "decimal", autocomplete: "off" } });
+  const account = h("select", { class: "input" });
+  account.append(h("option", { attrs: { value: "" }, text: dir === "in" ? "Default (1120)" : "Default" }));
+  const memo = h("input", { class: "input", attrs: { autocomplete: "off" } });
+  const number = h("span", { class: "pay__number" });
+  const status = h("span", { class: "pay__badge" });
+  const head = h("div", { class: "pay__head" }, number, status);
+  const grid = h(
+    "div",
+    { class: "pay__grid" },
+    field(dir === "in" ? "Customer" : "Supplier", party),
+    field("Date", date),
+    field("Amount", amount),
+    field(dir === "in" ? "Deposit to" : "Paid from", account),
+    field("Memo", memo),
+  );
+  const body = h("tbody");
+  const table = h(
+    "table",
+    { class: "tbl__table pay__alloc", attrs: { "aria-label": "Allocations" } },
+    h(
+      "colgroup",
+      {},
+      h("col", { attrs: { style: "inline-size:var(--pay-col-number)" } }),
+      h("col", { attrs: { style: "inline-size:var(--pay-col-date)" } }),
+      h("col", { attrs: { style: "inline-size:var(--pay-col-date)" } }),
+      h("col", { attrs: { style: "inline-size:var(--pay-col-money)" } }),
+      h("col", { attrs: { style: "inline-size:var(--pay-col-money)" } }),
+      h("col", { attrs: { style: "inline-size:var(--pay-col-input)" } }),
+    ),
+    h(
+      "thead",
+      {},
+      h(
+        "tr",
+        {},
+        h("th", { attrs: { scope: "col" }, text: "Invoice" }),
+        h("th", { attrs: { scope: "col" }, text: "Date" }),
+        h("th", { attrs: { scope: "col" }, text: "Due" }),
+        h("th", { attrs: { scope: "col", "data-align": "end" }, text: "Outstanding" }),
+        h("th", { attrs: { scope: "col", "data-align": "end" }, text: "Allocated" }),
+        h("th", { attrs: { scope: "col", "data-align": "end" }, text: "Allocate now" }),
+      ),
+    ),
+    body,
+  );
+  const allocEmpty = h("p", { class: "tbl__empty pay__empty" });
+  const remainLabel = h("span", { class: "pay__remain-label", text: "Unallocated" });
+  const remainValue = h("span", { class: "pay__remain-value" });
+  const remain = h("div", { class: "pay__remain", attrs: { "aria-live": "polite" } }, remainLabel, remainValue);
+  const allocBox = h("div", { class: "tbl pay__alloc-box" }, table, allocEmpty, remain);
+  const save = h("button", { class: "btn", attrs: { type: "button" }, text: "Save draft" });
+  const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
+  const allocate = h("button", { class: "btn", attrs: { type: "button" }, text: "Allocate" });
+  const cancel = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Cancel payment" });
+  const actions = h("div", { class: "pay__actions" }, save, post, allocate, cancel);
+  const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
+  const root = h("div", { class: "pay pay--form panel", attrs: { "data-status": "new" } }, head, grid, h("h2", { class: "panel__title pay__sub", text: "Allocation" }), allocBox, error, actions);
+  host.append(root);
+
+  const rows = new Map<string, AllocRow>();
+  const parties = new Map<string, Party>();
+  let current: Payment | null = null;
+  let seq = 0;
+  let endBusy: (() => void) | null = null;
+
+  const busy = (on: boolean) => {
+    if (on && !endBusy) endBusy = delayedIndicator(() => setAttr(root, "data-busy", "true"), () => setAttr(root, "data-busy", null));
+    else if (!on && endBusy) {
+      endBusy();
+      endBusy = null;
+    }
+  };
+
+  const fail = (e: unknown) => setText(error, e instanceof ApiError || e instanceof Error ? e.message : String(e));
+
+  const entered = (): Map<string, number> => {
+    const out = new Map<string, number>();
+    for (const [id, r] of rows) {
+      const raw = r.input.value.trim();
+      if (!raw) continue;
+      const v = parseMoney(raw);
+      setAttr(r.input, "aria-invalid", v === null || v < 0 ? "true" : null);
+      if (v !== null && v > 0) out.set(id, v);
+    }
+    return out;
+  };
+
+  const writeRemainder = () => {
+    const amt = current && current.status !== "draft" ? current.amount : (parseMoney(amount.value.trim()) ?? 0);
+    const already = current && current.status !== "draft" ? current.allocated : 0;
+    const left = remainder(amt, already, entered().values());
+    setText(remainValue, money(left));
+    setAttr(remain, "data-tone", left < 0 ? "bad" : null);
+  };
+
+  const makeRow = (id: string): AllocRow => {
+    const cell = (align?: string) => h("td", align ? { attrs: { "data-align": align } } : {});
+    const r: AllocRow = {
+      el: h("tr", { attrs: { "data-key": id } }),
+      number: cell(),
+      date: cell(),
+      due: cell(),
+      outstanding: cell("end"),
+      done: cell("end"),
+      input: h("input", { class: "input pay__num", attrs: { inputmode: "decimal", autocomplete: "off", "aria-label": "Amount to allocate" } }),
+    };
+    const inputCell = cell("end");
+    inputCell.append(r.input);
+    r.el.append(r.number, r.date, r.due, r.outstanding, r.done, inputCell);
+    r.input.addEventListener("input", writeRemainder);
+    return r;
+  };
+
+  const setAllocRows = (invoices: OpenInvoice[], p: Payment | null) => {
+    const done = new Map<string, number>();
+    const names = new Map<string, string>();
+    for (const a of p?.allocations ?? []) {
+      done.set(a.invoiceId, (done.get(a.invoiceId) ?? 0) + a.amount);
+      names.set(a.invoiceId, a.invoiceNumber ?? a.invoiceId);
+    }
+    const list: OpenInvoice[] = [...invoices];
+    for (const [id, amt] of done) {
+      if (!invoices.some((i) => i.id === id)) list.push({ id, number: names.get(id) ?? id, date: "", dueDate: "", total: amt, outstanding: 0 });
+    }
+    list.sort((a, b) => a.number.localeCompare(b.number));
+    const seen = new Set<string>();
+    let at: ChildNode | null = body.firstChild;
+    const editable = !p || p.status === "draft" || (p.status === "posted" && p.unallocated > 0);
+    for (const inv of list) {
+      seen.add(inv.id);
+      let r = rows.get(inv.id);
+      if (!r) {
+        r = makeRow(inv.id);
+        rows.set(inv.id, r);
+      }
+      setText(r.number, inv.number);
+      setText(r.date, inv.date);
+      setText(r.due, inv.dueDate);
+      setText(r.outstanding, money(inv.outstanding));
+      setText(r.done, done.has(inv.id) ? money(done.get(inv.id) ?? 0) : "");
+      r.input.disabled = !editable || inv.outstanding <= 0;
+      if (r.input.disabled && r.input.value) r.input.value = "";
+      if (r.el === at) at = at.nextSibling;
+      else body.insertBefore(r.el, at);
+    }
+    for (const [id, r] of rows) {
+      if (seen.has(id)) continue;
+      r.el.remove();
+      rows.delete(id);
+    }
+    setText(allocEmpty, list.length ? "" : party.value ? "No open invoices for this party." : "Choose a party to see open invoices.");
+    setAttr(allocBox, "data-empty", list.length ? null : "true");
+    writeRemainder();
+  };
+
+  const loadInvoices = async (p: Payment | null) => {
+    const who = parties.get(party.value);
+    if (!who) {
+      setAllocRows([], p);
+      return;
+    }
+    const mine = seq;
+    try {
+      const inv = await openInvoices(ctx.api, f, who.id);
+      if (mine === seq) setAllocRows(inv, p);
+    } catch (e) {
+      if (mine === seq) fail(e);
+    }
+  };
+
+  const setButtons = () => {
+    const st = current?.status ?? "new";
+    setAttr(root, "data-status", st);
+    const draft = st === "new" || st === "draft";
+    const canDraft = ctx.can(f.draftPerm);
+    const canPost = ctx.can(f.postPerm);
+    save.disabled = !draft || !canDraft;
+    post.disabled = !draft || !canPost;
+    allocate.disabled = st !== "posted" || !canPost || (current?.unallocated ?? 0) <= 0;
+    cancel.disabled = st !== "posted" || !canPost;
+    save.hidden = !canDraft;
+    post.hidden = allocate.hidden = cancel.hidden = !canPost;
+    for (const c of [party, date, amount, account, memo]) c.disabled = !draft || !canDraft;
+    setText(number, current?.number ?? (current ? "Draft" : "New payment"));
+    setText(status, st === "new" ? "" : st);
+  };
+
+  const fill = (p: Payment | null) => {
+    current = p;
+    party.value = p ? (parties.has(p.party) ? p.party : "") : "";
+    date.value = p?.date ?? today();
+    amount.value = p ? money(p.amount) : "";
+    account.value = p?.account ?? "";
+    memo.value = p?.memo ?? "";
+    for (const r of rows.values()) r.input.value = "";
+    setText(error, "");
+    setButtons();
+  };
+
+  const draftBody = (): PaymentDraft | null => {
+    const amt = parseMoney(amount.value.trim());
+    if (amt === null || amt <= 0) {
+      setText(error, "Enter an amount greater than zero.");
+      return null;
+    }
+    return { party: party.value, date: date.value, amount: amt, account: account.value, memo: memo.value.trim() };
+  };
+
+  const allocList = (): AllocationInput[] => [...entered()].map(([invoice, amt]) => ({ invoice, amount: amt }));
+
+  const run = async (step: () => Promise<string | null>) => {
+    setText(error, "");
+    busy(true);
+    for (const b of [save, post, allocate, cancel]) b.disabled = true;
+    try {
+      const id = await step();
+      if (id) {
+        if (current?.id === id) await open(id);
+        else ctx.go(formId, { id });
+      }
+    } catch (e) {
+      fail(e);
+      setButtons();
+    } finally {
+      busy(false);
+    }
+  };
+
+  const saveDraft = async (): Promise<string | null> => {
+    const d = draftBody();
+    if (!d) return null;
+    const p = current ? await updatePayment(ctx.api, f, current.id, d) : await createPayment(ctx.api, f, d);
+    return p.id;
+  };
+
+  save.addEventListener("click", () => void run(saveDraft));
+  post.addEventListener("click", () =>
+    void run(async () => {
+      const allocs = allocList();
+      const id = await saveDraft();
+      if (!id) return null;
+      await postPayment(ctx.api, f, id, allocs);
+      return id;
+    }),
+  );
+  allocate.addEventListener("click", () =>
+    void run(async () => {
+      if (!current) return null;
+      const allocs = allocList();
+      if (!allocs.length) {
+        setText(error, "Enter an amount against at least one invoice.");
+        return null;
+      }
+      await allocatePayment(ctx.api, f, current.id, allocs);
+      return current.id;
+    }),
+  );
+  cancel.addEventListener("click", () =>
+    void run(async () => {
+      if (!current) return null;
+      await cancelPayment(ctx.api, f, current.id);
+      return current.id;
+    }),
+  );
+  amount.addEventListener("input", writeRemainder);
+  party.addEventListener("change", () => {
+    seq++;
+    for (const r of rows.values()) r.input.value = "";
+    void loadInvoices(current);
+  });
+
+  const ready = (async () => {
+    const [ps, accts] = await Promise.all([listParties(ctx.api, f), listAssetAccounts(ctx.api)]);
+    for (const p of ps) {
+      parties.set(p.code, p);
+      party.append(h("option", { attrs: { value: p.code }, text: `${p.code} ${p.name}` }));
+    }
+    for (const a of accts) account.append(h("option", { attrs: { value: a.code }, text: `${a.code} ${a.name}` }));
+  })().catch(fail);
+
+  const open = async (id: string | null) => {
+    const mine = ++seq;
+    busy(true);
+    try {
+      await ready;
+      const p = id ? await getPayment(ctx.api, f, id) : null;
+      if (mine !== seq) return;
+      fill(p);
+      await loadInvoices(p);
+    } catch (e) {
+      if (mine === seq) fail(e);
+    } finally {
+      if (mine === seq) busy(false);
+    }
+  };
+
+  return (params) => void open(params.get("id"));
+}
+
+function formView(dir: PayDir): ViewDef {
+  let show: ((p: URLSearchParams) => void) | null = null;
+  return {
+    id: dir === "in" ? "payment-in" : "payment-out",
+    title: dir === "in" ? "Payment received" : "Payment made",
+    group: dir === "in" ? "Selling" : "Buying",
+    nav: false,
+    mount(host, ctx) {
+      show = mountForm(dir, host, ctx);
+    },
+    show(params) {
+      show?.(params);
+    },
+  };
+}
+
+function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+  const perm = "stock.post";
+  const number = h("span", { class: "pay__number" });
+  const status = h("span", { class: "pay__badge" });
+  const value = (label: string) => {
+    const v = h("span", { class: "pay__value" });
+    return { v, el: h("div", { class: "field pay__field" }, h("span", { class: "field__label", text: label }), v) };
+  };
+  const party = value(kind === "receipt" ? "Supplier" : "Customer");
+  const date = value("Date");
+  const warehouse = value("Warehouse");
+  const memo = value("Memo");
+  const root = h("div", { class: "pay pay--stock panel", attrs: { "data-status": "new" } });
+  const tableHost = h("div", { class: "pay__table" });
+  const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
+  const cancel = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Cancel" });
+  const back = h("button", { class: "btn", attrs: { type: "button" }, text: kind === "receipt" ? "All receipts" : "All delivery notes" });
+  const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
+  root.append(
+    h("div", { class: "pay__head" }, number, status),
+    h("div", { class: "pay__grid" }, party.el, date.el, warehouse.el, memo.el),
+    tableHost,
+    error,
+    h("div", { class: "pay__actions" }, post, cancel, back),
+  );
+  host.append(root);
+  const table = mountTable<StockLine>(tableHost, {
+    label: "Lines",
+    columns: [
+      { key: "line", label: "#", width: "var(--pay-col-line)", align: "end", text: (l) => String(l.lineNo) },
+      { key: "item", label: "Item", width: "var(--pay-col-number)", text: (l) => l.item },
+      { key: "description", label: "Description", width: "auto", text: (l) => l.description },
+      { key: "qty", label: "Quantity", width: "var(--pay-col-money)", align: "end", text: (l) => qty(l.quantityMilli) },
+      { key: "amount", label: kind === "receipt" ? "Amount" : "Value", width: "var(--pay-col-money)", align: "end", text: (l) => money(l.amount) },
+    ],
+    rowKey: (l) => l.id,
+    empty: "No lines.",
+    foot: true,
+  });
+  const canPost = ctx.can(perm);
+  post.hidden = cancel.hidden = !canPost;
+  let current: StockDoc | null = null;
+  let seq = 0;
+  const setButtons = () => {
+    const st = current?.status ?? "";
+    setAttr(root, "data-status", st || "new");
+    post.disabled = st !== "draft" || !canPost;
+    cancel.disabled = st !== "posted" || !canPost;
+    setText(number, current ? current.number || "Draft" : "");
+    setText(status, st);
+  };
+  const open = async (id: string | null) => {
+    const mine = ++seq;
+    setText(error, "");
+    if (!id) {
+      current = null;
+      table.setRows([]);
+      setButtons();
+      setText(error, "No document named in the address.");
+      return;
+    }
+    table.setBusy(true);
+    try {
+      const d = await getStockDoc(ctx.api, kind, id);
+      if (mine !== seq) return;
+      current = d;
+      setText(party.v, d.party);
+      setText(date.v, d.date);
+      setText(warehouse.v, d.warehouse);
+      setText(memo.v, d.memo);
+      table.setRows(d.lines);
+      table.setFoot({ description: `${d.lines.length} lines`, amount: money(d.total) });
+      setButtons();
+    } catch (e) {
+      if (mine === seq) setText(error, e instanceof Error ? e.message : String(e));
+    } finally {
+      if (mine === seq) table.setBusy(false);
+    }
+  };
+  const act = (action: "post" | "cancel") => async () => {
+    if (!current) return;
+    const id = current.id;
+    post.disabled = cancel.disabled = true;
+    setText(error, "");
+    try {
+      await stockAction(ctx.api, kind, id, action);
+      await open(id);
+    } catch (e) {
+      setText(error, e instanceof Error ? e.message : String(e));
+      setButtons();
+    }
+  };
+  post.addEventListener("click", () => void act("post")());
+  cancel.addEventListener("click", () => void act("cancel")());
+  back.addEventListener("click", () => ctx.go(kind === "receipt" ? "goods-receipts" : "delivery-notes"));
+  return (params) => void open(params.get("id"));
+}
+
+function stockView(kind: StockKind): ViewDef {
+  let show: ((p: URLSearchParams) => void) | null = null;
+  return {
+    id: kind === "receipt" ? "goods-receipt" : "delivery-note",
+    title: kind === "receipt" ? "Goods receipt" : "Delivery note",
+    group: kind === "receipt" ? "Buying" : "Stock",
+    nav: false,
+    mount(host, ctx) {
+      show = mountStock(kind, host, ctx);
+    },
+    show(params) {
+      show?.(params);
+    },
+  };
+}
+
+export const views: ViewDef[] = [
+  listView("in"),
+  listView("out"),
+  formView("in"),
+  formView("out"),
+  stockView("delivery"),
+  stockView("receipt"),
+];

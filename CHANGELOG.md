@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.0
+
+The web client gets its first screens. Until now everything was done from the command line or the server's routes. This is a first pass: it has been run in a browser in parts, not yet as a whole.
+
+### New
+- A sidebar of screens grouped as Selling, Buying, Stock, Ledger and Setup. The address names the screen, so a reload comes back to the same place.
+- A list for every kind of document, narrowed by status, with more rows loaded on request.
+- One form for quotes, orders and invoices on both the selling and the buying side: pick the party and each item by typing, enter lines in a grid, save, confirm or post, cancel, amend, and make the next document in the chain.
+- Payments received and made: enter the amount, spread it across the party's open invoices, and see what is left over as you type.
+- Goods receipts and delivery notes, shown with their lines, with Post and Cancel.
+- Setup lists for customers, suppliers, items, tax rates, warehouses and the chart of accounts, each with a small form to add or edit.
+- Trial balance, general ledger, receivables and payables ageing, and stock balance with its value.
+- Profit and loss over a range of dates and a balance sheet as of a day, as screens, as server routes, and as `./formledger cli statement pl` and `bs`.
+
+### Known issues
+- Entering a twenty-line invoice in the form has not been completed in a check: one run posted an invoice with nine of twenty lines, and the cause has not been confirmed.
+- Small movements on screen were measured in several places and are not all traced. The largest known one: a list's totals row sits under its rows and moves once when they arrive.
+- There is no year-end closing step, so the balance sheet shows the result so far as "Unclosed result" inside equity.
+- Profit and loss starts on January 1 of the end date's year unless you give a start date.
+- Amounts are shown with two decimal places for every currency.
+- Payments use a plain list to choose the party, and the setup forms take account and tax codes as typed text.
+- No icons in the sidebar, no printing, no search across documents.
+- The desktop app has still not been compiled, and data is still not encrypted on disk.
+
+### Under the hood
+- `docs/window/README.md` describes the screens; `docs/ledger/statements.md` describes the two statements and names its source.
+- The dev server's ports can be set with `FORMLEDGER_UI_PORT` and `FORMLEDGER_SERVER_PORT`.
+
 ## 0.6.0
 
 Buying and stock arrive. You can order from a supplier, receive the goods into a warehouse, record the supplier's invoice, pay it, and deliver what you sold, with stock counted and valued along the way. Still from the command line and the server's routes only.

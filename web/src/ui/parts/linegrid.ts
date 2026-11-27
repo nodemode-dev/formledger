@@ -1,0 +1,384 @@
+import { money, parseMoney, parseQty, qty } from "../../engine/format";
+import { h, setAttr, setText } from "../dom";
+import type { ViewContext } from "../views";
+import { mountPicker, type PickerHandle } from "./picker";
+
+export interface GridLine {
+  itemId: string;
+  description: string;
+  qtyMilli: number;
+  unitPrice: number;
+  taxRateId: string;
+}
+
+export interface GridLineTotals {
+  subtotal: number;
+  tax: number;
+  total: number;
+}
+
+export interface GridTotals {
+  lines: GridLineTotals[];
+  subtotal: number;
+  tax: number;
+  total: number;
+}
+
+export interface LineGridOptions {
+  family: "sales" | "purchase";
+  currency: string;
+  readOnly: boolean;
+  onChange(lines: GridLine[]): void;
+}
+
+export interface LineGridHandle {
+  root: HTMLElement;
+  getLines(): GridLine[];
+  setLines(lines: GridLine[]): void;
+  setTotals(totals: GridTotals): void;
+  setReadOnly(readOnly: boolean): void;
+  setLineError(index: number, message: string): void;
+  focusFirst(): void;
+  setCurrency(code: string): void;
+}
+
+const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
+const SVG = "http://www.w3.org/2000/svg";
+const COLS = ["item", "desc", "qty", "price", "tax"] as const;
+type Col = (typeof COLS)[number];
+
+interface Row {
+  el: HTMLElement;
+  item: PickerHandle;
+  desc: HTMLInputElement;
+  qty: HTMLInputElement;
+  price: HTMLInputElement;
+  tax: PickerHandle;
+  sub: HTMLElement;
+  taxAmt: HTMLElement;
+  total: HTMLElement;
+  remove: HTMLButtonElement;
+  error: HTMLElement;
+  line: GridLine;
+}
+
+function removeIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.75");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", "M6 6l12 12M18 6L6 18");
+  svg.append(path);
+  return svg;
+}
+
+function blank(): GridLine {
+  return { itemId: "", description: "", qtyMilli: 1000, unitPrice: 0, taxRateId: "" };
+}
+
+function isBlank(l: GridLine): boolean {
+  return !l.itemId && !l.description.trim();
+}
+
+export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOptions): LineGridHandle {
+  const placesFor = (code: string) => (ZERO_DECIMAL.has(code.toUpperCase()) ? 0 : 2);
+  let currency = o.currency;
+  let places = placesFor(currency);
+  const fmt = (minor: number) => money(minor, places);
+  let readOnly = o.readOnly;
+  const rows: Row[] = [];
+  let emitted: Row[] = [];
+
+  const head = h(
+    "div",
+    { class: "grid__row grid__head", attrs: { role: "row" } },
+    ...["Item", "Description", "Quantity", "Unit price", "Tax", "Subtotal", "Tax amount", "Total", ""].map((t) => h("div", { class: "grid__th", attrs: { role: "columnheader" }, text: t })),
+  );
+  const body = h("div", { class: "grid__body", attrs: { role: "rowgroup" } });
+  const addBtn = h("button", { class: "btn grid__add", attrs: { type: "button" }, text: "Add line" });
+  const sumSub = h("span", { class: "grid__sum-value", text: fmt(0) });
+  const sumTax = h("span", { class: "grid__sum-value", text: fmt(0) });
+  const sumTotal = h("span", { class: "grid__sum-value grid__sum-value--total", text: fmt(0) });
+  const totalLabel = h("dt", { text: currency ? `Total ${currency}` : "Total" });
+  const totals = h(
+    "dl",
+    { class: "grid__totals" },
+    h("dt", { text: "Subtotal" }),
+    h("dd", {}, sumSub),
+    h("dt", { text: "Tax" }),
+    h("dd", {}, sumTax),
+    totalLabel,
+    h("dd", {}, sumTotal),
+  );
+  const root = h(
+    "div",
+    { class: "grid", attrs: { "data-family": o.family } },
+    h("div", { class: "grid__scroll" }, h("div", { class: "grid__table", attrs: { role: "table", "aria-label": "Lines" } }, head, body)),
+    h("div", { class: "grid__foot" }, addBtn, totals),
+  );
+  host.append(root);
+
+  function emit(): void {
+    o.onChange(collect());
+  }
+
+  function collect(): GridLine[] {
+    emitted = rows.filter((r) => !isBlank(r.line));
+    return emitted.map((r) => ({ ...r.line }));
+  }
+
+  function writeLine(r: Row, l: GridLine): void {
+    r.line = { ...l };
+    if (r.desc.value !== l.description) r.desc.value = l.description;
+    const q = qty(l.qtyMilli);
+    if (r.qty.value !== q) r.qty.value = q;
+    const p = fmt(l.unitPrice);
+    if (r.price.value !== p) r.price.value = p;
+    r.qty.classList.remove("is-invalid");
+    r.price.classList.remove("is-invalid");
+    void r.item.setById(l.itemId);
+    void r.tax.setById(l.taxRateId);
+  }
+
+  function clearTotals(r: Row): void {
+    setText(r.sub, "");
+    setText(r.taxAmt, "");
+    setText(r.total, "");
+  }
+
+  function applyReadOnly(r: Row): void {
+    r.item.setDisabled(readOnly);
+    r.tax.setDisabled(readOnly);
+    r.desc.readOnly = readOnly;
+    r.qty.readOnly = readOnly;
+    r.price.readOnly = readOnly;
+    r.remove.disabled = readOnly;
+  }
+
+  function focusCell(r: Row | undefined, col: Col): void {
+    if (!r) return;
+    if (col === "item") r.item.focus();
+    else if (col === "tax") r.tax.focus();
+    else r[col].focus();
+  }
+
+  function colOf(r: Row, target: EventTarget | null): Col | null {
+    if (target === r.item.input) return "item";
+    if (target === r.desc) return "desc";
+    if (target === r.qty) return "qty";
+    if (target === r.price) return "price";
+    if (target === r.tax.input) return "tax";
+    return null;
+  }
+
+  function addRow(l: GridLine): Row {
+    const cell = (cls: string) => h("div", { class: `grid__td ${cls}`, attrs: { role: "cell" } });
+    const cItem = cell("grid__c-item");
+    const cDesc = cell("grid__c-desc");
+    const cQty = cell("grid__c-qty");
+    const cPrice = cell("grid__c-price");
+    const cTax = cell("grid__c-tax");
+    const sub = cell("grid__c-num");
+    const taxAmt = cell("grid__c-num");
+    const total = cell("grid__c-num grid__c-total");
+    const cRm = cell("grid__c-rm");
+    const desc = h("input", { class: "input grid__input", attrs: { type: "text", "aria-label": "Description", autocomplete: "off" } });
+    const qtyIn = h("input", { class: "input grid__input grid__num", attrs: { type: "text", inputmode: "decimal", "aria-label": "Quantity", autocomplete: "off" } });
+    const price = h("input", { class: "input grid__input grid__num", attrs: { type: "text", inputmode: "decimal", "aria-label": "Unit price", autocomplete: "off" } });
+    const remove = h("button", { class: "icon-btn grid__rm", attrs: { type: "button", "aria-label": "Remove line", title: "Remove line" } });
+    remove.append(removeIcon());
+    cDesc.append(desc);
+    cQty.append(qtyIn);
+    cPrice.append(price);
+    cRm.append(remove);
+    const error = h("div", { class: "grid__err", attrs: { role: "status" } });
+    const el = h("div", { class: "grid__row grid__line", attrs: { role: "row" } }, cItem, cDesc, cQty, cPrice, cTax, sub, taxAmt, total, cRm, error);
+
+    const r = {} as Row;
+    const item = mountPicker(cItem, ctx, {
+      kind: "item",
+      label: "Item",
+      bare: true,
+      onPick: (picked) => {
+        r.line.itemId = picked?.id ?? "";
+        if (picked) {
+          const rec = picked.record;
+          if (!r.line.description.trim()) {
+            r.line.description = String(rec.description || rec.name || "");
+            desc.value = r.line.description;
+          }
+          if (o.family === "sales" && typeof rec.salePrice === "number") {
+            r.line.unitPrice = rec.salePrice;
+            price.value = fmt(rec.salePrice);
+            price.classList.remove("is-invalid");
+          }
+          if (typeof rec.taxRateId === "string" && rec.taxRateId) {
+            r.line.taxRateId = rec.taxRateId;
+            void r.tax.setById(rec.taxRateId);
+          }
+        }
+        emit();
+      },
+    });
+    const tax = mountPicker(cTax, ctx, {
+      kind: "tax-rate",
+      label: "Tax rate",
+      bare: true,
+      onPick: (picked) => {
+        r.line.taxRateId = picked?.id ?? "";
+        emit();
+      },
+    });
+    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l } });
+
+    desc.addEventListener("input", () => {
+      r.line.description = desc.value;
+      emit();
+    });
+    qtyIn.addEventListener("input", () => {
+      const v = parseQty(qtyIn.value);
+      const ok = v !== null && v > 0;
+      qtyIn.classList.toggle("is-invalid", !ok);
+      if (ok && v !== r.line.qtyMilli) {
+        r.line.qtyMilli = v;
+        emit();
+      }
+    });
+    qtyIn.addEventListener("blur", () => {
+      if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qty(r.line.qtyMilli);
+    });
+    price.addEventListener("input", () => {
+      const v = parseMoney(price.value, places);
+      const ok = v !== null && v >= 0;
+      price.classList.toggle("is-invalid", !ok);
+      if (ok && v !== r.line.unitPrice) {
+        r.line.unitPrice = v;
+        emit();
+      }
+    });
+    price.addEventListener("blur", () => {
+      if (!price.classList.contains("is-invalid")) price.value = fmt(r.line.unitPrice);
+    });
+    remove.addEventListener("click", () => {
+      if (readOnly) return;
+      dropRow(r);
+      emit();
+    });
+    el.addEventListener("keydown", (ev) => {
+      if (readOnly) return;
+      const col = colOf(r, ev.target);
+      if (!col) return;
+      const i = rows.indexOf(r);
+      const picker = col === "item" || col === "tax";
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        if (i === rows.length - 1) {
+          const next = addRow(blank());
+          focusCell(next, "item");
+        } else focusCell(rows[i + 1], col);
+      } else if (!picker && ev.key === "ArrowDown") {
+        ev.preventDefault();
+        focusCell(rows[i + 1], col);
+      } else if (!picker && ev.key === "ArrowUp") {
+        ev.preventDefault();
+        focusCell(rows[i - 1], col);
+      } else if (ev.key === "Delete" && ev.ctrlKey) {
+        ev.preventDefault();
+        const target = rows[i + 1] ?? rows[i - 1];
+        dropRow(r);
+        emit();
+        focusCell(target, col);
+      }
+    });
+
+    writeLine(r, l);
+    applyReadOnly(r);
+    rows.push(r);
+    body.append(el);
+    return r;
+  }
+
+  function dropRow(r: Row): void {
+    const i = rows.indexOf(r);
+    if (i < 0) return;
+    if (rows.length === 1) {
+      writeLine(r, blank());
+      clearTotals(r);
+      setText(r.error, "");
+      return;
+    }
+    rows.splice(i, 1);
+    r.el.remove();
+  }
+
+  addBtn.addEventListener("click", () => {
+    if (readOnly) return;
+    focusCell(addRow(blank()), "item");
+  });
+
+  addRow(blank());
+  addBtn.disabled = readOnly;
+
+  return {
+    root,
+    getLines: () => collect(),
+    setLines: (next) => {
+      const want = Math.max(next.length, 1);
+      while (rows.length > want) {
+        const r = rows.pop();
+        r?.el.remove();
+      }
+      rows.forEach((r, i) => {
+        writeLine(r, next[i] ?? blank());
+        clearTotals(r);
+        setText(r.error, "");
+      });
+      for (let i = rows.length; i < want; i++) addRow(next[i] ?? blank());
+      collect();
+    },
+    setTotals: (t) => {
+      const targets = emitted.length ? emitted : rows.filter((r) => !isBlank(r.line));
+      for (const r of rows) {
+        const k = targets.indexOf(r);
+        const lt = k >= 0 ? t.lines[k] : undefined;
+        if (lt) {
+          setText(r.sub, fmt(lt.subtotal));
+          setText(r.taxAmt, fmt(lt.tax));
+          setText(r.total, fmt(lt.total));
+        } else clearTotals(r);
+      }
+      setText(sumSub, fmt(t.subtotal));
+      setText(sumTax, fmt(t.tax));
+      setText(sumTotal, fmt(t.total));
+    },
+    setReadOnly: (value) => {
+      readOnly = value;
+      addBtn.disabled = value;
+      setAttr(root, "data-readonly", value ? "" : null);
+      for (const r of rows) applyReadOnly(r);
+    },
+    setLineError: (index, message) => {
+      const r = emitted[index] ?? rows[index];
+      if (!r) return;
+      setText(r.error, message);
+      r.el.classList.toggle("has-error", Boolean(message));
+    },
+    focusFirst: () => focusCell(rows[0], "item"),
+    setCurrency: (code) => {
+      if (code === currency) return;
+      currency = code;
+      places = placesFor(code);
+      setText(totalLabel, code ? `Total ${code}` : "Total");
+      for (const r of rows) {
+        const p = fmt(r.line.unitPrice);
+        if (r.price.value !== p) r.price.value = p;
+      }
+    },
+  };
+}

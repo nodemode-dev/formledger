@@ -4,3 +4,11 @@
 @import "./shell.css";
 @import "./overlays.css";
 @import "./account.css";
+@import "./parts.css";
+@import "./views/grid.css";
+@import "./views/masters.css";
+@import "./views/doclists.css";
+@import "./views/docform.css";
+@import "./views/payments.css";
+@import "./views/ledger-screens.css";
+@import "./views/statements.css";

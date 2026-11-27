@@ -1,0 +1,200 @@
+.picker-layer {
+  --picker-row: 32px;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  pointer-events: none;
+}
+
+.picker__list {
+  position: fixed;
+  max-block-size: calc(var(--picker-row) * 9);
+  overflow: hidden;
+  padding: var(--space-1) 0;
+  background: var(--surface, Canvas);
+  border: 1px solid var(--border, GrayText);
+  border-radius: var(--radius-sm, 4px);
+  box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.2));
+  pointer-events: auto;
+}
+
+.picker__list[hidden],
+.picker__row[hidden],
+.picker__empty[hidden] {
+  display: none;
+}
+
+.picker__row,
+.picker__empty {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  block-size: var(--picker-row);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.picker__row {
+  cursor: pointer;
+}
+
+.picker__row.is-active,
+.picker__row:hover {
+  background: var(--hover, Highlight);
+}
+
+.picker__code {
+  flex: none;
+  min-inline-size: 6ch;
+  color: var(--text-muted, GrayText);
+  font-variant-numeric: tabular-nums;
+}
+
+.picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker__empty {
+  color: var(--text-muted, GrayText);
+}
+
+.picker--bare .picker__input {
+  inline-size: 100%;
+}
+
+.grid {
+  --grid-row: 40px;
+  --grid-err: 18px;
+  --grid-c-item: 200px;
+  --grid-c-desc: 240px;
+  --grid-c-qty: 96px;
+  --grid-c-price: 112px;
+  --grid-c-tax: 120px;
+  --grid-c-num: 112px;
+  --grid-c-rm: 40px;
+  --grid-totals-w: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.grid__scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.grid__table {
+  inline-size: max-content;
+}
+
+.grid__row {
+  display: grid;
+  grid-template-columns:
+    var(--grid-c-item) var(--grid-c-desc) var(--grid-c-qty) var(--grid-c-price) var(--grid-c-tax)
+    var(--grid-c-num) var(--grid-c-num) var(--grid-c-num) var(--grid-c-rm);
+  column-gap: var(--space-1);
+  align-items: center;
+}
+
+.grid__head {
+  block-size: var(--grid-row);
+  border-block-end: 1px solid var(--border, GrayText);
+}
+
+.grid__th {
+  padding: 0 var(--space-2);
+  color: var(--text-muted, GrayText);
+  font-size: 0.85em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid__th:nth-child(n + 3):nth-child(-n + 4),
+.grid__th:nth-child(n + 6):nth-child(-n + 8) {
+  text-align: end;
+}
+
+.grid__line {
+  grid-template-rows: var(--grid-row) var(--grid-err);
+  border-block-end: 1px solid var(--border-subtle, transparent);
+}
+
+.grid__td {
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.grid__input {
+  inline-size: 100%;
+}
+
+.grid__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid__input.is-invalid {
+  outline: 1px solid var(--danger, red);
+}
+
+.grid__c-num {
+  padding: 0 var(--space-2);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid__c-total {
+  font-weight: 600;
+}
+
+.grid__c-rm {
+  display: grid;
+  place-items: center;
+}
+
+.grid__err {
+  grid-column: 1 / -1;
+  block-size: var(--grid-err);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  color: var(--danger, red);
+  font-size: 0.8em;
+  line-height: var(--grid-err);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.grid__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.grid__totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  inline-size: var(--grid-totals-w);
+  margin: 0;
+}
+
+.grid__totals dt {
+  color: var(--text-muted, GrayText);
+}
+
+.grid__totals dd {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid__sum-value--total {
+  font-weight: 600;
+}

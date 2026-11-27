@@ -1,0 +1,107 @@
+.st {
+  --st-field: 36px;
+  --st-label: 20px;
+  --st-status: 24px;
+  --st-code: 6rem;
+  --st-amount: 10rem;
+  --st-rows: 9;
+  --st-date: 11rem;
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-3);
+}
+
+.st__bar {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  block-size: calc(var(--st-field) + var(--st-label) + var(--space-1));
+  overflow: hidden;
+}
+
+.st__field {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+}
+
+.st__label {
+  block-size: var(--st-label);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.st__date {
+  inline-size: var(--st-date);
+  block-size: var(--st-field);
+}
+
+.st__run {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--space-2);
+  block-size: var(--st-field);
+}
+
+.st__status {
+  block-size: var(--st-status);
+  line-height: var(--st-status);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st__status[data-tone="danger"] {
+  color: var(--danger);
+}
+
+.st__sections {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-4);
+}
+
+.st__heading {
+  block-size: var(--st-label);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.st .tbl {
+  block-size: calc(var(--row) * var(--st-rows));
+  min-block-size: calc(var(--row) * var(--st-rows));
+  overflow: auto;
+}
+
+.st__summary {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.st__sum {
+  display: flex;
+  justify-content: space-between;
+  block-size: var(--row);
+  line-height: var(--row);
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.st__sum-value {
+  inline-size: var(--st-amount);
+  text-align: end;
+}
+
+.st__sum-value[data-tone="danger"] {
+  color: var(--danger);
+}

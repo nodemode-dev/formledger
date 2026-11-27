@@ -1,0 +1,44 @@
+.ls {
+  --ls-field: 36px;
+  --ls-label: 20px;
+  --ls-status: 24px;
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-3);
+}
+
+.ls__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  block-size: calc(var(--ls-field) + var(--ls-label) + var(--space-1));
+  overflow: hidden;
+}
+
+.ls__field {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+}
+
+.ls__label {
+  block-size: var(--ls-label);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.ls__input {
+  inline-size: 220px;
+  block-size: var(--ls-field);
+}
+
+.ls__status {
+  margin: 0;
+  block-size: var(--ls-status);
+  line-height: var(--ls-status);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

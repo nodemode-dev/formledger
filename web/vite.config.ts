@@ -3,8 +3,8 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { iconSvg, isIconName } from "./src/ui/icons.ts";
 
-const FRONTEND_PORT = 5340;
-const BACKEND = "http://127.0.0.1:8340";
+const FRONTEND_PORT = Number(process.env.FORMLEDGER_UI_PORT ?? 5340);
+const BACKEND = `http://127.0.0.1:${Number(process.env.FORMLEDGER_SERVER_PORT ?? 8340)}`;
 
 const toBackend = {
   target: BACKEND,

@@ -1,0 +1,139 @@
+.pay {
+  --pay-col-number: 10rem;
+  --pay-col-date: 7.5rem;
+  --pay-col-status: 6.5rem;
+  --pay-col-money: 8.5rem;
+  --pay-col-input: 9.5rem;
+  --pay-col-line: 3rem;
+  --pay-field-h: 3.75rem;
+  --pay-head-h: 2rem;
+  --pay-error-h: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pay__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  block-size: var(--row);
+}
+
+.pay__status {
+  inline-size: 10rem;
+}
+
+.pay__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  block-size: var(--pay-head-h);
+}
+
+.pay__number {
+  min-inline-size: var(--pay-col-number);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay__badge {
+  min-inline-size: 6rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.pay[data-status="posted"] .pay__badge {
+  color: var(--success);
+}
+
+.pay[data-status="cancelled"] .pay__badge {
+  color: var(--danger);
+}
+
+.pay__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.pay__field {
+  block-size: var(--pay-field-h);
+  min-inline-size: 0;
+}
+
+.pay__value {
+  display: block;
+  block-size: var(--row);
+  line-height: var(--row);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pay__sub {
+  margin: 0;
+}
+
+.pay__num {
+  inline-size: 100%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay__alloc td .pay__num {
+  block-size: calc(var(--row) - var(--space-2));
+}
+
+.pay__num[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.pay__remain {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  block-size: var(--row);
+  align-items: center;
+  padding: 0 var(--space-3);
+  border-block-start: 1px solid var(--border-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay__remain-label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pay__remain-value {
+  min-inline-size: var(--pay-col-input);
+  text-align: end;
+  font-weight: var(--weight-medium);
+}
+
+.pay__remain[data-tone="bad"] .pay__remain-value {
+  color: var(--danger);
+}
+
+.pay__error {
+  block-size: var(--pay-error-h);
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pay__actions {
+  display: flex;
+  gap: var(--space-2);
+  block-size: var(--row);
+}
+
+.pay[data-busy] .pay__actions,
+.pay[data-busy] .pay__alloc-box {
+  opacity: 0.6;
+}

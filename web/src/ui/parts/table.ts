@@ -1,0 +1,154 @@
+import { delayedIndicator, h, setAttr, setText } from "../dom";
+
+export interface Column<T> {
+  key: string;
+  label: string;
+  width: string;
+  align?: "start" | "end";
+  text(row: T): string;
+  tone?(row: T): string;
+}
+
+export interface TableOptions<T> {
+  label: string;
+  columns: Column<T>[];
+  rowKey(row: T): string;
+  empty: string;
+  foot?: boolean;
+  onOpen?(row: T): void;
+}
+
+export interface TableHandle<T> {
+  root: HTMLElement;
+  setRows(rows: T[]): void;
+  patchRow(row: T): void;
+  removeRow(key: string): void;
+  setFoot(cells: Record<string, string>): void;
+  setBusy(busy: boolean): void;
+  setError(message: string): void;
+}
+
+export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandle<T> {
+  const align = (c: Column<T>) => ({ "data-align": c.align ?? "start" });
+  const body = h("tbody");
+  const footCells = new Map<string, HTMLElement>();
+  const empty = h("p", { class: "tbl__empty", text: o.empty });
+  const error = h("p", { class: "tbl__error", attrs: { role: "alert" } });
+  const table = h(
+    "table",
+    { class: "tbl__table", attrs: { "aria-label": o.label } },
+    h("colgroup", {}, ...o.columns.map((c) => h("col", { attrs: { style: `inline-size:${c.width}` } }))),
+    h("thead", {}, h("tr", {}, ...o.columns.map((c) => h("th", { attrs: { scope: "col", ...align(c) }, text: c.label })))),
+    body,
+  );
+  if (o.foot) {
+    const row = h("tr");
+    for (const c of o.columns) {
+      const cell = h("td", { attrs: align(c) });
+      footCells.set(c.key, cell);
+      row.append(cell);
+    }
+    table.append(h("tfoot", {}, row));
+  }
+  const root = h("div", { class: "tbl", attrs: { "data-empty": "true" } }, table, empty, error);
+  host.append(root);
+
+  const rows = new Map<string, { el: HTMLTableRowElement; row: T }>();
+
+  const fill = (el: HTMLTableRowElement, row: T) => {
+    o.columns.forEach((c, i) => {
+      const cell = el.cells[i];
+      if (!cell) return;
+      setText(cell, c.text(row));
+      setAttr(cell, "data-tone", c.tone?.(row) || null);
+    });
+  };
+
+  const make = (key: string, row: T): HTMLTableRowElement => {
+    const el = h("tr", { attrs: o.onOpen ? { "data-key": key, tabindex: "0" } : { "data-key": key } });
+    for (const c of o.columns) el.append(h("td", { attrs: align(c) }));
+    fill(el, row);
+    return el;
+  };
+
+  const open = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target.closest<HTMLTableRowElement>("tr[data-key]") : null;
+    const hit = el ? rows.get(el.dataset.key ?? "") : undefined;
+    if (hit) o.onOpen?.(hit.row);
+  };
+  if (o.onOpen) {
+    setAttr(root, "data-open", "true");
+    body.addEventListener("click", (e) => open(e.target));
+    body.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") open(e.target);
+    });
+  }
+
+  const mark = () => setAttr(root, "data-empty", rows.size ? null : "true");
+  let endBusy: (() => void) | null = null;
+
+  return {
+    root,
+    setRows(next) {
+      const seen = new Set<string>();
+      let at: ChildNode | null = body.firstChild;
+      for (const row of next) {
+        const key = o.rowKey(row);
+        seen.add(key);
+        let hit = rows.get(key);
+        if (hit) {
+          hit.row = row;
+          fill(hit.el, row);
+        } else {
+          hit = { el: make(key, row), row };
+          rows.set(key, hit);
+        }
+        if (hit.el === at) at = at.nextSibling;
+        else body.insertBefore(hit.el, at);
+      }
+      for (const [key, hit] of rows) {
+        if (seen.has(key)) continue;
+        hit.el.remove();
+        rows.delete(key);
+      }
+      mark();
+    },
+    patchRow(row) {
+      const key = o.rowKey(row);
+      const hit = rows.get(key);
+      if (hit) {
+        hit.row = row;
+        fill(hit.el, row);
+        return;
+      }
+      const el = make(key, row);
+      rows.set(key, { el, row });
+      body.append(el);
+      mark();
+    },
+    removeRow(key) {
+      const hit = rows.get(key);
+      if (!hit) return;
+      hit.el.remove();
+      rows.delete(key);
+      mark();
+    },
+    setFoot(cells) {
+      for (const [key, cell] of footCells) setText(cell, cells[key] ?? "");
+    },
+    setBusy(busy) {
+      if (busy && !endBusy) {
+        endBusy = delayedIndicator(
+          () => setAttr(root, "data-busy", "true"),
+          () => setAttr(root, "data-busy", null),
+        );
+      } else if (!busy && endBusy) {
+        endBusy();
+        endBusy = null;
+      }
+    },
+    setError(message) {
+      setText(error, message);
+    },
+  };
+}

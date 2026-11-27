@@ -4,7 +4,7 @@ import { State } from "./state";
 
 import { Api, ApiError, inviteTokenOf, INVITE_ROLES, type AuthState, type Created, type Invite, type InviteInfo, type Me, type Screen } from "./session";
 
-export type Route = "home" | "account";
+export type Route = string;
 
 export interface AppState {
   route: Route;
@@ -28,6 +28,7 @@ export interface EngineOptions {
 export interface Engine {
   state: State<AppState>;
   commands: Commands;
+  api: Api;
   start(): void;
   stop(): void;
 }
@@ -225,6 +226,7 @@ export function createEngine(options: EngineOptions): Engine {
   return {
     state,
     commands,
+    api,
     start: () => {
       health.start();
       void resolve();
@@ -233,7 +235,7 @@ export function createEngine(options: EngineOptions): Engine {
   };
 }
 
-export { ApiError, INVITE_ROLES } from "./session";
+export { Api, ApiError, INVITE_ROLES } from "./session";
 export type { Me, Invite, InviteRole, Screen } from "./session";
 
 export type { Health, HealthPhase } from "./health";
