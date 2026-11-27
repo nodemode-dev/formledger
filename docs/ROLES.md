@@ -39,5 +39,5 @@ Every row also serves B-ROLE-01: a user acts only through the role they hold, an
 ## What is not built yet
 
 - B-ROLE-01 allows a user to hold several roles at once. This build gives each user exactly one role.
-- Only `users.manage` and `settings.manage` guard routes today. The other actions are named for the phases that build those books and reports.
+- `users.manage`, `settings.manage`, `audit.read`, `ledger.draft`, `ledger.post` and `reports.read` guard routes today: drafts of journal entries need `ledger.draft`; posting, cancelling, the chart of accounts, fiscal years and period locks need `ledger.post`; reading accounts, entries and reports needs `reports.read`. The sales, purchase and stock actions are named for the phases that build those books.
 - B-AUDIT-01 is built for accounts only: setting up, signing in and out, failed sign-ins, claiming the account, the app lock, invitations, app tokens, desktop entry and every refused request write a row to an audit trail that the database will not let anyone edit or delete. `GET /api/audit` reads it for a role with `audit.read`. Opening or closing periods has no action yet, and documents do not exist yet.

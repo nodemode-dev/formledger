@@ -10,11 +10,11 @@ metadata:
 
 # formledger-harness
 
-FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: accounts, roles and the audit trail exist, with no ledgers or documents yet; read the current version number from the binary's `version` command, not from this pack.
+FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: accounts, roles, the audit trail and the ledger core exist (chart of accounts, fiscal periods, journal, posting, reports, a command line), with no sales, purchase or stock documents and no ledger screens yet; read the current version number from the binary's `version` command, not from this pack.
 
 This pack is for agents who change the repository. It is not about using the app. `docs/BEHAVIOURS.md` is the specification: every phase's exit criterion traces to a behaviour there, and nothing outside the repo is a source of behaviour. Outside reference products are never opened or copied.
 
-There is no MCP server, CLI for agents or agent-facing tool yet; they are later phases. Do not add `.mcp.json` or describe agent tools until a phase builds them.
+There is no MCP server or agent-facing tool yet; they are later phases. Do not add `.mcp.json` or describe agent tools until a phase builds them. `./formledger cli` is a client of the running server over HTTP with an app token (`FORMLEDGER_URL`, `FORMLEDGER_TOKEN`); it never opens the database, because one server process is the only writer.
 
 ## Repo map
 
@@ -27,6 +27,12 @@ There is no MCP server, CLI for agents or agent-facing tool yet; they are later 
 | `internal/auth` | Users, sessions, app tokens, invitations, desktop entry, the app lock and the account claim. `Require` guards a route by action; `Record` writes an audit row |
 | `internal/audit`, `internal/auditapi` | The append-only audit log and `GET /api/audit`. Every change of state records who and when; the table refuses UPDATE and DELETE |
 | `internal/crypt`, `internal/cryptvfs` | Encryption at rest, ported and not wired in yet |
+| `internal/money` | Whole minor units plus an ISO 4217 code: `Parse`, `Format`, `Amount`, `Allocate`, `MulRate`. A float never holds money |
+| `internal/coa`, `internal/fiscal` | The chart of accounts with its starter chart; fiscal years, monthly periods and the period lock |
+| `internal/journal`, `internal/posting` | Draft entries and the triggers that protect posted rows; post and cancel, each one transaction, with gapless numbers |
+| `internal/reports` | Trial balance, general ledger, balances, period activity and the integrity check, all read-only SQL |
+| `internal/cli` | `./formledger cli`, the HTTP client |
+| `docs/ledger/` | One page per ledger part, with routes and refusal codes |
 | `internal/store/migrations/` | Numbered SQL migrations; add a new file, never edit a shipped one |
 | `embed.go` | Embeds `web/dist` into the binary |
 | `web/` | Vanilla TypeScript and Vite client. `src/engine/` is the DOM-free registry and store; `src/ui/` renders; one tokens file holds the z-index scale |

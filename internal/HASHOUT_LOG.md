@@ -2,8 +2,8 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.3.0
-Last updated: 2026-11-26 (US Eastern) · accounts, roles, the audit trail and the encryption packages
+Current build version: v0.4.0
+Last updated: 2026-11-26 (US Eastern) · the ledger core: money, chart of accounts, fiscal periods, journal, posting, reports and the command line
 
 ---
 
@@ -73,6 +73,64 @@ internal/audit/                  (v0.3.0)
 └── query.go                     Row, Filter, Log.Query newest first
 internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
+internal/reports/                (v0.4.0)
+├── activity.go                  GET /api/reports/period-activity, per account inside one period
+├── reports.go                   module, reports.read guard, date and account-code parameters
+├── balances.go                  GET /api/reports/balances, every account in one query
+├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
+├── trial.go                     GET /api/reports/trial-balance
+└── verify.go                    GET /api/reports/verify, ledger integrity checks
+internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
+internal/journal/                (v0.4.0)
+├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
+├── read.go                      Get: one entry with lines and totals
+├── draft.go                     Create, Update, Delete of drafts; 409 not_draft otherwise
+├── list.go                      ParseFilter, List: newest first, keyset cursor
+└── module.go                    GET/POST /api/journal, GET/PATCH/DELETE /api/journal/{id}
+internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
+internal/posting/                (v0.4.0)
+├── refusal.go                   refuse (422 with a code), IsRefusal
+├── number.go                    nextNumber: JE-YYYY-000001 per fiscal year, inside the posting tx
+├── load.go                      Entry, Line, Period, loadEntry, periodFor, periodByID
+├── checks.go                    entry-shape checks: draft, line count, sides, balance, zero total
+├── accounts.go                  account checks: exists, active, not a group, currency
+├── periods.go                   period checks and checkEntry, which runs every check in order
+├── post.go                      Service, Actor, Post, postInTx, audit journal.post and refusals
+├── cancel.go                    Cancel: reversal written as a draft, posted, original marked cancelled
+└── module.go                    POST /api/journal/{id}/post and /cancel behind ledger.post
+internal/money/                  (v0.4.0)
+├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
+├── parse.go                     Parse: decimal string to minor units, no floats
+├── format.go                    Format and FormatGrouped: minor units to text
+├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, Sum, AddMinor, SubMinor
+├── allocate.go                  Allocate and Amount.Allocate: split by weights, largest remainder
+├── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
+└── rate.go                      MulRate and Amount.MulRate with HalfEven or HalfUp rounding, integers only
+internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
+├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
+├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
+├── fiscal.go                    year add, year list, period list, lock, unlock
+├── journal.go                   journal new (--post), list, show, delete; post; cancel
+├── report.go                    report tb, report gl; money.Format in table mode
+├── whoami.go                    whoami (GET /api/me); token explains how to make a token
+├── client.go                    base address, app token, Do, plain error sentences
+└── output.go                    JSON and table printing, loose decoding of answers
+internal/store/migrations/0005_accounts.sql   accounts: the chart of accounts (v0.4.0)
+internal/coa/                    (v0.4.0) chart of accounts
+├── account.go                   Account, Types, Service, code, name and currency checks
+├── read.go                      Get, ByCode, Resolve, List by code, Tree
+├── create.go                    NewAccount, Create: unique code, parent a group of the same type
+├── update.go                    Patch, Update: name and active only, no delete
+├── starter.go                   StarterChart, LoadStarter only into an empty table
+├── starter.json                 the embedded starter chart, 33 accounts
+└── module.go                    /api/accounts routes, guards, audit rows
+internal/store/migrations/0006_fiscal.sql     fiscal_years, periods, overlap triggers (v0.4.0)
+internal/fiscal/                 (v0.4.0) fiscal years, periods and the period lock
+├── fiscal.go                    Year, Period, ParseDate, the monthly split
+├── year.go                      CreateYear, Years, YearByID
+├── period.go                    Periods, PeriodByID, PeriodFor, RequireOpen, ErrNoPeriod
+├── lock.go                      Lock (through earlier periods), Unlock (from the latest back)
+└── module.go                    /api/fiscal-years and /api/periods routes, guards, audit rows
 ```
 
 ---
@@ -95,6 +153,13 @@ internal/auditapi/               (v0.3.0)
 - [internal/auth](#auth)
 - [internal/policy](#policy)
 - [internal/audit and internal/auditapi](#audit)
+- [internal/reports](#reports)
+- [internal/money](#money)
+- [internal/cli](#cli)
+- [internal/posting](#posting)
+- [internal/journal](#journal)
+- [internal/coa](#coa)
+- [internal/fiscal](#fiscal)
 
 ---
 
@@ -502,3 +567,348 @@ Copied from form.md internal/auditapi, then edited. Cut: the workspace path and 
 - logged: v0.3.0 · 2026-11-27
 
 Require no longer wraps Signed: it decides 401, 403 read_only and 403 forbidden itself and writes `access.refused` with the asked action before answering. Signed and Session refusals and a bad bearer token (401 in Middleware) are not recorded. Rows written inside the state change's transaction: account.setup (web and silent desktop owner), account.claim, account.lock, invite.create, invite.accept, invite.revoke, token.create, token.revoke. Written just before the session starts, so a failed write refuses the sign-in: auth.signin, desktop.unlock, desktop.enter. auth.signin_failed (also for a wrong unlock password, detail.path tells them apart) and auth.signout are written on the writer pool. The password is never written. The app token id and name reach the audit row through a context value set in Middleware.
+
+## internal/reports {#reports}
+
+### internal/reports/reports.go · module, route, date, findAccount
+- refers-to: internal/reports/reports.go :: Module, route, counted, date, findAccount
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Read-only module in the shape of internal/auditapi. Every route goes through `route`, which wraps `auth.Require(reports.read)` and runs on the reader pool `Store.R` (query_only). The ledger tables (0005, 0006, 0007) are read with SQL in this package against the Phase 4 contract; no other ledger package is imported. `counted` is the one place that says which entries count: posted and cancelled (a cancelled entry and its posted reversal net to zero); drafts never count (B-DOC-02). A date parameter must be a real calendar date written YYYY-MM-DD, compared as text against `entry_date`; a missing date falls back to today in US Eastern (America/New_York, the server's local zone if tzdata is missing), the same day the posting slice stamps on a reversal, so a reversal made today is inside a default report. An account is named by its code; an unknown code answers 404 unknown_account.
+
+### internal/reports/trial.go · trialLeafSQL
+- refers-to: internal/reports/trial.go :: trialLeafSQL, trial
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
+
+## internal/cli {#cli}
+
+### internal/cli/whoami.go · tokenVerb
+- refers-to: internal/cli/whoami.go :: tokenVerb, tokenHelp
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`POST /api/me/tokens` is guarded by `Session`, so an app token cannot make another token and the command line has no session. `cli token ...` therefore makes nothing: it prints how to make the first token (the Account view, or curl with a session cookie) and exits 1. No back door was added to the server.
+
+### internal/cli/journal.go · parseLine, journalNew
+- refers-to: internal/cli/journal.go :: parseLine, journalNew
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+A line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT` (`dr`, `cr`, `d`, `c` also read). The amount goes through `money.Parse` with the entry's currency (default `money.DefaultCurrency`) and is sent as a JSON integer of minor units; a float never appears. Balance is not checked here: the server's posting step is the one judge, so an unbalanced draft is saved and its post is refused by the server. `--post` creates the draft and then posts it; if posting is refused the draft id is named so the person can fix or delete it.
+
+### internal/cli/accounts.go · accountID
+- refers-to: internal/cli/accounts.go :: env.accountID
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`PATCH /api/accounts/{id}` takes the table id, but a person knows the code, so rename and deactivate read `GET /api/accounts` and match the code (or an id given as is). Fiscal years and periods are found by name the same way.
+
+### internal/cli/cli.go · Run, env.parse
+- refers-to: internal/cli/cli.go :: Run, env.exec, env.parse
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`groups()` is the one table of commands; a group with a single verb named like the group (post, cancel, whoami, token) runs it directly. `--help`, `-h` or `help` prints usage at the top, group and verb level. The standard flag package stops at the first positional argument, so env.parse splits flags from positionals first (a value flag takes the next word) and then parses only the flags; this lets `accounts add 1000 Cash asset --parent 1` work. Exit codes: 0 done, 1 the server or token refused, 2 wrong usage.
+
+### internal/cli/client.go · NewClient, Do
+- refers-to: internal/cli/client.go :: NewClient, Client.Do, apiFailure
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is. A route that is not mounted answers 404 `not_found` with the message `no such endpoint` from the router, or a bare 404 or 405, and those print "the server does not know this command yet". A 2xx that is not JSON is the web client's page served for an unknown path (a wrong `FORMLEDGER_URL` prefix) and prints the same sentence instead of the HTML.
+
+### internal/cli/output.go · listOf, str, minor
+- refers-to: internal/cli/output.go :: listOf, str, minor
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The ledger routes were written in parallel with this client, so table mode reads answers loosely: a list may be a bare array or sit under one of a few keys, and a field may be named one of a few ways. Numbers are decoded with UseNumber so amounts stay int64 minor units and never pass through float64. JSON mode prints the server's answer unchanged (indented).
+
+## internal/money {#money}
+
+### internal/money/currency.go · currencies
+- refers-to: internal/money/currency.go :: currencies (the table)
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Copied from ISO 4217 List One as published by SIX Group (the maintenance agency), file `list-one.xml`, published 2026-09-17, fetched 2026-11-27. One row per alphabetic code with a numeric minor unit; codes whose minor unit is N.A. (gold, silver, test and no-currency codes such as XAU, XTS, XXX) are left out because they have no minor unit to count in. Names are the list's currency names, with KMF's trailing space trimmed and the accents of TOP and VED/VES written in plain ASCII. The second source for zero and three decimals is Unicode CLDR `supplementalData.xml` (fractions). CLDR agrees on every three-decimal code except IQD (CLDR 0, ISO 3) and on every zero-decimal code; it also lists display digits of 0 for several codes ISO keeps at 2 (for example HUF, IDR, COP). The table follows ISO, because stored amounts must match the standard's minor unit, not a display preference. See docs/ledger/money.md.
+
+### internal/money/parse.go · Parse
+- refers-to: internal/money/parse.go :: Parse
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Text to integer with no float step: one optional sign, digits, one optional point, at most the currency's digits after it, then right-pad the fraction with zeros and accumulate into a uint64 checked against MaxInt64 (MaxInt64 plus one for a negative, so MinInt64 parses). Spaces around the value are trimmed; grouping commas, spaces inside, exponents and a trailing point are refused rather than guessed. Errors wrap sentinel values so callers can test with errors.Is.
+
+### internal/money/format.go · format, group
+- refers-to: internal/money/format.go :: format (negative branch)
+- kind: warning-context
+- logged: v0.4.0 · 2026-11-27
+
+The magnitude of a negative is taken by `magnitude` (rate.go) as `uint64(-(minor+1)) + 1` so MinInt64 does not overflow; format, Allocate and MulRate share it. Format of an unknown code uses 0 digits (Exponent returns 0, false); callers validate the code first. FormatGrouped puts the separator every three digits from the right of the whole part only.
+
+### internal/money/amount.go · Amount, AddMinor, SubMinor
+- refers-to: internal/money/amount.go :: Amount methods and the checked helpers
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Every method that combines two amounts checks the code first and answers ErrCurrencyMismatch, never a converted or mixed sum. Overflow is detected by the sign of the result (Go integers wrap silently) and answers ErrOverflow instead of a wrong number; Neg refuses MinInt64 for the same reason. Cmp returns an error with the order so a mismatched comparison cannot be read as equal. AddMinor and SubMinor are exported for ledgers that sum bare INTEGER columns. Sum takes the expected code first, so an empty list still answers a zero in that currency and any stray code is refused.
+
+### internal/money/allocate.go · Allocate
+- refers-to: internal/money/allocate.go :: Allocate
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed with a 128-bit product (math/bits Mul64 and Div64) so no step overflows or uses a float; the units left over go one each to the largest remainders, ties to the earlier index (stable sort). A negative total is split by magnitude and every share negated, so shares of a refund mirror the sale. Zero weights are allowed and get zero; all-zero, negative or overflowing weights are errors. The shares always sum to the total exactly. Amount.Allocate wraps it and keeps the code on every share.
+
+### internal/money/json.go · UnmarshalJSON, MinorFromJSON
+- refers-to: internal/money/json.go :: UnmarshalJSON, MinorFromJSON
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`minor` is decoded as a raw JSON token, never through float64, and must be an optional minus followed by digits only: 1050.5, 1050.0, 1e3, "1050" and null are refused with ErrNotInteger; a value past int64 is ErrOverflow. Both keys are required and the code must be in the table. MarshalJSON writes the integer with strconv and does not check the code, so a zero Amount in a response still encodes; validation happens on the way in. Handlers that take a bare integer amount field can call MinorFromJSON on a json.RawMessage.
+
+### internal/money/rate.go · MulRate
+- refers-to: internal/money/rate.go :: MulRate
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+minor x numerator / denominator, for a tax rate such as 825/10000 (8.25 percent). Works on magnitudes with a 128-bit product (math/bits), so the intermediate never overflows; only a final result outside int64 is ErrOverflow. Rounding looks at twice the remainder against the denominator: HalfUp rounds a half away from zero (a negative half goes down, mirroring the positive), HalfEven rounds a half to the even neighbour. The sign is applied after rounding, so -x rounds to exactly -(x rounded). The denominator must be positive; a negative rate goes in the numerator. Amount.MulRate wraps it and keeps the code; `magnitude` lives in this file and is shared by format and Allocate.
+
+### internal/reports/trial.go · trialGroupSQL, groupRows
+- refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`?groups=1` adds one row per ancestor account, carrying the net of every descendant leaf with movement, found by a recursive CTE over parent_id (UNION, so a parent cycle cannot loop forever). Group rows are marked isGroup and are left out of totalDebit and totalCredit, which stay the leaf totals. Rows are then ordered by code in Go; that is an ordering, not a sum.
+
+### internal/reports/ledger.go · ledgerTotalsSQL, ledgerLinesSQL, pageSize
+- refers-to: internal/reports/ledger.go :: ledger, ledgerTotalsSQL, ledgerLinesSQL, pageSize
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Balances are debit minus credit (debit-positive) for every account type; a credit-normal account shows a negative balance. One totals query gives the opening (counted lines before from), the closing (all counted lines up to to) and the line count in range. The lines query computes the running balance with a window SUM over the whole range in a subquery, then applies LIMIT and OFFSET outside it, so a later page continues the balance exactly. Order: entry_date, posted_at, entry id, line_no; the same order in the window and the page. The cursor is the opaque httpx cursor holding the offset; nextCursor is empty on the last page. A line's own memo wins over its entry's memo. from absent means from the beginning; to absent means today; from after to is 400 bad_range; limit 1 to 1000, default 200.
+
+### internal/reports/balances.go · balancesSQL
+- refers-to: internal/reports/balances.go :: balancesSQL, balances
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Every account, groups and inactive ones included, LEFT JOINed to one grouped sum of counted lines on or before asOf, in a single query for later screens. Group accounts show only lines posted to them directly (normally none); the trial balance with groups=1 is the rolled-up view.
+
+### internal/reports/activity.go · activitySQL
+- refers-to: internal/reports/activity.go :: activitySQL, activity
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Lines are selected by the entry's period_id, the period the posting step stamped, not by re-testing the date against start_date and end_date, so the report agrees with what was posted into the period. A reversal is stamped with the period of its own date, so a cancellation in a later period shows there. Totals are window sums over the grouped rows. An unknown period id is 404 unknown_period.
+
+### internal/reports/verify.go · entryChecks, runCheck
+- refers-to: internal/reports/verify.go :: entryChecks, runCheck, verify
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Each check is one SQL query that returns the ids of the entries that fail it; an empty list is a pass, and the answer's ok is the AND of all checks. lines_have_accounts looks at every line, drafts included, because a dangling account id is wrong in any state; foreign keys normally prevent it, so the check catches a database edited outside the app or opened with foreign_keys off.
+
+### internal/reports/verify.go · posting-state checks and grandTotalsSQL
+- refers-to: internal/reports/verify.go :: entryChecks (posted_have_number_and_period, cancelled_have_reversal), grandTotalsSQL
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+A cancelled entry was posted first, so the number-and-period check covers posted and cancelled alike, and a period_id that names no period fails it. A cancelled entry passes only when reversed_by_id names an entry that is posted and whose reverses_id names it back. grand_totals_agree has no entry ids: it compares the SQL totals of every counted line, which also come back as totalDebit and totalCredit.
+
+## internal/coa {#coa}
+
+### internal/store/migrations/0005_accounts.sql · accounts
+- refers-to: internal/store/migrations/0005_accounts.sql :: accounts
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Columns exactly as the Phase 4 contract gives them, because the journal, posting and reports slices read this table. The only addition is `accounts_parent` on parent_id for the tree and the parent checks. There is no ON DELETE: accounts are never deleted.
+
+### internal/coa/account.go · cleanCode, cleanCurrency
+- refers-to: internal/coa/account.go :: cleanCode, cleanCurrency
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Codes are 1 to 20 of letters, digits, dots and hyphens so they read safely in a URL query (`account=CODE`) and in a CSV. A blank currency becomes money.DefaultCurrency (the slice brief allowed a local "USD" constant until the money package landed; it had landed, so none was needed). Errors a person caused are 422 with a code; a taken code is 409 code_taken.
+
+### internal/coa/read.go · Resolve, Tree
+- refers-to: internal/coa/read.go :: Resolve, Tree, reader
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Every read takes a store.Querier so callers can read inside their own transaction; nil means the reader pool. Resolve is ByCode with a missing code turned into 422 unknown_account, for packages that take a code in a request body; it does not judge active or group, which is the posting checks' job. Tree keeps the List order (by code) at every level; an account whose parent is missing from the list becomes a root.
+
+### internal/coa/update.go · Update
+- refers-to: internal/coa/update.go :: Update
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+There is no delete at all: an account with posted lines must stay, and refusing delete only when lines exist would make the answer depend on history. Deactivating is the way out; posting refuses an inactive account. Type, parent, group flag and currency do not change after create, so balances already posted never change meaning.
+
+### internal/coa/starter.json · the starter chart
+- refers-to: internal/coa/starter.json :: whole file
+- kind: warning-context
+- logged: v0.4.0 · 2026-11-27
+
+Written for this slice as a generic chart for a small trading company, parents before children. A default the owner has not yet reviewed. Accumulated depreciation sits as an asset (a contra account with a credit balance) because the type list has no contra type.
+
+### internal/coa/module.go · routes
+- refers-to: internal/coa/module.go :: Mount, create, update, starter
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+GET needs reports.read; every change needs ledger.post. Each change runs in one transaction on the writer with its audit row: account.create, account.update (detail holds name and active as [before, after]), account.starter (only when something was created). A second starter call answers `{"created":0}` with 200 and writes no audit row. Mounted by one hand-edited line in internal/server/server.go, committed by the orchestrator.
+
+## internal/posting {#posting}
+
+### internal/store/migrations/0008_numbering.sql · number_series
+- refers-to: internal/store/migrations/0008_numbering.sql :: number_series, number_series_step, number_series_no_delete
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-DOC-07, B-DOC-08, B-DOC-10. One row per (prefix, fiscal year); `last_value` is the last number given. The step trigger lets an UPDATE only add exactly one and change nothing else, the no-delete trigger keeps a series forever, so a number is never skipped or reused. Gapless because the number is taken inside the posting transaction on the single writer connection (`_txlock=immediate`): a refused or failed posting rolls the step back with everything else. `label` is the first four characters of the fiscal year's start_date; UNIQUE (prefix, label) means two fiscal years that start in the same calendar year cannot both get a series (the second posting fails with a constraint error). Accepted for now: a fiscal year is normally twelve months.
+
+## internal/journal {#journal}
+
+### internal/store/migrations/0007_journal.sql · tables and refusing triggers
+- refers-to: internal/store/migrations/0007_journal.sql :: journal_entries, journal_lines, journal_lines_no_update, journal_lines_no_delete, journal_lines_no_insert, journal_entries_no_delete, journal_entries_posted_frozen, journal_entries_cancelled_frozen
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Columns exactly as the Phase 4 contract, plus indexes: (entry_date, id), (status, entry_date, id), UNIQUE (entry_id, line_no), (account_id). B-DOC-03 and B-DOC-04 are enforced by the database, in the style of 0004_audit.sql (`RAISE(ABORT, ...)`), so a bug in any Go package cannot edit the books. A draft is free. A line can be inserted only while its entry is a draft; the reversal a cancel writes is inserted as a draft with its lines and then posted, so it needs no exception. The posting UPDATE (draft to posted) is not restricted by a trigger. The only UPDATE a posted entry takes is `status = 'cancelled'` together with a non-null `reversed_by_id` (previously null), every other column unchanged (compared with `IS` so NULLs match). A cancelled entry takes no UPDATE at all.
+
+### internal/journal/entry.go · Entry, Line, DraftInput, Amount
+- refers-to: internal/journal/entry.go :: Amount, ValidDate, Currency
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Amounts arrive as `json.RawMessage` so a float (`1.5`, `1e2`) or a string (`"100"`) is refused with 400 bad_amount naming the line, instead of being silently truncated or failing inside the generic decoder. null or absent reads as 0. Nullable columns (number, period_id, reverses_id, reversed_by_id, posted_by, posted_at) read as "" or 0 in JSON. Currency is upper-cased, defaults to money.DefaultCurrency and must be one money.Exponent knows. DraftInput fields are pointers so PATCH can tell absent from empty.
+
+### internal/journal/draft.go and read.go · Create, Update, Delete, Get
+- refers-to: internal/journal/draft.go :: resolveLines, draftStatus, Create, Update, Delete; internal/journal/read.go :: Get, entryCols
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Functions take a store.Querier so the module runs them inside one `Store.Tx` on the writer together with the audit row. A draft may hold one line and may hold zero-amount lines or inactive or group accounts; posting refuses those (contract). An unknown account code answers 422 unknown_account. A non-draft answers 409 not_draft before any SQL touches it, so the triggers are a backstop and not the normal path. Update with `lines` deletes and reinserts every line, numbered 1..n. period_id and number stay NULL in a draft; posting sets them.
+
+### internal/journal/list.go · ParseFilter, List
+- refers-to: internal/journal/list.go :: ParseFilter, List
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Newest first by (entry_date, created_at, id) descending, keyset paging with a row-value comparison. The cursor reuses httpx.Cursor: `At` is created_at, `ID` is `date|id`. One extra row is read to know whether a next page exists. Lines are not returned in the list; totals and lineCount are.
+
+### internal/journal/module.go · Mount
+- refers-to: internal/journal/module.go :: Module, Mount
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Mounted in internal/server/server.go as `journal.Module(accounts)`. Reads (`GET /api/journal`, `GET /api/journal/{id}`) need reports.read and run on `Store.R`. Writes (`POST /api/journal`, `PATCH` and `DELETE /api/journal/{id}`) need ledger.draft and run in one `Store.Tx` that also writes the audit row (journal.draft_create, journal.draft_update, journal.draft_delete), so a failed audit write undoes the change. DELETE answers 204. `/post` and `/cancel` under the same prefix belong to internal/posting.
+
+### internal/posting/refusal.go · refuse, IsRefusal
+- refers-to: internal/posting/refusal.go :: refuse, IsRefusal
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Every check refusal is an `httpx.APIError` with status 422 and a plain code, so the route answers `{"error":{"code","message"}}` with no mapping table. IsRefusal is how the route tells a check refusal (recorded as an audit `refused` row) from a 404, 400 or an internal error.
+
+### internal/posting/number.go · nextNumber
+- refers-to: internal/posting/number.go :: nextNumber, JournalPrefix
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Takes the tx, never the pool, so it can only run inside the posting transaction. One upsert with RETURNING: the first posting of a year creates the series at 1, later ones step it by one (the 0008 trigger allows exactly that). The fiscal year comes from the period the entry falls in, so the reversal of a cancelled entry takes its number from its own date's year. Format `JE-<label>-<6 digits>`; past 999999 the counter just gets wider.
+
+### internal/posting/load.go · loadEntry, periodFor
+- refers-to: internal/posting/load.go :: Entry, loadEntry, periodFor, periodByID
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The journal, fiscal and accounts packages are written in parallel, so this package reads `journal_entries`, `journal_lines`, `periods`, `fiscal_years` and `accounts` with its own SQL against the Phase 4 contract and imports none of them. Entry is this package's JSON for the answer of post and cancel; nullable columns are pointers so JSON shows null. periodFor compares `YYYY-MM-DD` text, which orders like dates; periods of a year do not overlap, and a date in no period returns nil (no error) for checkInPeriod to refuse.
+
+### internal/posting/checks.go · entry-shape checks
+- refers-to: internal/posting/checks.go :: checkDraft, checkLineCount, checkSides, totals, checkBalanced, checkNonZero
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One function per check, one code each: not_draft, too_few_lines, line_sides (a line with both sides or neither), unbalanced (B-LEDGER-02: the message states both totals and the difference in minor units, since internal/money is another slice's half-written package), zero_total. `totals` refuses total_too_large before an int64 sum could wrap. The journal table's CHECK already forbids a line with both sides; checkSides also catches a line of zero on both.
+
+### internal/posting/accounts.go · account checks
+- refers-to: internal/posting/accounts.go :: loadAccount, checkAccountExists, checkAccountActive, checkAccountNotGroup, checkAccountCurrency, checkAccounts
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Codes account_missing, account_inactive, account_is_group, currency_mismatch (the owner decision: one currency per entry, every line's account must carry it). Messages name the line number and the account code. Run line by line in that order, so the first failing line decides the refusal.
+
+### internal/posting/periods.go · period checks, checkEntry
+- refers-to: internal/posting/periods.go :: checkInPeriod, checkPeriodOpen, checkEntry
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+no_period (B-PERIOD-01: a date outside every fiscal year has no period) and period_locked (B-PERIOD-02, the message names the period). checkEntry is the single order every posting uses: shape checks, then accounts, then period; it returns the period so the caller can store `period_id` and take the number from that period's fiscal year.
+
+### internal/posting/post.go · Post, postInTx, refused
+- refers-to: internal/posting/post.go :: Service, Actor, record, refused, postInTx, Post
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open connection): load, checkEntry, nextNumber, one UPDATE (status, number, period_id, posted_by, posted_at), reload, audit row `journal.post` written in the same tx through `audit.Log.Record(ctx, tx, ...)`. Any error rolls all of it back, the series step included. A check refusal is recorded only after the rollback, on the writer pool (the tx is closed by then, so there is no wait on the one connection), as `journal.post` with outcome refused and detail {code, message}; that row is the only thing a refusal leaves. Actor carries the audit actor and the peer address so Post can be called without an http.Request; `posted_by` is the actor id (the user id, or the app token id). The UPDATE is the draft-to-posted step that 0007's triggers leave free.
+
+### internal/posting/cancel.go · Cancel, writeReversal
+- refers-to: internal/posting/cancel.go :: Today, ValidDate, checkCancellable, checkOriginalPeriodOpen, writeReversal, Cancel
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-DOC-05 and B-PERIOD-03. One tx: checkCancellable (already_cancelled, not_posted, is_reversal), checkOriginalPeriodOpen (period_locked when the original's period has been locked since), then the reversal is inserted as a draft with `reverses_id`, its lines copied with debit and credit swapped (0007 only lets lines into a draft), then postInTx runs every posting check on it and gives it its own number from its own date's fiscal year, then the original gets the one UPDATE 0007 allows on a posted entry: status cancelled with reversed_by_id. Audit `journal.cancel` on the original, in the same tx, with both numbers. The date defaults to today in US Eastern (tzdata is embedded by cmd/formledger); a bad date is 400 bad_date before any tx. Because the reversal passes every posting check, an account deactivated or made a group since the original posted blocks the cancel until it is reactivated. B-DOC-09 (dependent documents) has nothing to check yet: no document links to a journal entry in this phase.
+
+### internal/posting/module.go · Mount
+- refers-to: internal/posting/module.go :: Module, actor, cancelBody, Mount
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Shape of internal/auditapi. Both routes go through `auth.Require(ledger.post)`, so a missing right is a 401 or 403 with an `access.refused` row written by auth. Post answers the posted entry, cancel answers {entry, reversal}; both use this package's Entry JSON, which the journal slice's `GET /api/journal/{id}` may shape differently (to align). The cancel body is optional: an empty body means today and the default memo. Mounted by one line in internal/server/server.go (plus its import), left for the orchestrator to commit.
+
+---
+
+## internal/fiscal {#fiscal}
+
+### internal/store/migrations/0006_fiscal.sql · tables and triggers
+- refers-to: internal/store/migrations/0006_fiscal.sql :: fiscal_years, periods, fiscal_years_no_overlap, periods_inside_year, periods_no_overlap, *_no_date_change
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Columns exactly as the Phase 4 contract. SQLite can express the overlap rule, so the database enforces it: BEFORE INSERT triggers RAISE(ABORT) on a year overlapping another year, a period outside its year, or a period overlapping another of its year. Text comparison of `YYYY-MM-DD` is date order, which the GLOB checks protect. Date changes after insert are refused so the triggers need no UPDATE twins. The status CHECK ties locked_by and locked_at to `locked`. The GLOB does not catch 2026-02-30; the service's ParseDate does.
+
+### internal/fiscal/year.go · CreateYear
+- refers-to: internal/fiscal/year.go :: CreateYear
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Checks run in the service first so a person gets a named error (bad_date, bad_range, too_long, name_taken, year_overlap naming the other year); the triggers are the backstop. "At most 18 months" means end <= start + 18 months - 1 day. Periods are cut by `months` in fiscal.go: one per calendar month touched, first and last clipped, named by the start's YYYY-MM. Two years that share a month (one ends mid-month) both get a period of that name; periods are addressed by id.
+
+### internal/fiscal/period.go · PeriodFor, RequireOpen
+- refers-to: internal/fiscal/period.go :: ErrNoPeriod, PeriodFor, RequireOpen
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+For the posting package. Both take a store.Querier so they run inside the posting transaction. ErrNoPeriod is a single *httpx.APIError (422 no_period), so errors.Is works; a locked period answers 409 period_locked with data {period, periodId}.
+
+### internal/fiscal/lock.go · Lock, Unlock
+- refers-to: internal/fiscal/lock.go :: Lock, Unlock
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Decision (to confirm with the owner): the lock runs through a year in order. Lock refuses while an earlier period of the same year is open (earlier_open, lists them); Unlock refuses while a later period of the same year is locked (later_locked, lists them). The locked periods of a year are therefore always an unbroken run from its first period. Years do not chain. Unlock returns the period as it was so the audit row keeps the removed lock.
+
+### internal/fiscal/module.go · routes
+- refers-to: internal/fiscal/module.go :: Module, Mount, createYear, lock, unlock
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post (owner, accountant). Each change and its audit row (fiscal.year_create, period.lock, period.unlock) share one store.Tx on the writer. Mounted by one line in internal/server/server.go: `fiscal.Module(accounts)`.

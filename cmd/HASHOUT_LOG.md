@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the entry point, `embed.go`, `internal/server`, `internal/static` and `internal/startup`. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. Read it first, then edit code surgically.
 
-Current build version: v0.3.0
+Current build version: v0.4.0
 Last updated: 2026-11-26 (US Eastern) · skeleton port from form.md
 
 ---
@@ -15,7 +15,7 @@ formledger/
 ├── cmd/
 │   ├── HASHOUT_LOG.md          this log
 │   └── formledger/
-│       └── main.go             entry point: serve (default), version, help
+│       └── main.go             entry point: serve (default), cli, version, help
 └── internal/
     ├── server/
     │   ├── server.go           Build: Deps + module list; Run: hands off to app.Run
@@ -124,6 +124,13 @@ Without FORMLEDGER_DESKTOP=1, a data folder whose only user is the silent deskto
 - logged: v0.1.0 · 2026-11-26
 
 Help lines for backup, restore, doctor, admin, keygen, encrypt, mcp, cli and where, the `form-md mcp` env block and the `settings.Defs` env listing were removed. The environment list still prints every entry of `config.Vars`.
+
+### cmd/formledger/main.go · run · cli
+- refers-to: cmd/formledger/main.go :: run, case "cli"
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`formledger cli ...` hands the rest of the arguments to `internal/cli.Run`. It does not load config, claim `engine.lock` or open the store: the command line is an HTTP client of the running server (`FORMLEDGER_URL`, `FORMLEDGER_TOKEN`), because one server process is the only writer in every mode. Its usage line returns to the help text as `cli <command>`.
 
 ---
 
