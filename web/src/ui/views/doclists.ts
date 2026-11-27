@@ -65,9 +65,9 @@ function listView(spec: DocListSpec): ViewDef {
     mount(host, c) {
       ctx = c;
       const root = h("div", { class: "dl" });
-      filter = h("select", { class: "input dl__filter", attrs: { "aria-label": "Status" } }, h("option", { attrs: { value: "" }, text: "All statuses" }), ...STATUSES.map((s) => h("option", { attrs: { value: s }, text: STATUS_LABEL[s] })));
+      filter = h("select", { class: "input dl__filter", attrs: { id: `dl-status-${spec.id}` } },h("option", { attrs: { value: "" }, text: "All statuses" }), ...STATUSES.map((s) => h("option", { attrs: { value: s }, text: STATUS_LABEL[s] })));
       filter.addEventListener("change", () => ctx.go(spec.id, filter.value ? { status: filter.value } : {}));
-      const bar = h("div", { class: "dl__bar" }, h("label", { class: "dl__label", text: "Status" }), filter, h("span", { class: "dl__gap" }));
+      const bar = h("div", { class: "dl__bar" }, h("label", { class: "dl__label", attrs: { for: `dl-status-${spec.id}` }, text: "Status" }), filter, h("span", { class: "dl__gap" }));
       if (spec.newAction && ctx.can(spec.newAction)) {
         const add = h("button", { class: "btn btn--primary dl__new", attrs: { type: "button" } }, plusIcon(), h("span", { text: "New" }));
         add.addEventListener("click", () => ctx.go(spec.form, { kind: spec.kind }));
