@@ -10,7 +10,7 @@ metadata:
 
 # formledger-harness
 
-FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: scaffold, version 0.1.0 when this pack was written; read the current number from the binary's `version` command, not from this pack.
+FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: accounts, roles and the audit trail exist, with no ledgers or documents yet; read the current version number from the binary's `version` command, not from this pack.
 
 This pack is for agents who change the repository. It is not about using the app. `docs/BEHAVIOURS.md` is the specification: every phase's exit criterion traces to a behaviour there, and nothing outside the repo is a source of behaviour. Outside reference products are never opened or copied.
 
@@ -23,6 +23,11 @@ There is no MCP server, CLI for agents or agent-facing tool yet; they are later 
 | `cmd/formledger/` | The entry. `serve` is the default command; `version` is the other |
 | `internal/` | Skeleton packages ported from form.md: `config`, `store`, `httpx`, `app`, `ids`, `nowindow`, `netguard`, `secrets`, `i18n`, `settings`, `server`, `static`, `startup` |
 | `internal/app` | The module seam (below) |
+| `internal/policy` | The six roles, the named actions and `Can`. Mirrored in `docs/ROLES.md` |
+| `internal/auth` | Users, sessions, app tokens, invitations, desktop entry, the app lock and the account claim. `Require` guards a route by action; `Record` writes an audit row |
+| `internal/audit`, `internal/auditapi` | The append-only audit log and `GET /api/audit`. Every change of state records who and when; the table refuses UPDATE and DELETE |
+| `internal/crypt`, `internal/cryptvfs` | Encryption at rest, ported and not wired in yet |
+| `internal/store/migrations/` | Numbered SQL migrations; add a new file, never edit a shipped one |
 | `embed.go` | Embeds `web/dist` into the binary |
 | `web/` | Vanilla TypeScript and Vite client. `src/engine/` is the DOM-free registry and store; `src/ui/` renders; one tokens file holds the z-index scale |
 | `src-tauri/` | Tauri 2 shell; starts the server as the sidecar `binaries/formledger-server` |
