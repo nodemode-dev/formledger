@@ -1494,6 +1494,41 @@ Same shape as internal/salesflow: one `store.Tx` on the single writer, the succe
 
 The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140`. The value is read from the `settings` table inside the caller's transaction rather than from the cached settings.Service, because modules are not handed that service and the key is not yet declared in settings.Defs (that file is not this slice's; the orchestrator may add `{Key: "purchasing.grni_account", Kind: Text, Default: "2140"}`). The same reader answers `stock.allow_negative` for the receipt cancel check. A missing account, or one that is a group or not a liability, is refused with `no_grni_account` naming what to create.
 
+### internal/purchaseflow/depend.go, confirm.go, cancel.go, copy.go, amend.go · the order's life
+- refers-to: internal/purchaseflow/depend.go :: liveMadeFrom; amend.go :: checkAmendable
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Mirrors of internal/salesflow on `purchase_docs`, with kind `order` the only kind these actions take. An order's dependents are receipts and invoices made from it (`source_id`); either one not cancelled blocks cancel and amend. `liveMadeFrom` takes an optional kind list so make-receipt can ask about receipts alone (an invoice made straight from the order does not block a receipt). The confirm step leaves `journal_entry_id` empty, which the 0015 trigger requires for an order.
+
+### internal/purchaseflow/receipt.go · MakeReceipt, warehouseByCode
+- refers-to: internal/purchaseflow/receipt.go :: MakeReceipt
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+No part receipts in this phase: one live receipt per order, all lines copied. The warehouse is looked up by code, or by id as a convenience.
+
+### internal/purchaseflow/post.go · PostReceipt, receiveLines, receiptEntry
+- refers-to: internal/purchaseflow/post.go :: PostReceipt
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+Order inside the transaction: checks, `series.Next` for GR, stock moves, ledger entry, status step. The number is taken before the moves so the moves and entry memo can carry it; a refusal at any later step rolls the number back with the rest, so the series stays gapless. The entry is written only when the moved value is not zero, because posting refuses a zero total; the GRNI account is looked up only then, so a receipt of unstocked lines needs no 2140.
+
+### internal/purchaseflow/rcancel.go · CancelReceipt, checkStockStays
+- refers-to: internal/purchaseflow/rcancel.go :: checkStockStays
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Moves are found by `source_kind = 'goods_receipt'` and the receipt id, skipping ones already reversed. The negative-stock check is made here against the last `warehouse_qty_after` before any reversal, so the refusal is `negative_stock` with this slice's message whatever the seam's ReverseIn does; with `stock.allow_negative` on, the check is skipped and the seam decides.
+
+### internal/purchaseflow/chain.go, module.go · chain and routes
+- refers-to: internal/purchaseflow/module.go :: Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Guards from the Phase 6 contract: order actions and make-receipt `purchase.draft`, receipt post and cancel `stock.post`, chain `reports.read`. The mount line in internal/server/server.go is left for the orchestrator. CLI verbs are in internal/cli/purchaseflow.go: `purchaseFlowVerbs()` appended to the purchase group as `salesFlowVerbs()` is to sales, and a new `receipt` group. Those two cli.go lines were committed by another slice's hook commit, after internal/cli/purchaseflow.go was committed.
+
 ## internal/suppliers {#suppliers}
 
 ### internal/suppliers/supplier.go, read.go, payable.go · Supplier, List, payable
@@ -1668,3 +1703,10 @@ Kitbashed from internal/receivables/sql.go with purchase_docs (kind invoice), pa
 - logged: v0.6.0 · 2026-11-27
 
 Mirrors of the receivables routes with the sign turned for a liability: balance is outstanding invoices minus unallocated payments made (what is owed); a statement line credits an invoice and debits a payment, its running balance is credit minus debit; ageing buckets outstanding by days past the due date (`by=date` for the invoice date) with unallocated payments as a negative column; reconcile compares, per payable account, invoice totals minus payments as of the day with credit minus debit of that account in posted or cancelled journal entries.
+
+### internal/cli/suppliers.go, payables.go · supplierVerbs, payablesVerbs
+- refers-to: internal/cli/suppliers.go :: supplierVerbs and its verbs; internal/cli/payables.go :: payablesVerbs and its verbs; internal/cli/cli.go :: groups (the suppliers and payables lines)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/cli/customers.go and receivables.go. `suppliers list|add|show|update|deactivate` (`--payable CODE` in place of `--receivable`); `payables supplier CODE`, `statement CODE`, `ageing [--as-of D] [--by] [--supplier]`, `reconcile [--as-of D]`. payables.go reuses objectOf from receivables.go rather than declaring it twice.
