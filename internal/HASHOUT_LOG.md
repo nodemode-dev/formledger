@@ -1239,6 +1239,13 @@ Each runs inside the caller's transaction. Post: draft only (not_draft), allocat
 
 Reads behind reports.read on Store.R; drafts behind sales.draft; post, allocate and cancel behind sales.post. Each change and its audit row (payment.draft_create, payment.draft_update, payment.draft_delete, payment.post, payment.allocate, payment.cancel) share one store.Tx on the writer; a 422 refusal of post, allocate or cancel writes a refused audit row outside the rolled-back transaction, as posting does. GET /api/sales/invoices/{id}/allocations is an addition to the contract: outstanding and every allocation of one invoice. Mounted by one line in internal/server/server.go: `payments.Module(accounts)`.
 
+### internal/cli/payments.go · payment verbs
+- refers-to: internal/cli/payments.go :: paymentVerbs, paymentNew, paymentPost, paymentAllocate, paymentCancel, paymentList, paymentShow
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Amounts are decimal strings through money.Parse in the right currency: `payment new` reads the customer's currency from GET /api/customers (USD if not found), `post` and `allocate` read the payment's currency first. INVOICE:AMOUNT splits at the last colon; INVOICE is the invoice id or its number. Hooked into groups() in internal/cli/cli.go as `payment`.
+
 ---
 
 ## internal/taxrates and internal/items {#items}
