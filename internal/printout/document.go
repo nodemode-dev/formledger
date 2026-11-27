@@ -15,25 +15,30 @@ type Renderer interface {
 
 var renderers = []Renderer{formtxt{}, plain{}}
 
-func pick(plainOnly bool, draw func(Renderer) ([]byte, error)) ([]byte, string, error) {
+func pick(plainOnly bool, draw func(Renderer) ([]byte, error)) ([]byte, string, string, error) {
+	note := ""
 	for _, r := range renderers {
 		if plainOnly && r.Name() != "plain" {
 			continue
 		}
 		b, err := draw(r)
+		var why refused
+		if errors.As(err, &why) && note == "" {
+			note = why.why
+		}
 		if errors.Is(err, ErrUnavailable) {
 			continue
 		}
-		return b, r.Name(), err
+		return b, r.Name(), note, err
 	}
-	return nil, "", ErrUnavailable
+	return nil, "", note, ErrUnavailable
 }
 
-func Render(d *Document, plainOnly bool) ([]byte, string, error) {
+func Render(d *Document, plainOnly bool) ([]byte, string, string, error) {
 	return pick(plainOnly, func(r Renderer) ([]byte, error) { return r.Render(d) })
 }
 
-func RenderStatement(s *Statement, plainOnly bool) ([]byte, string, error) {
+func RenderStatement(s *Statement, plainOnly bool) ([]byte, string, string, error) {
 	return pick(plainOnly, func(r Renderer) ([]byte, error) { return r.Statement(s) })
 }
 

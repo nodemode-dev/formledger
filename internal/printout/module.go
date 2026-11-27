@@ -51,15 +51,16 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 			}
 			st, err := DecodeStatement(raw, company)
 			var body []byte
-			var by string
+			var by, note string
 			if err == nil {
-				body, by, err = RenderStatement(st, r.URL.Query().Get("renderer") == "plain")
+				body, by, note, err = RenderStatement(st, r.URL.Query().Get("renderer") == "plain")
 			}
 			if err != nil {
 				httpx.Error(w, http.StatusInternalServerError, "internal", "the PDF could not be drawn")
 				return
 			}
 			w.Header().Set("X-FormLedger-Renderer", by)
+			setNote(w, note)
 			w.Header().Set("Content-Type", "application/pdf")
 			w.Header().Set("Content-Disposition", `attachment; filename="statement-`+safeName(st.Customer.Code)+`-`+safeName(st.To)+`.pdf"`)
 			_, _ = w.Write(body)
@@ -95,12 +96,13 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 			httpx.Error(w, http.StatusNotFound, "not_found", "no "+r.PathValue("kind")+" with that id or number")
 			return
 		}
-		body, by, err := Render(doc, r.URL.Query().Get("renderer") == "plain")
+		body, by, note, err := Render(doc, r.URL.Query().Get("renderer") == "plain")
 		if err != nil {
 			httpx.Error(w, http.StatusInternalServerError, "internal", "the PDF could not be drawn")
 			return
 		}
 		w.Header().Set("X-FormLedger-Renderer", by)
+		setNote(w, note)
 		name := doc.Number
 		if name == "" {
 			name = doc.Kind + "-draft"
@@ -110,6 +112,12 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 		_, _ = w.Write(body)
 	})
 	return nil
+}
+
+func setNote(w http.ResponseWriter, note string) {
+	if note != "" {
+		w.Header().Set("X-FormLedger-Renderer-Note", url.PathEscape(note))
+	}
 }
 
 func safeName(s string) string {
