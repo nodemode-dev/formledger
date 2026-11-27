@@ -8,6 +8,7 @@ const ROWS = 12;
 const RECENT_KEY = "formledger.palette.recent";
 const RECENT_MAX = 5;
 const HIDDEN = new Set(["palette.open"]);
+const GROUP_ORDER = ["New", "Selling", "Buying", "Stock", "Ledger", "Setup", "Go to", "File", "View", "Navigation", "Help"];
 
 type Row = { kind: "head"; label: string } | { kind: "cmd"; command: Command };
 
@@ -149,7 +150,11 @@ class Palette {
         .map((id) => this.all.find((c) => c.id === id))
         .filter((c): c is Command => !!c);
       if (recent.length) rows.push({ kind: "head", label: "Recently used" }, ...recent.map((command) => ({ kind: "cmd" as const, command })));
-      const rest = ranked.filter((c) => !recent.includes(c)).sort((a, b) => a.group().localeCompare(b.group()) || a.label().localeCompare(b.label()));
+      const rank = (c: Command) => {
+        const i = GROUP_ORDER.indexOf(c.group());
+        return i < 0 ? GROUP_ORDER.length : i;
+      };
+      const rest = ranked.filter((c) => !recent.includes(c)).sort((a, b) => rank(a) - rank(b) || a.group().localeCompare(b.group()) || a.label().localeCompare(b.label()));
       let group = "";
       for (const command of rest) {
         if (command.group() !== group) {
