@@ -1105,6 +1105,13 @@ Copied with cp from internal/invoicing/cancel.go and edited by hand: package nam
 
 The read behind GET /api/purchase/invoices/{id}, on Store.R: the invoice with its lines, `outstanding`, and `journalEntryNumber` once posted. Moved out of the donor's module.go into its own file.
 
+### internal/billing/module.go · Module, Mount
+- refers-to: internal/billing/module.go :: Module, actor, dateBody, optional, Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/invoicing/module.go and edited by hand. `GET /api/purchase/invoices/{id}` needs reports.read. `POST /api/purchase/docs/{id}/make-invoice` (body optional {supplierRef, date}) needs purchase.draft and answers 201. `POST /api/purchase/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need purchase.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
@@ -1543,6 +1550,13 @@ The truth is two running integers per item, item_qty_after and item_value_after 
 - logged: v0.6.0 · 2026-11-27
 
 When the item's quantity on hand covers the issue, the value is quantity issued times value over quantity on hand, half-up, so issuing the whole quantity takes exactly the whole value. With negative stock allowed and the issue larger than the quantity on hand: the part on hand takes all of the item's value, and the excess is valued at the last average the item had while its quantity was above zero and its value not negative (that move's value over its quantity); an item that never had stock uses item_stock.purchase_price. The negative check is per warehouse, as the contract says; the valuation is per item for the whole company. m.UnitCost is ignored on the way in.
+
+### internal/stock/seam.go · ReverseIn, IsStocked
+- refers-to: internal/stock/seam.go :: ReverseIn
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+A reversal writes the opposite quantity and the opposite value of the original move, not a recomputed value, so a document and its cancel net to zero on the item. It keeps the original's source kind and id, links by reverses_id, and is refused for a move already reversed (`already_reversed`) or a move that is itself a reversal (`is_reversal`). Reversing a receipt takes stock out, so it runs the same per-warehouse negative check (B-STOCK-08). An empty date keeps the original's date. It still reverses when the item has since been marked not stocked or the warehouse deactivated, since the goal is to undo. IsStocked answers false with no error for an item that has no item_stock row.
 
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
