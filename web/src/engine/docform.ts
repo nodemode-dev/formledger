@@ -200,13 +200,14 @@ export function draftBody(spec: FamilySpec, d: Draft, create: boolean): Record<s
     [spec.partyField]: d.partyId,
     lines: d.lines
       .filter((l) => !isBlankLine(l))
-      .map((l) => ({
-        ...(l.itemId ? { item: l.itemId } : {}),
-        description: l.description,
-        quantityMilli: l.qtyMilli,
-        unitPrice: l.unitPrice,
-        taxRate: l.taxRateId,
-      })),
+      .map((l) => {
+        if (!l.itemId) return { description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, taxRate: l.taxRateId };
+        const out: Record<string, unknown> = { item: l.itemId, quantityMilli: l.qtyMilli };
+        if (l.description.trim()) out.description = l.description;
+        if (l.unitPrice > 0) out.unitPrice = l.unitPrice;
+        if (l.taxRateId) out.taxRate = l.taxRateId;
+        return out;
+      }),
   };
   if (create) body.kind = d.kind;
   if (d.dueDate) body.dueDate = d.dueDate;
