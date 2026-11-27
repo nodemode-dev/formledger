@@ -35,7 +35,7 @@ function tile(title: string, target: string, ctx: () => ViewContext | null): Til
   const changeText = h("span", { text: " " });
   badge.append(arrowBox, changeText);
   const against = h("span", { class: "kpi__against", text: "against the period before" });
-  const body = h("div", { class: "kpi" }, figure, h("div", { class: "kpi__spark" }, spark.el), h("p", { class: "kpi__foot" }, badge, against));
+  const body = h("div", { class: "kpi" }, figure, h("div", { class: "kpi__spark" }, spark.el), h("p", { class: "kpi__foot" }, against, badge));
   const el = card(title, target, ctx, "kpi", body);
   return {
     el,
@@ -47,7 +47,7 @@ function tile(title: string, target: string, ctx: () => ViewContext | null): Til
       const good = c.dir === "flat" ? null : (c.dir === "up") === goodWhenUp;
       setAttr(badge, "data-tone", good === null ? "muted" : good ? "ok" : "bad");
       setAttr(badge, "data-dir", c.dir);
-      setText(changeText, c.pct === null ? "new" : `${Math.abs(c.pct).toFixed(1)}%`);
+      setText(changeText, c.pct === null ? "new" : Math.abs(c.pct) >= 1000 ? ">999%" : `${Math.abs(c.pct).toFixed(1)}%`);
       setAttr(badge, "aria-label", `${c.dir === "flat" ? "No change" : c.dir === "up" ? "Up" : "Down"}${c.pct === null ? "" : ` ${Math.abs(c.pct).toFixed(1)} percent`} against ${s.previous.from} to ${s.previous.to}, which was ${money(s.previous.total)}`);
     },
     fail() {

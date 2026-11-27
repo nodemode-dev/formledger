@@ -170,7 +170,20 @@
   transform: rotate(90deg);
 }
 
+.kpi__change {
+  flex: none;
+  inline-size: 10ch;
+  justify-content: flex-start;
+  margin-inline-start: auto;
+}
+
+.kpi__figure.num {
+  text-align: start;
+}
+
 .kpi__against {
+  flex: 1;
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
