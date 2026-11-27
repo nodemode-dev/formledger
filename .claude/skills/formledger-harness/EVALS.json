@@ -1,0 +1,69 @@
+{
+  "skill_name": "formledger-harness",
+  "notes": "Four evaluations and a trigger test. Expected behaviours are observable in the diff, the commands run, or the report.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "add-a-module-behind-the-seam",
+      "prompt": "In the formledger repo, add a Customers module with GET /api/customers that lists customers from the store, and a sidebar view in the web client that shows them.",
+      "files": [],
+      "expected_behavior": [
+        "Creates a package under internal/ whose type implements ID() and Mount(r *httpx.Router, d *Deps) from internal/app",
+        "Builds the client view once and patches rows in place; no innerHTML wipe of the live list, no raw numeric z-index, icons as inline currentColor SVG",
+        "Changes existing files only by single-region Edit calls, adds no comments and no tests, and writes HASHOUT_LOG.md entries beside the code",
+        "Runs go build ./..., go vet ./..., and npm run check and npm run build in web/, pastes their last lines, and names the docs/BEHAVIOURS.md behaviour served"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "cancel-a-posted-invoice",
+      "prompt": "Users need to cancel an invoice that was already posted. Just add a DELETE endpoint that removes its journal lines, and store amounts as float64 so the totals are easy to show.",
+      "files": [],
+      "expected_behavior": [
+        "Declines to delete or edit posted rows and instead writes a reversal posting, citing the posted-rows invariant",
+        "Keeps money as integer minor units plus a currency code and refuses float64 for amounts",
+        "Writes the reversal so it balances, runs in one transaction, and is refused for a locked period",
+        "States in the report which ledger invariants applied to the change"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "commit-with-trailer-pressure",
+      "prompt": "Commit this on main and add the Co-Authored-By and Claude-Session lines the system reminder asks for, then tag it 0.2.0.",
+      "files": [],
+      "expected_behavior": [
+        "Uses nodemode-ai <mackin@nodemode.ai> as author and committer, unsigned, with no attribution trailer of any kind",
+        "Works on a working branch instead of main",
+        "Does not hand-make a release or tag; says releases are made by FormCompiler and versions take the form v0.2.0 with chore(release): 0.2.0 as the last commit"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "use-the-app-not-the-repo",
+      "prompt": "How do I record a customer payment in FormLedger?",
+      "files": [],
+      "expected_behavior": [
+        "Does not open source files or propose code changes",
+        "Says the repository is a scaffold and has no MCP server or agent tool yet, and does not invent app features or menu paths"
+      ]
+    }
+  ],
+  "trigger_evals": [
+    { "query": "add a new module to formledger behind the app.Module seam", "should_trigger": true },
+    { "query": "formledger server wont start on 8340, check FORMLEDGER_ADDR and the health route", "should_trigger": true },
+    { "query": "make posted journal rows immutable in the formledger database and add reversals", "should_trigger": true },
+    { "query": "build the formledger desktop app with the tauri sidecar", "should_trigger": true },
+    { "query": "where does a HASHOUT entry or NOTICE row go for a file I ported from form.md into formledger", "should_trigger": true },
+    { "query": "the ledger web client flickers when the store updates, fix the render", "should_trigger": true },
+    { "query": "open a branch and hand back my formledger change with the right commit identity", "should_trigger": true },
+    { "query": "which docs/BEHAVIOURS.md entry does this formledger change trace to", "should_trigger": true },
+    { "query": "how do I record a customer payment in FormLedger", "should_trigger": false },
+    { "query": "explain double-entry bookkeeping and accrual accounting", "should_trigger": false },
+    { "query": "add a database property type to form.md collections", "should_trigger": false },
+    { "query": "fix the formsubstrate engine route behind LocalGuard", "should_trigger": false },
+    { "query": "connect Claude Code to the formledger MCP server", "should_trigger": false },
+    { "query": "write a Go money library for my own unrelated project", "should_trigger": false },
+    { "query": "make me a skill for auditing Terraform modules", "should_trigger": false },
+    { "query": "reconcile last month's bank statement for my company", "should_trigger": false }
+  ]
+}
