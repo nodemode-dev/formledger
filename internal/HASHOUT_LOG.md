@@ -1572,6 +1572,13 @@ A reversal writes the opposite quantity and the opposite value of the original m
 
 Code rules copied from internal/items cleanCode. There is no delete: deactivate is `active false`, refused with `warehouse_holds_stock` while any item's summed quantity in the warehouse is not zero (negative counts as holding, so a short warehouse is settled first). A duplicate code is 409 `code_taken`. ResolveWarehouse takes a code or an id, so routes and the CLI accept either.
 
+### internal/stock/itemstock.go · pickAccount, PutItemStock
+- refers-to: internal/stock/itemstock.go :: inventoryRule, cogsRule, pickAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The account rule, in order: the code given in the body (checked: right type, not a group, active, the item's currency); else the account the item already has; else the account with code 1300 (inventory, asset) or 5100 (cost of sales, expense) when it passes the same checks; else the lowest code among active, non-group accounts of the right type and currency whose name contains "inventory" or "cost of"; else 422 `no_inventory_account` or `no_cost_of_sales_account`. A wrong type is `bad_inventory_account` or `bad_cogs_account`. A new row is stocked unless the body says otherwise; turning stocked off is refused with `item_holds_stock` while the item's summed quantity is not zero. findItem accepts an id or an item code.
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
