@@ -1,9 +1,11 @@
 package coa
 
 import (
+	"database/sql"
 	"net/http"
 
 	"github.com/nodemode-ai/formledger/internal/app"
+	"github.com/nodemode-ai/formledger/internal/audit"
 	"github.com/nodemode-ai/formledger/internal/auth"
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/policy"
@@ -24,6 +26,29 @@ func (module) ID() string { return "coa" }
 
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	r.HandleFunc("GET /api/accounts", m.auth.Require(policy.ReportsRead, m.list))
+	r.HandleFunc("POST /api/accounts", m.auth.Require(policy.LedgerPost, m.create))
+	return nil
+}
+
+func (m module) create(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var in NewAccount
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	var out Account
+	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		a, err := m.svc.Create(r.Context(), tx, in)
+		if err != nil {
+			return err
+		}
+		out = a
+		return m.auth.Record(r, tx, m.auth.Actor(r, p), "account.create", "account", a.ID, audit.OK,
+			map[string]any{"code": a.Code, "name": a.Name, "type": a.Type, "parent": a.ParentCode, "isGroup": a.IsGroup, "currency": a.Currency})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusCreated, out)
 	return nil
 }
 
