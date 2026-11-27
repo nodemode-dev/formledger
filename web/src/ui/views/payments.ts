@@ -27,6 +27,7 @@ import {
   type PaymentDraft,
 } from "../../engine/payments";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { mountExport } from "../parts/exportbtn";
 import { mountPicker } from "../parts/picker";
 import { mountTable, statusTone } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
@@ -45,6 +46,7 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
   const count = h("span", { class: "pay__count num" });
   const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count);
   head.append(add);
+  mountExport(head, { name: dir === "in" ? "payments-in" : "payments-out", params: () => (status.value ? { status: status.value } : {}), can: () => ctx.can("reports.read") });
   const tableHost = h("div", { class: "pay__table" });
   root.append(bar, tableHost);
   host.append(root);
