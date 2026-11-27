@@ -13,7 +13,7 @@ FormLedger draws a plain PDF of a sales or purchase document itself, with no oth
 | `purchase-invoice` | purchase invoice |
 | `goods-receipt` | goods receipt |
 
-Customer statements are not printed yet.
+A customer statement prints at `GET /api/print/statement/{customer code or id}.pdf`. The query (`from`, `to`) passes through to `GET /api/receivables/statement` unchanged, and the page shows the customer, the period, the opening balance, one row per invoice, payment or cancellation (date, number, description, debit, credit, running balance) and the closing balance. The statement route gives no ageing, so the page has none. `./formledger cli print statement CODE [--from DATE] [--to DATE] [--out FILE]` writes the same bytes, and the file is named `statement-CODE-TO.pdf`. Its PDF dates are the `to` date, so reruns are byte-identical.
 
 ## Address and command
 
