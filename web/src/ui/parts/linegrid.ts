@@ -109,7 +109,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     h("dd", {}, sumSub),
     h("dt", { text: "Tax" }),
     h("dd", {}, sumTax),
-    h("dt", { text: `Total ${o.currency}` }),
+    h("dt", { text: o.currency ? `Total ${o.currency}` : "Total" }),
     h("dd", {}, sumTotal),
   );
   const root = h(
