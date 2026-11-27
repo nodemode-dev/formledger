@@ -22,6 +22,7 @@ const (
 	maxLines = 500
 	maxMemo  = 1000
 	maxDesc  = 1000
+	maxRef   = 200
 )
 
 type Line struct {
