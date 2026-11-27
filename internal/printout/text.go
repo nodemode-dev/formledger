@@ -11,6 +11,38 @@ var cp1252Extra = map[rune]bool{
 	'–': true, '—': true, '˜': true, '™': true, 'š': true, '›': true, 'œ': true, 'ž': true, 'Ÿ': true,
 }
 
+func wrap(width func(string) float64, s string, w float64) []string {
+	var out []string
+	for _, para := range strings.Split(s, "\n") {
+		line := ""
+		for _, word := range strings.Split(para, " ") {
+			for width(word) > w && len(word) > 1 {
+				if line != "" {
+					out = append(out, line)
+					line = ""
+				}
+				n := len(word) - 1
+				for n > 1 && width(word[:n]) > w {
+					n--
+				}
+				out = append(out, word[:n])
+				word = word[n:]
+			}
+			switch {
+			case line == "":
+				line = word
+			case width(line+" "+word) <= w:
+				line += " " + word
+			default:
+				out = append(out, line)
+				line = word
+			}
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
 func printable(s string) string {
 	var b strings.Builder
 	for _, r := range s {

@@ -111,7 +111,9 @@ func (plain) Render(d *Document) ([]byte, error) {
 	pdf.CellFormat(inner*0.55, 5, partyLabel, "", 2, "L", false, 0, "")
 	pdf.SetTextColor(30, 30, 30)
 	pdf.SetFont("Helvetica", "B", 10.5)
-	pdf.MultiCell(inner*0.55, 5, t(party), "", "L", false)
+	for _, part := range wrap(pdf.GetStringWidth, t(party), inner*0.55) {
+		pdf.CellFormat(inner*0.55, 5, part, "", 1, "L", false, 0, "")
+	}
 	pdf.SetFont("Helvetica", "", 9)
 	if code != "" {
 		pdf.CellFormat(inner*0.55, 5, t(code), "", 1, "L", false, 0, "")
@@ -144,11 +146,11 @@ func (plain) Render(d *Document) ([]byte, error) {
 	pdf.SetDrawColor(225, 225, 225)
 	for _, l := range d.Lines {
 		cells := []string{t(l.Item), t(l.Description), quantity(l.QuantityMilli), amount(l.UnitPrice, d.Currency), t(l.TaxRate), amount(l.LineSubtotal, d.Currency)}
+		parts := make([][]string, len(cells))
 		n := 1
 		for i, c := range cells {
-			if k := len(pdf.SplitText(c, cols[i]-2)); k > n {
-				n = k
-			}
+			parts[i] = wrap(pdf.GetStringWidth, c, cols[i]-2)
+			n = max(n, len(parts[i]))
 		}
 		h := float64(n)*lineH + 2*rowPad
 		if pdf.GetY()+h > bottom {
@@ -160,9 +162,11 @@ func (plain) Render(d *Document) ([]byte, error) {
 		}
 		y := pdf.GetY()
 		x := margin
-		for i, c := range cells {
-			pdf.SetXY(x, y+rowPad)
-			pdf.MultiCell(cols[i], lineH, c, "", align[i], false)
+		for i := range cells {
+			for k, part := range parts[i] {
+				pdf.SetXY(x, y+rowPad+float64(k)*lineH)
+				pdf.CellFormat(cols[i], lineH, part, "", 0, align[i], false, 0, "")
+			}
 			x += cols[i]
 		}
 		pdf.Line(margin, y+h, margin+inner, y+h)
@@ -195,7 +199,7 @@ func (plain) Render(d *Document) ([]byte, error) {
 		pdf.CellFormat(inner, 5, "Notes", "", 1, "L", false, 0, "")
 		pdf.SetTextColor(30, 30, 30)
 		pdf.SetFont("Helvetica", "", 9)
-		for _, part := range pdf.SplitText(t(d.Memo), inner) {
+		for _, part := range wrap(pdf.GetStringWidth, t(d.Memo), inner) {
 			if pdf.GetY()+lineH > bottom {
 				pdf.AddPage()
 				pdf.SetY(margin)
