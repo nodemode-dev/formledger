@@ -282,6 +282,31 @@ export async function listAll(api: Api, m: Master): Promise<Row[]> {
   return out;
 }
 
+export type CashPreference = "auto" | "flagged" | "named";
+
+export const CASH_CHOICES: { value: CashPreference; label: string }[] = [
+  { value: "auto", label: "Automatic" },
+  { value: "flagged", label: "Accounts marked cash or bank" },
+  { value: "named", label: "Accounts named cash or bank" },
+];
+
+export async function loadCashPreference(api: Api): Promise<CashPreference> {
+  const res = await api.call<{ preference: CashPreference }>("GET", "/api/reports/cash-rule");
+  return res.preference;
+}
+
+export async function saveCashPreference(api: Api, preference: CashPreference): Promise<CashPreference> {
+  const res = await api.call<{ preference: CashPreference }>("PUT", "/api/reports/cash-rule", { preference });
+  return res.preference;
+}
+
+export async function cashSummary(api: Api): Promise<string> {
+  const res = await api.call<{ cash?: { accounts?: { code: string }[] } }>("GET", "/api/reports/balances");
+  const list = res.cash?.accounts ?? [];
+  if (!list.length) return "No accounts count as cash right now.";
+  return `${list.length} ${list.length === 1 ? "account" : "accounts"}: ${list.map((a) => a.code).join(", ")}`;
+}
+
 export function create(api: Api, m: Master, body: Row): Promise<Row> {
   return api.call<Row>("POST", m.path, body);
 }

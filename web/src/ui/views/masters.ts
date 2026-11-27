@@ -1,9 +1,10 @@
-import { boolValue, buildBody, cashAllowed, cell, create, depthOf, fieldText, listAll, MASTERS, title, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
+import { boolValue, buildBody, CASH_CHOICES, cashAllowed, cashSummary, cell, create, depthOf, fieldText, listAll, loadCashPreference, MASTERS, saveCashPreference, title, update, type CashPreference, type Field, type Master, type Raw, type Row } from "../../engine/masters";
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
 import { mountExport } from "../parts/exportbtn";
 import { mountTable, type TableHandle } from "../parts/table";
+import { toast } from "../toast";
 import type { ViewContext, ViewDef } from "../views";
 
 const ICONS: Record<string, IconName> = { customers: "user", suppliers: "user" };
@@ -13,6 +14,53 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   const root = h("div", { class: m.id === "accounts" ? "masters masters--tree" : "masters" });
   const listHost = h("div", { class: "masters__list" });
   root.append(listHost);
+
+  const cashSelect = h("select", { class: "input cashrule__select", attrs: { id: "cashrule-select", "aria-describedby": "cashrule-line" } });
+  for (const c of CASH_CHOICES) cashSelect.append(h("option", { text: c.label, attrs: { value: c.value } }));
+  const cashLine = h("span", { class: "cashrule__line", attrs: { id: "cashrule-line", "aria-live": "polite" } });
+  const cashControl = h("span", { class: "cashrule__control" }, h("label", { class: "cashrule__label", text: "Cash on Home counts:", attrs: { for: "cashrule-select" } }), cashSelect);
+  const cashBar = h("div", { class: "cashrule" }, cashControl, cashLine);
+  if (m.id === "accounts") listHost.append(cashBar);
+  let cashReady = false;
+  let cashShown: CashPreference = "auto";
+  const refreshCash = () => {
+    void cashSummary(ctx.api).then(
+      (text) => setText(cashLine, text),
+      () => setText(cashLine, ""),
+    );
+  };
+  cashSelect.addEventListener("change", () => {
+    const next = cashSelect.value as CashPreference;
+    if (!cashReady) {
+      cashSelect.value = cashShown;
+      return;
+    }
+    cashReady = false;
+    saveCashPreference(ctx.api, next).then(
+      (saved) => {
+        cashShown = saved;
+        refreshCash();
+      },
+      (e: unknown) => {
+        cashSelect.value = cashShown;
+        toast({ id: "cash-rule", tone: "danger", message: e instanceof ApiError && e.status === 403 ? "Your role cannot change how cash is counted." : e instanceof ApiError ? e.message : "The cash setting could not be saved." });
+      },
+    ).finally(() => {
+      cashReady = true;
+    });
+  });
+  const loadCash = () => {
+    setAttr(cashControl, "data-hidden", ctx.can("settings.manage") ? null : "true");
+    void loadCashPreference(ctx.api).then(
+      (p) => {
+        cashShown = p;
+        cashSelect.value = p;
+        cashReady = true;
+      },
+      () => undefined,
+    );
+    refreshCash();
+  };
   host.append(root);
 
   let depth = new Map<string, number>();
@@ -29,7 +77,7 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       tone: (r: Row) => (!c.badge ? "" : c.key === "active" ? (r.active ? "ok" : "inactive") : cell(r, c.key) ? "inactive" : ""),
     })),
     rowKey: (r) => String(r.id),
-    empty: `No ${m.title.toLowerCase()} yet. Fill in the form at the right and press Save to add the first one.`,
+    empty: { title: `No ${m.title.toLowerCase()} yet`, line: "Fill in the form at the right and press Save to add the first one." },
     grow: true,
     onOpen: (r) => fill(r),
   });
@@ -161,6 +209,7 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       decorate(rowEl(String(row.id)));
       if (isNew) place(row);
       fill(row);
+      if (tree) refreshCash();
     } catch (e) {
       setText(error, e instanceof ApiError ? e.message : "The change could not be saved.");
     } finally {
@@ -196,7 +245,9 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   return {
     show() {
       gate();
-      if (!loaded) void load();
+      if (loaded) return;
+      void load();
+      if (tree) loadCash();
     },
   };
 }
