@@ -182,6 +182,7 @@ internal/cli/customers.go        (v0.5.0) customers list, add, show, update, dea
 - [internal/customers](#customers)
 - [internal/receivables](#receivables)
 - [internal/series and internal/sales](#sales)
+- [internal/purchase](#purchase)
 
 ---
 
@@ -1662,6 +1663,13 @@ Copied from internal/payments/post.go. Post: draft only, allocations checked, th
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/payments/module.go. Reads behind reports.read; drafts behind purchase.draft; post, allocate and cancel behind purchase.post. Audit actions payment_made.draft_create, .draft_update, .draft_delete, .post, .allocate, .cancel on target payment_made, each in the same store.Tx as its change; a 422 refusal writes a refused audit row as the selling side does. GET /api/purchase/invoices/{id}/allocations answers outstanding and every allocation of one purchase invoice. Mounted by one line in internal/server/server.go: `paymentsmade.Module(accounts)`.
+
+### internal/cli/paymentsmade.go · pay verbs
+- refers-to: internal/cli/paymentsmade.go :: payVerbs, payNew, payPost, payAllocate, payCancel, payList, payShow, payTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/cli/payments.go; reuses its allocIn type. `pay new` reads the supplier's currency from GET /api/suppliers (USD when that route is not there or the code is not found); `--from` sends `paidFrom`. payTable adds the paid-from balance after posting and marks an overdraft. Hooked into groups() in internal/cli/cli.go as `pay`.
 
 ## internal/delivery {#delivery}
 
