@@ -5,6 +5,7 @@
   --dl-col-status: 112px;
   --dl-col-total: 168px;
   --dl-filter-width: 160px;
+  --dl-count-width: 24ch;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -32,6 +33,9 @@
 }
 
 .dl__count {
+  inline-size: var(--dl-count-width);
+  white-space: nowrap;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
