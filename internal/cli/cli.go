@@ -31,6 +31,9 @@ func groups() []group {
 		{"accounts", "the chart of accounts", accountVerbs()},
 		{"year", "fiscal years", yearVerbs()},
 		{"period", "periods and their locks", periodVerbs()},
+		{"journal", "journal drafts and entries", journalVerbs()},
+		{"post", "post a draft entry", []verb{postVerb()}},
+		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
 	}
 }
 

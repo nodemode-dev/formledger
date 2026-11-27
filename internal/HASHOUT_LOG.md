@@ -113,6 +113,13 @@ internal/coa/                    (v0.4.0) chart of accounts
 ├── starter.go                   StarterChart, LoadStarter only into an empty table
 ├── starter.json                 the embedded starter chart, 33 accounts
 └── module.go                    /api/accounts routes, guards, audit rows
+internal/store/migrations/0006_fiscal.sql     fiscal_years, periods, overlap triggers (v0.4.0)
+internal/fiscal/                 (v0.4.0) fiscal years, periods and the period lock
+├── fiscal.go                    Year, Period, ParseDate, the monthly split
+├── year.go                      CreateYear, Years, YearByID
+├── period.go                    Periods, PeriodByID, PeriodFor, RequireOpen, ErrNoPeriod
+├── lock.go                      Lock (through earlier periods), Unlock (from the latest back)
+└── module.go                    /api/fiscal-years and /api/periods routes, guards, audit rows
 ```
 
 ---
@@ -140,6 +147,7 @@ internal/coa/                    (v0.4.0) chart of accounts
 - [internal/cli](#cli)
 - [internal/posting](#posting)
 - [internal/coa](#coa)
+- [internal/fiscal](#fiscal)
 
 ---
 
@@ -566,6 +574,13 @@ B-LEDGER-03. One row per account that has any counted line dated on or before as
 
 ## internal/cli {#cli}
 
+### internal/cli/journal.go · parseLine, journalNew
+- refers-to: internal/cli/journal.go :: parseLine, journalNew
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+A line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT` (`dr`, `cr`, `d`, `c` also read). The amount goes through `money.Parse` with the entry's currency (default `money.DefaultCurrency`) and is sent as a JSON integer of minor units; a float never appears. Balance is not checked here: the server's posting step is the one judge, so an unbalanced draft is saved and its post is refused by the server. `--post` creates the draft and then posts it; if posting is refused the draft id is named so the person can fix or delete it.
+
 ### internal/cli/accounts.go · accountID
 - refers-to: internal/cli/accounts.go :: env.accountID
 - kind: rationale
@@ -637,6 +652,13 @@ Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed w
 - logged: v0.4.0 · 2026-11-27
 
 `minor` is decoded as a raw JSON token, never through float64, and must be an optional minus followed by digits only: 1050.5, 1050.0, 1e3, "1050" and null are refused with ErrNotInteger; a value past int64 is ErrOverflow. Both keys are required and the code must be in the table. MarshalJSON writes the integer with strconv and does not check the code, so a zero Amount in a response still encodes; validation happens on the way in. Handlers that take a bare integer amount field can call MinorFromJSON on a json.RawMessage.
+
+### internal/money/rate.go · MulRate
+- refers-to: internal/money/rate.go :: MulRate
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+minor x numerator / denominator, for a tax rate such as 825/10000 (8.25 percent). Works on magnitudes with a 128-bit product (math/bits), so the intermediate never overflows; only a final result outside int64 is ErrOverflow. Rounding looks at twice the remainder against the denominator: HalfUp rounds a half away from zero (a negative half goes down, mirroring the positive), HalfEven rounds a half to the even neighbour. The sign is applied after rounding, so -x rounds to exactly -(x rounded). The denominator must be positive; a negative rate goes in the numerator.
 
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
