@@ -86,3 +86,25 @@ WHEN OLD.status = 'draft' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'delivery: a draft only changes as a draft or posts with its number, poster, time and journal entry');
 END;
+
+CREATE TRIGGER delivery_notes_posted_frozen BEFORE UPDATE ON delivery_notes
+WHEN OLD.status = 'posted' AND NOT (
+	NEW.status = 'cancelled'
+	AND NEW.cancelled_by IS NOT NULL
+	AND NEW.cancelled_at IS NOT NULL
+	AND NEW.id IS OLD.id
+	AND NEW.number IS OLD.number
+	AND NEW.doc_date IS OLD.doc_date
+	AND NEW.sales_order_id IS OLD.sales_order_id
+	AND NEW.customer_id IS OLD.customer_id
+	AND NEW.warehouse_id IS OLD.warehouse_id
+	AND NEW.journal_entry_id IS OLD.journal_entry_id
+	AND NEW.memo IS OLD.memo
+	AND NEW.created_by IS OLD.created_by
+	AND NEW.created_at IS OLD.created_at
+	AND NEW.posted_by IS OLD.posted_by
+	AND NEW.posted_at IS OLD.posted_at
+)
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a posted note can only change to cancelled with who cancelled it and when');
+END;
