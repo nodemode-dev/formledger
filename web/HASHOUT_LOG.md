@@ -506,3 +506,17 @@ One spec per document list: route, `kind` query, the list key in the answer (`do
 - logged: v0.7.0 · 2026-11-27
 
 Built once on mount on `mountTable`. The status filter writes the address (`?status=`) and `show` reads it back, so the filter survives a reload; every `show` re-reads the first page and `setRows` patches by id. "Load more" appends with `patchRow`. A sequence number drops answers that arrive after a newer request. A draft has no number and shows "Draft" in the number cell. "New" goes to the form view with `{kind}` and is left out at mount when `ctx.can` refuses.
+
+### src/ui/views/ledger-screens.ts · screens
+- refers-to: src/ui/views/ledger-screens.ts :: shell
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Five read-only views share one shell: a filter bar and a status line of fixed height above a `mountTable`, so growing rows push nothing. A filter change re-reads and `setRows` patches by key. A serial number drops an answer that arrives after a newer one. The status line carries the facts that are not table rows: whether the trial balance balances, opening and closing of an account, the tie of stock value to the ledger, and per-currency ageing totals when there is more than one currency (the foot row shows a total only for one).
+
+### src/engine/ledger-screens.ts · money places
+- refers-to: src/engine/ledger-screens.ts :: amount
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Amounts are shown with two places for every currency, because `format.money` takes the places as an argument and the engine does not hand the client a currency exponent. A currency with another exponent would be shown wrongly until that is added. The stock screen builds one row per item from the valuation and writes the warehouses and their quantities into one cell from the balances.
