@@ -9,6 +9,7 @@ import {
   type StatementSection,
 } from "../../engine/statements";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { mountExport } from "../parts/exportbtn";
 import { hashFor, type ViewContext, type ViewDef } from "../views";
 
 function goOrRefresh(ctx: ViewContext | null, id: string, params: Record<string, string>, refresh: () => void): void {
@@ -137,8 +138,9 @@ function profitAndLossView(): ViewDef {
     title: "Profit and loss",
     group: "Ledger",
     nav: true,
-    mount(host, c) {
+    mount(host, c, actions) {
       ctx = c;
+      mountExport(actions, { name: "profit-and-loss", params: () => ({ from: from.value, to: to.value }), can: () => c.can("reports.read") });
       const shell = mountShell(host, [dateField("From", from), dateField("To", to)], "Net profit");
       const income = mountSection(shell.sheet, "Income");
       const expenses = mountSection(shell.sheet, "Expenses");
@@ -188,8 +190,9 @@ function balanceSheetView(): ViewDef {
     title: "Balance sheet",
     group: "Ledger",
     nav: true,
-    mount(host, c) {
+    mount(host, c, actions) {
       ctx = c;
+      mountExport(actions, { name: "balance-sheet", params: () => ({ asOf: asOf.value }), can: () => c.can("reports.read") });
       const shell = mountShell(host, [dateField("As of", asOf)], "Total liabilities and equity");
       const assets = mountSection(shell.sheet, "Assets", "on this day");
       const liabilities = mountSection(shell.sheet, "Liabilities", "on this day");
