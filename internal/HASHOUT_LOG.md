@@ -93,6 +93,7 @@ internal/money/                  (v0.4.0)
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
 └── allocate.go                  Allocate: split by weights, largest remainder
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
+├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
 ```
@@ -547,6 +548,13 @@ B-LEDGER-03. One row per account that has any counted line dated on or before as
 
 ## internal/cli {#cli}
 
+### internal/cli/cli.go · Run, env.parse
+- refers-to: internal/cli/cli.go :: Run, env.exec, env.parse
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`groups()` is the one table of commands; a group with a single verb named like the group (post, cancel, whoami, token) runs it directly. `--help`, `-h` or `help` prints usage at the top, group and verb level. The standard flag package stops at the first positional argument, so env.parse splits flags from positionals first (a value flag takes the next word) and then parses only the flags; this lets `accounts add 1000 Cash asset --parent 1` work. Exit codes: 0 done, 1 the server or token refused, 2 wrong usage.
+
 ### internal/cli/client.go · NewClient, Do
 - refers-to: internal/cli/client.go :: NewClient, Client.Do, apiFailure
 - kind: rationale
@@ -678,3 +686,10 @@ One function per check, one code each: not_draft, too_few_lines, line_sides (a l
 - logged: v0.4.0 · 2026-11-27
 
 Codes account_missing, account_inactive, account_is_group, currency_mismatch (the owner decision: one currency per entry, every line's account must carry it). Messages name the line number and the account code. Run line by line in that order, so the first failing line decides the refusal.
+
+### internal/posting/periods.go · period checks, checkEntry
+- refers-to: internal/posting/periods.go :: checkInPeriod, checkPeriodOpen, checkEntry
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+no_period (B-PERIOD-01: a date outside every fiscal year has no period) and period_locked (B-PERIOD-02, the message names the period). checkEntry is the single order every posting uses: shape checks, then accounts, then period; it returns the period so the caller can store `period_id` and take the number from that period's fiscal year.
