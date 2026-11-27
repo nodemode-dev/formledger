@@ -64,7 +64,11 @@ func date(r *http.Request, key string, fallback string) (string, error) {
 }
 
 func today() string {
-	return time.Now().Format(dateLayout)
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		loc = time.Local
+	}
+	return time.Now().In(loc).Format(dateLayout)
 }
 
 type account struct {
