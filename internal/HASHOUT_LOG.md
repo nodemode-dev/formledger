@@ -821,7 +821,7 @@ The position takes every posted document (allTime), and counts days past due aga
 - kind: explainer
 - logged: v0.5.0 · 2026-11-27
 
-One event stream per customer over all time: invoice (debit its total, on its date), payment (credit its amount), invoice_cancelled (credit, on the reversal date), payment_cancelled (debit, on the reversal date). Opening is the sum of events before from, closing the sum up to to, both in one query; the running balance is a window sum seeded with opening, in the order date, kind (invoice, payment, invoice cancel, payment cancel), number, id. Allocations move nothing on a statement, since they do not change what the customer owes. from defaults to the start of time, to to today in US Eastern; from after to is 400 bad_range.
+One event stream per customer over all time: invoice (debit its total, on its date), payment (credit its amount), invoice_cancelled (credit, on the reversal date), payment_cancelled (debit, on the reversal date). Opening is the sum of events before from, closing the sum up to to, both in one query; the running balance is a window sum seeded with opening, in the order date, then the moment it happened (posted_at for an invoice or payment, cancelled_at for a cancellation), then kind, number, id. Without the moment, a payment and its invoice cancelled on the same day showed the invoice cancel first and a running balance of minus the total in between. Allocations move nothing on a statement, since they do not change what the customer owes. from defaults to the start of time, to to today in US Eastern; from after to is 400 bad_range.
 
 ### internal/receivables/ageing.go · ageingSQL, receivablesAgeing
 - refers-to: internal/receivables/ageing.go :: ageingSQL, receivablesAgeing

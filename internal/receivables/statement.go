@@ -29,13 +29,13 @@ type statement struct {
 }
 
 const eventsCTE = `WITH ` + baseCTE + `, ev AS (
-	SELECT doc_date AS d, 1 AS ord, 'invoice' AS kind, id, number, total AS debit, 0 AS credit FROM inv WHERE customer_id = ?1
+	SELECT doc_date AS d, posted_key AS t, 1 AS ord, 'invoice' AS kind, id, number, total AS debit, 0 AS credit FROM inv WHERE customer_id = ?1
 	UNION ALL
-	SELECT pay_date, 2, 'payment', id, number, 0, amount FROM pay WHERE customer_id = ?1
+	SELECT pay_date, posted_key, 2, 'payment', id, number, 0, amount FROM pay WHERE customer_id = ?1
 	UNION ALL
-	SELECT cancel_date, 3, 'invoice_cancelled', id, number, 0, total FROM inv WHERE customer_id = ?1 AND cancel_date IS NOT NULL
+	SELECT cancel_date, cancel_key, 3, 'invoice_cancelled', id, number, 0, total FROM inv WHERE customer_id = ?1 AND cancel_date IS NOT NULL
 	UNION ALL
-	SELECT cancel_date, 4, 'payment_cancelled', id, number, amount, 0 FROM pay WHERE customer_id = ?1 AND cancel_date IS NOT NULL
+	SELECT cancel_date, cancel_key, 4, 'payment_cancelled', id, number, amount, 0 FROM pay WHERE customer_id = ?1 AND cancel_date IS NOT NULL
 )`
 
 const statementTotalsSQL = eventsCTE + `
@@ -44,9 +44,9 @@ FROM ev WHERE d <= ?3`
 
 const statementLinesSQL = eventsCTE + `
 SELECT d, kind, id, number, debit, credit,
-	?4 + SUM(debit - credit) OVER (ORDER BY d, ord, number, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+	?4 + SUM(debit - credit) OVER (ORDER BY d, t, ord, number, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
 FROM ev WHERE d >= ?2 AND d <= ?3
-ORDER BY d, ord, number, id`
+ORDER BY d, t, ord, number, id`
 
 func customerStatement(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	c, err := findCustomer(ctx, db, r.URL.Query().Get("customer"))
