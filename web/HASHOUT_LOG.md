@@ -684,3 +684,10 @@ Ported from form.md `web/index.html`, `web/src/styles/shell.css`, `auth.css`, `h
 - logged: v0.10.0 · 2026-11-27
 
 Checked in light at 1100 by 800, 1400 by 700 and 1400 by 900. The document action row used to scroll sideways, so Post sat off screen at 1100; it now wraps and trails with the primary last. The goods receipt, delivery note and payment forms had no height, so their actions fell below 800; they now take the window height minus `--page-head`, the table gives way and the payment actions are sticky on `--sheet`. The document title row reuses the page head grid: number in the sans face at title size, status badge beside it. At CPU 4x, 400 ms and 50 kB/s, layout shift without input is 0 on payments received, goods receipt and a new purchase invoice and 0.00007 on the trial balance.
+
+### src/styles/account.css, src/ui/parts/table.ts · buttons and empty states from form.md
+- refers-to: src/styles/account.css :: .btn, .btn--primary, .btn--danger, .btn--quiet; src/ui/parts/table.ts :: emptyBlock, setEmpty; src/styles/parts.css :: .tbl__empty; src/ui/views/masters.ts :: loadCash; src/engine/masters.ts :: saveCashPreference
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/src/styles/forms.css` (`.btn`, `.btn--primary`, `.btn--danger`, `.btn--ghost` as `.btn--quiet`) and its empty state, keeping the 28 px control height. `--accent-hover` is not a token, so the primary hover mixes `--accent` with `--text`. The table empty state is an icon, a title and a line; `emptyBlock` is shared with the payment allocation box so no view writes into the element. The cash control on the chart of accounts ignores a change while the first answer is pending and puts the old choice back when the server refuses. Checked under 4x CPU and the slowed network: layout shift 0 on five screens, rows 30 px, totals at the foot.
