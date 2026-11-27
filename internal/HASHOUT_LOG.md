@@ -89,7 +89,8 @@ internal/posting/                (v0.4.0)
 ├── accounts.go                  account checks: exists, active, not a group, currency
 ├── periods.go                   period checks and checkEntry, which runs every check in order
 ├── post.go                      Service, Actor, Post, postInTx, audit journal.post and refusals
-└── cancel.go                    Cancel: reversal written as a draft, posted, original marked cancelled
+├── cancel.go                    Cancel: reversal written as a draft, posted, original marked cancelled
+└── module.go                    POST /api/journal/{id}/post and /cancel behind ledger.post
 internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
 ├── parse.go                     Parse: decimal string to minor units, no floats
@@ -857,6 +858,13 @@ Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open c
 - logged: v0.4.0 · 2026-11-27
 
 B-DOC-05 and B-PERIOD-03. One tx: checkCancellable (already_cancelled, not_posted, is_reversal), checkOriginalPeriodOpen (period_locked when the original's period has been locked since), then the reversal is inserted as a draft with `reverses_id`, its lines copied with debit and credit swapped (0007 only lets lines into a draft), then postInTx runs every posting check on it and gives it its own number from its own date's fiscal year, then the original gets the one UPDATE 0007 allows on a posted entry: status cancelled with reversed_by_id. Audit `journal.cancel` on the original, in the same tx, with both numbers. The date defaults to today in US Eastern (tzdata is embedded by cmd/formledger); a bad date is 400 bad_date before any tx. Because the reversal passes every posting check, an account deactivated or made a group since the original posted blocks the cancel until it is reactivated. B-DOC-09 (dependent documents) has nothing to check yet: no document links to a journal entry in this phase.
+
+### internal/posting/module.go · Mount
+- refers-to: internal/posting/module.go :: Module, actor, cancelBody, Mount
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Shape of internal/auditapi. Both routes go through `auth.Require(ledger.post)`, so a missing right is a 401 or 403 with an `access.refused` row written by auth. Post answers the posted entry, cancel answers {entry, reversal}; both use this package's Entry JSON, which the journal slice's `GET /api/journal/{id}` may shape differently (to align). The cancel body is optional: an empty body means today and the default memo. Mounted by one line in internal/server/server.go (plus its import), left for the orchestrator to commit.
 
 ---
 
