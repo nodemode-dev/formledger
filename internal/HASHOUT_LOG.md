@@ -671,3 +671,10 @@ The journal, fiscal and accounts packages are written in parallel, so this packa
 - logged: v0.4.0 · 2026-11-27
 
 One function per check, one code each: not_draft, too_few_lines, line_sides (a line with both sides or neither), unbalanced (B-LEDGER-02: the message states both totals and the difference in minor units, since internal/money is another slice's half-written package), zero_total. `totals` refuses total_too_large before an int64 sum could wrap. The journal table's CHECK already forbids a line with both sides; checkSides also catches a line of zero on both.
+
+### internal/posting/accounts.go · account checks
+- refers-to: internal/posting/accounts.go :: loadAccount, checkAccountExists, checkAccountActive, checkAccountNotGroup, checkAccountCurrency, checkAccounts
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Codes account_missing, account_inactive, account_is_group, currency_mismatch (the owner decision: one currency per entry, every line's account must carry it). Messages name the line number and the account code. Run line by line in that order, so the first failing line decides the refusal.
