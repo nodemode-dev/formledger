@@ -1075,6 +1075,13 @@ Every field is a pointer; absent means unchanged. No delete: active false is the
 
 GET /api/customers and /api/customers/{id} behind reports.read on Store.R; POST and PATCH behind sales.draft (owner, accountant, sales). Each change and its audit row (customer.create with the stored fields, customer.update with Changes) share one store.Tx on the writer. The list answers {customers, next}; next is empty on the last page. Mounted by one line in internal/server/server.go: `customers.Module(st, accounts)`.
 
+### internal/cli/customers.go · customers verbs
+- refers-to: internal/cli/customers.go :: customerVerbs, customerFlags.body, customerID, patchCustomer
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`formledger cli customers list|add|show|update|deactivate`, hooked by one line in groups() in cli.go. A verb sends only the flags a person typed (flag.Visit), so `update --terms 0` sends 0 and an absent flag leaves the field alone. CODE is turned into an id by GET /api/customers?q=CODE and an exact code match, since the routes take ids. `update --activate` is the only way back from deactivate; there is no delete.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
