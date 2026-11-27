@@ -640,7 +640,7 @@ Text to integer with no float step: one optional sign, digits, one optional poin
 - kind: warning-context
 - logged: v0.4.0 · 2026-11-27
 
-The magnitude of a negative is taken as `uint64(-(minor+1)) + 1` so MinInt64 does not overflow. Format of an unknown code uses 0 digits (Exponent returns 0, false); callers validate the code first. FormatGrouped puts the separator every three digits from the right of the whole part only.
+The magnitude of a negative is taken by `magnitude` (rate.go) as `uint64(-(minor+1)) + 1` so MinInt64 does not overflow; format, Allocate and MulRate share it. Format of an unknown code uses 0 digits (Exponent returns 0, false); callers validate the code first. FormatGrouped puts the separator every three digits from the right of the whole part only.
 
 ### internal/money/amount.go · Amount, AddMinor, SubMinor
 - refers-to: internal/money/amount.go :: Amount methods and the checked helpers

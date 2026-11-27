@@ -20,13 +20,7 @@ func FormatGrouped(minor int64, code, sep string) string {
 
 func format(minor int64, digits int, sep string) string {
 	neg := minor < 0
-	var u uint64
-	if neg {
-		u = uint64(-(minor + 1)) + 1
-	} else {
-		u = uint64(minor)
-	}
-	s := strconv.FormatUint(u, 10)
+	s := strconv.FormatUint(magnitude(minor), 10)
 	if len(s) <= digits {
 		s = strings.Repeat("0", digits-len(s)+1) + s
 	}

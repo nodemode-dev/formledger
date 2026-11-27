@@ -27,12 +27,7 @@ func Allocate(total int64, weights []int64) ([]int64, error) {
 		return nil, ErrWeights
 	}
 	neg := total < 0
-	var mag uint64
-	if neg {
-		mag = uint64(-(total + 1)) + 1
-	} else {
-		mag = uint64(total)
-	}
+	mag := magnitude(total)
 	parts := make([]uint64, len(weights))
 	rems := make([]uint64, len(weights))
 	var given uint64
