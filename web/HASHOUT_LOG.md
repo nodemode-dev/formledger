@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -21,7 +21,7 @@ web/
 ├── oc_install / oc_install.bat         npm ci or npm install
 ├── boot_frontend / boot_frontend.bat   npm run dev
 ├── public/
-│   └── favicon.svg                     ledger mark
+│   └── favicon.png                     the official icon, 64 px
 ├── dist/
 │   └── .gitkeep                        only tracked file of the build output
 └── src/
@@ -59,7 +59,7 @@ web/
 - [vite.config.ts](#vite-config)
 - [index.html](#index-html)
 - [oc_install, boot_frontend](#scripts)
-- [public/favicon.svg](#public-favicon)
+- [public/favicon.png](#public-favicon)
 - [dist/.gitkeep](#dist-gitkeep)
 - [src/main.ts](#src-main)
 - [src/engine/index.ts](#src-engine-index)
@@ -177,14 +177,14 @@ Verbatim from the donor. Install runs `npm ci` when a lockfile exists, else `npm
 
 ---
 
-## public/favicon.svg {#public-favicon}
+## public/favicon.png {#public-favicon}
 
-### public/favicon.svg
-- refers-to: public/favicon.svg
+### public/favicon.png
+- refers-to: public/favicon.png, index.html :: `link rel="icon"`
 - kind: explainer
-- logged: v0.1.0 · 2026-11-26
+- logged: v0.5.0 · 2026-11-26
 
-New ledger mark in the default dark tokens. The donor's favicon (an embedded PNG of its own brand) and web manifest were not brought over.
+A 64 px copy of the official icon (`assets/brand/formledger_icon_dark.png`, supplied by the owner on 2026-11-26), made by resizing with a Lanczos filter. It replaces `favicon.svg`, a placeholder ledger mark drawn for the scaffold in v0.1.0, which is removed. The link is in the head and reserves no space, so it cannot shift the page. The donor's web manifest was not brought over.
 
 ---
 

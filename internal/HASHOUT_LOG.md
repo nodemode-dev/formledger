@@ -2,8 +2,8 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.4.0
-Last updated: 2026-11-26 (US Eastern) · the ledger core: money, chart of accounts, fiscal periods, journal, posting, reports and the command line
+Current build version: v0.5.0
+Last updated: 2026-11-27 (US Eastern) · the selling chain: customers, items, tax rates, sales documents, invoicing, payments and receivables
 
 ---
 
@@ -80,6 +80,13 @@ internal/reports/                (v0.4.0)
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
 ├── trial.go                     GET /api/reports/trial-balance
 └── verify.go                    GET /api/reports/verify, ledger integrity checks
+internal/receivables/            (v0.5.0) read-only receivables over the selling tables
+├── sql.go                       baseCTE and liveCTE: which invoices, payments and allocations count as of a day
+├── module.go                    module, reports.read guard, dates in US Eastern, findCustomer
+├── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
+├── statement.go                 GET /api/receivables/statement: opening, dated movements with a running balance, closing
+├── ageing.go                    GET /api/receivables/ageing: five buckets, unallocated column, totals per currency
+└── reconcile.go                 GET /api/receivables/reconcile: customer balances against the receivable accounts
 internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
 internal/journal/                (v0.4.0)
 ├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
@@ -97,6 +104,7 @@ internal/posting/                (v0.4.0)
 ├── periods.go                   period checks and checkEntry, which runs every check in order
 ├── post.go                      Service, Actor, Post, postInTx, audit journal.post and refusals
 ├── cancel.go                    Cancel: reversal written as a draft, posted, original marked cancelled
+├── compose.go                   PostNew, ReverseIn: post or reverse inside the caller's tx (v0.5.0)
 └── module.go                    POST /api/journal/{id}/post and /cancel behind ledger.post
 internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
@@ -112,6 +120,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 ├── fiscal.go                    year add, year list, period list, lock, unlock
 ├── journal.go                   journal new (--post), list, show, delete; post; cancel
 ├── report.go                    report tb, report gl; money.Format in table mode
+├── receivables.go               receivables customer, statement, ageing, reconcile (v0.5.0)
 ├── whoami.go                    whoami (GET /api/me); token explains how to make a token
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
@@ -131,6 +140,16 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 ├── period.go                    Periods, PeriodByID, PeriodFor, RequireOpen, ErrNoPeriod
 ├── lock.go                      Lock (through earlier periods), Unlock (from the latest back)
 └── module.go                    /api/fiscal-years and /api/periods routes, guards, audit rows
+internal/store/migrations/0009_customers.sql  customers, receivable-account triggers (v0.5.0)
+internal/customers/              (v0.5.0) customers and their receivable accounts
+├── customer.go                  Customer, Service, field checks
+├── read.go                      Get, ByCode, Resolve, ParseFilter, List with search and cursor
+├── receivable.go                receivable account check and default by name
+├── create.go                    NewCustomer, Create
+├── documents.go                 HasDocuments over sales_docs and payments when they exist
+├── update.go                    Patch, Update (deactivate is active false), Changes
+└── module.go                    /api/customers routes, guards, audit rows
+internal/cli/customers.go        (v0.5.0) customers list, add, show, update, deactivate
 ```
 
 ---
@@ -160,6 +179,9 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 - [internal/journal](#journal)
 - [internal/coa](#coa)
 - [internal/fiscal](#fiscal)
+- [internal/customers](#customers)
+- [internal/receivables](#receivables)
+- [internal/series and internal/sales](#sales)
 
 ---
 
@@ -621,6 +643,13 @@ A line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT` (`dr`, `cr`, `d`, `c` also
 
 One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is. A route that is not mounted answers 404 `not_found` with the message `no such endpoint` from the router, or a bare 404 or 405, and those print "the server does not know this command yet". A 2xx that is not JSON is the web client's page served for an unknown path (a wrong `FORMLEDGER_URL` prefix) and prints the same sentence instead of the HTML.
 
+### internal/cli/invoices.go · invoiceVerbs
+- refers-to: internal/cli/invoices.go :: invoiceVerbs, invoiceMake, invoiceAction, invoiceCancel, invoiceShow, env.invoiceTable
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`formledger cli invoice make ORDER_ID [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `show ID`: thin calls to the internal/invoicing routes. The table is one row; it reads the invoice from `invoice` when the answer is cancel's {invoice, reversal}, and OUTSTANDING and ENTRY are filled only by show. Hooked into groups() in cli.go by one line.
+
 ### internal/cli/output.go · listOf, str, minor
 - refers-to: internal/cli/output.go :: listOf, str, minor
 - kind: rationale
@@ -765,6 +794,58 @@ Written for this slice as a generic chart for a small trading company, parents b
 
 GET needs reports.read; every change needs ledger.post. Each change runs in one transaction on the writer with its audit row: account.create, account.update (detail holds name and active as [before, after]), account.starter (only when something was created). A second starter call answers `{"created":0}` with 200 and writes no audit row. Mounted by one hand-edited line in internal/server/server.go, committed by the orchestrator.
 
+## internal/receivables {#receivables}
+
+### internal/receivables/sql.go · baseCTE, liveCTE
+- refers-to: internal/receivables/sql.go :: baseCTE (inv, pay), liveCTE (live_inv, live_pay, alloc, open_inv, open_pay)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The selling tables (0009 customers, 0011 sales_docs, 0012 payments and payment_allocations) are read with SQL here against the Phase 5 contract; no selling package is imported. An invoice is a sales_docs row of kind invoice; a document or payment counts as of day D when it was posted or later cancelled, its own date is on or before D, and it was not yet cancelled on D. The cancel day is the entry_date of the reversal of its journal entry (the same day the ledger sees), and only when no journal entry is linked, the UTC day of cancelled_at. So a cancelled invoice still counts in an ageing as of a day before its cancellation, and the customer side ties to the receivable accounts on every day, not only today. An allocation counts when both its payment and its invoice count on D and it was made by the end of D in US Eastern (created_at is Unix milliseconds); an allocation to a cancelled invoice therefore drops out and the payment's remainder grows back, which keeps balance = outstanding - unallocated = invoice totals - payment amounts whatever the invoice cancel step does with allocations. ?1 is the day, ?2 the allocation cut-off; every query binds both.
+
+### internal/receivables/module.go · route, date, findCustomer
+- refers-to: internal/receivables/module.go :: Module, route, date, today, endOfDayMS, findCustomer
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Same shape as internal/reports: every route is wrapped in auth.Require(reports.read) and runs on the reader pool Store.R. A date must be a real day written YYYY-MM-DD (400 bad_<key>); no date means today in US Eastern. A customer is named by its id or its code (the id wins if both match), 400 missing_customer when empty, 404 unknown_customer when unknown. allTime (9999-12-31) means every posted document whatever its date.
+
+### internal/receivables/position.go · position
+- refers-to: internal/receivables/position.go :: positionTotalsSQL, positionInvoicesSQL, positionPaymentsSQL, position
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Without asOf the position takes every posted document (allTime) and counts days past due against today in US Eastern; with asOf it is the position as of that day (liveCTE with ?1 = asOf) and days are counted to asOf: MAX(0, julianday(today) - julianday(due date)), a whole number of days. An invoice without a due date is due on its own date. Outstanding, unallocated and the balance are summed in SQL; Go only scans.
+
+### internal/receivables/statement.go · eventsCTE, customerStatement
+- refers-to: internal/receivables/statement.go :: eventsCTE, statementTotalsSQL, statementLinesSQL, customerStatement
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+One event stream per customer over all time: invoice (debit its total, on its date), payment (credit its amount), invoice_cancelled (credit, on the reversal date), payment_cancelled (debit, on the reversal date). Opening is the sum of events before from, closing the sum up to to, both in one query; the running balance is a window sum seeded with opening, in the order date, then the moment it happened (posted_at for an invoice or payment, cancelled_at for a cancellation), then kind, number, id. Without the moment, a payment and its invoice cancelled on the same day showed the invoice cancel first and a running balance of minus the total in between. Allocations move nothing on a statement, since they do not change what the customer owes. from defaults to the start of time, to to today in US Eastern; from after to is 400 bad_range.
+
+### internal/receivables/ageing.go · ageingSQL, receivablesAgeing
+- refers-to: internal/receivables/ageing.go :: ageingSQL, receivablesAgeing
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Days = julianday(asOf) - julianday(due date, or invoice date with by=date, B-SELL-11), whole days. Buckets: current (0 or less, not yet due), 1-30, 31-60, 61-90, over 90. Unallocated payments are their own negative column and are not netted into any bucket: a payment allocated to nothing has no due date, and putting it against the oldest bucket would hide an overdue invoice the customer has not settled. The row total is outstanding plus that negative column, the customer's balance. Column totals are window sums partitioned by currency, so two currencies are never added; Go keeps the first totals row it sees per currency. Only customers with something outstanding or unallocated appear; ?4 narrows the rows to one customer id (customer= is resolved by id or code first, so an unknown one is 404, not an empty ageing). Everything is the position as of asOf (liveCTE with ?1 = asOf).
+
+### internal/receivables/reconcile.go · reconcileSQL, reconcile
+- refers-to: internal/receivables/reconcile.go :: reconcileSQL, reconcile
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+B-LEDGER-05. The receivable accounts are the distinct receivable_account_id of customers. Customer side per account: invoice totals minus payment amounts that count as of asOf (equal to outstanding minus unallocated, without the allocations). Ledger side: debit minus credit of lines on that account in entries posted or cancelled with entry_date on or before asOf, exactly as internal/reports counts them. One row per account plus totals as window sums; agrees only when every row and the total differ by zero. A manual journal entry on a receivable account shows up as a difference, by design.
+
+### internal/cli/receivables.go · receivablesVerbs
+- refers-to: internal/cli/receivables.go :: receivablesVerbs, objectOf, receivablesCustomer, receivablesStatement, receivablesAgeing, receivablesReconcile
+- refers-to: internal/cli/cli.go :: groups (the receivables line)
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Four read-only verbs over the four routes; CODE may be a customer code or id, the server resolves it. Table mode formats every amount with money.Format in the customer's currency (ageing rows and totals in their own currency); reconcile's grand total uses --currency, default USD, since the accounts could differ. JSON mode prints the answer unchanged.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series
@@ -867,6 +948,13 @@ Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open c
 
 B-DOC-05 and B-PERIOD-03. One tx: checkCancellable (already_cancelled, not_posted, is_reversal), checkOriginalPeriodOpen (period_locked when the original's period has been locked since), then the reversal is inserted as a draft with `reverses_id`, its lines copied with debit and credit swapped (0007 only lets lines into a draft), then postInTx runs every posting check on it and gives it its own number from its own date's fiscal year, then the original gets the one UPDATE 0007 allows on a posted entry: status cancelled with reversed_by_id. Audit `journal.cancel` on the original, in the same tx, with both numbers. The date defaults to today in US Eastern (tzdata is embedded by cmd/formledger); a bad date is 400 bad_date before any tx. Because the reversal passes every posting check, an account deactivated or made a group since the original posted blocks the cancel until it is reactivated. B-DOC-09 (dependent documents) has nothing to check yet: no document links to a journal entry in this phase.
 
+### internal/posting/compose.go · PostNew, ReverseIn
+- refers-to: internal/posting/compose.go :: NewEntry, NewLine, PostNew, ReverseIn
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The two seams the selling chain posts through, both inside the caller's `*sql.Tx` so a document's own UPDATE, its number and its audit row commit or roll back with the journal entry. PostNew inserts a draft (created_by is the actor id), its lines numbered 1..n in the order given, then runs the same postInTx a hand-made entry goes through, so it passes exactly the same checks and takes the next JE number; it answers the posted entry. A bad date is 400 bad_date; an empty currency means money.DefaultCurrency. ReverseIn is Cancel's body without the tx and without the audit row: checkCancellable, checkOriginalPeriodOpen, writeReversal, postInTx, the cancel UPDATE; it answers the posted reversal. Neither writes a journal audit row: the calling document writes its own (invoice.post, invoice.cancel). Refusals come back as the ledger's own 422 or 409 error so the caller can pass the code on unchanged. Since v0.5.0 Cancel is a Store.Tx around ReverseIn plus the reload of the original and the `journal.cancel` audit row, so the hand-made and the document paths share one body.
+
 ### internal/posting/module.go · Mount
 - refers-to: internal/posting/module.go :: Module, actor, cancelBody, Mount
 - kind: explainer
@@ -912,3 +1000,385 @@ Decision (to confirm with the owner): the lock runs through a year in order. Loc
 - logged: v0.4.0 · 2026-11-27
 
 Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post (owner, accountant). Each change and its audit row (fiscal.year_create, period.lock, period.unlock) share one store.Tx on the writer. Mounted by one line in internal/server/server.go: `fiscal.Module(accounts)`.
+
+## internal/invoicing {#invoicing}
+
+### internal/invoicing/load.go · Doc, loadDoc, Outstanding
+- refers-to: internal/invoicing/load.go :: Doc, Line, loadDoc, loadInvoice, hasTable, allocated, Outstanding
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Reads sales_docs and sales_lines with SQL against the Phase 5 contract; the sales documents package is not imported. Outstanding is the one definition the payments and receivables slices mirror in SQL: a cancelled invoice owes 0, any other invoice owes total minus the sum of payment_allocations whose payment is posted. payments and payment_allocations belong to another slice, so allocated asks sqlite_master first and counts nothing when either table is missing. A document that is not an invoice answers 404 invoice_not_found.
+
+### internal/invoicing/make.go · Service, Make
+- refers-to: internal/invoicing/make.go :: Service, refuse, record, refused, addDays, Make
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Make is one Store.Tx: the source must be an order with status posted (a confirmed order, 422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced, because this phase has no part-invoicing. The invoice is a draft with source_id, the order's currency, customer, memo and stored totals, and its lines copied row for row (amounts are not recomputed, so the invoice says exactly what the order said). The date defaults to today in US Eastern; due_date is the date plus the customer's payment_terms_days. Audit `invoice.make` on the new invoice in the same tx; a refusal (422 or 409) is recorded after the rollback on the order id, the way internal/posting records its own.
+
+### internal/invoicing/post.go · Post, ledgerLines, checkPostable
+- refers-to: internal/invoicing/post.go :: loadCustomer, sums, ledgerLines, checkPostable, Post
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One Store.Tx: checkPostable (409 not_draft; 422 no_lines, not_positive, customer_inactive, currency_mismatch), then series.Next(SI, the invoice date), then the journal entry through posting.PostNew, then the one UPDATE the 0011 triggers allow (status posted, number, journal_entry_id, posted_by, posted_at), then audit `invoice.post`. The number is taken before the entry so the entry memo can name it; because both run in the same tx, any ledger refusal (period_locked, no_period, inactive_account and the rest) rolls back the SI step too and comes back with the ledger's own code. Lines: one debit of the stored total to the customer's receivable account, then one credit per income account (sum of line subtotals) and one per tax payable account (sum of line tax), each in the order first seen on the lines, zero sums left out. The stored total is not recomputed: if it disagrees with the lines the entry does not balance and the ledger refuses it as unbalanced. A line with tax and no tax rate is 422 tax_without_rate.
+
+### internal/invoicing/cancel.go · Cancel
+- refers-to: internal/invoicing/cancel.go :: checkCancellable, Cancel
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Decision for the owner, to confirm: an invoice with allocations from posted payments is refused with 422 has_allocations; it is never cancelled around them, so no payment is left pointing at a cancelled invoice. The path that restores every balance is cancel the payment (its reversal takes the receivable back up), then cancel the invoice. One Store.Tx: 409 already_cancelled or not_posted, the allocation check, posting.ReverseIn on journal_entry_id (memo "Cancellation of invoice SI-..." unless one is given, date default today), then the one UPDATE 0011 allows (status cancelled, cancelled_by, cancelled_at), then audit `invoice.cancel` with both entry numbers. A locked period refuses with the ledger's own period_locked and leaves the invoice posted.
+
+### internal/invoicing/module.go · Mount, Get
+- refers-to: internal/invoicing/module.go :: Module, actor, optional, View, Get, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Shape of internal/posting/module.go. `GET /api/sales/invoices/{id}` needs reports.read and reads on Store.R: the invoice, `outstanding` and `journalEntryNumber`. `POST /api/sales/docs/{id}/make-invoice` needs sales.draft (body optional {date}) and answers 201. `POST /api/sales/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need sales.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
+## internal/customers {#customers}
+
+### internal/store/migrations/0009_customers.sql · customers
+- refers-to: internal/store/migrations/0009_customers.sql :: customers, customers_receivable_insert, customers_receivable_update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Columns exactly as the Phase 5 contract; five other slices read this table by SQL. SQLite can express the receivable rule at insert time, so the database enforces it: a BEFORE INSERT trigger and a BEFORE UPDATE OF receivable_account_id twin RAISE(ABORT) unless the account exists, is type asset and is_group 0. The service checks the same first so a person gets a named 422; the triggers are the backstop. Indexes: name for the search, (active, code) for the filtered list, receivable_account_id for later ledger joins.
+
+### internal/customers/customer.go · Customer, field checks
+- refers-to: internal/customers/customer.go :: Customer, Service, cleanCode, cleanName, cleanCurrency, cleanTerms, cleanText, cleanEmail
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Code and name rules copied from internal/coa/account.go so customers and accounts read alike (1 to 20 letters, digits, dots, hyphens; name 1 to 120). Currency must satisfy money.Known; empty means money.DefaultCurrency. Terms 0 to 365 days, default 30 as in the table. Email, phone, address and tax id are free text up to 500 characters; an email, when given, must parse as one bare address (net/mail) so later mail features do not meet display names.
+
+### internal/customers/read.go · Get, ByCode, Resolve, List
+- refers-to: internal/customers/read.go :: Get, ByCode, Resolve, ParseFilter, List
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Resolve(ctx, q, codeOrID) is the seam for the later selling slices: code first, then id; an unknown one is 422 unknown_customer (a bad reference in a body), while Get and ByCode answer 404 customer_not_found. q nil reads from Store.R; pass the tx to read inside a transaction. List orders by code, which is unique, so the keyset cursor is just the last code (httpx.Cursor.ID). `q` matches code or name with LIKE, % and _ escaped; SQLite LIKE is case-insensitive for ASCII only.
+
+### internal/customers/receivable.go · receivable, checkReceivable
+- refers-to: internal/customers/receivable.go :: accountByCode, checkReceivable, receivable
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A receivable account must be asset, not a group, active, and in the customer's currency (posting refuses a line whose account has another currency, so a mismatch would only fail later at invoice time). The default, when no code is given: the active, non-group asset account in the customer's currency whose name contains "receivable" (case-insensitive), lowest code first. In the starter chart that is 1200 Accounts receivable. None found is 422 receivable_required. The account is read by SQL rather than through coa so the check can run inside the caller's tx with the currency rule in one place.
+
+### internal/customers/create.go · Create
+- refers-to: internal/customers/create.go :: NewCustomer, Create
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order of checks: fields, then 409 code_taken, then the receivable account (which needs the currency). PaymentTermsDays is a pointer so an explicit 0 (due on receipt) differs from absent (30). The insert trigger is the backstop for the asset and group rule.
+
+### internal/customers/documents.go · HasDocuments
+- refers-to: internal/customers/documents.go :: documentTables, HasDocuments
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Customers land before the document slices (sales_docs in 0011, payments in 0012), so each table is first looked up in sqlite_master and skipped while it does not exist; no import of those packages. The table names come from a fixed list, never from input, so the string concatenation is safe. Any row counts, whatever its status: a cancelled invoice still posted to the old receivable account.
+
+### internal/customers/update.go · Update, Changes
+- refers-to: internal/customers/update.go :: Patch, Update, Changes
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Every field is a pointer; absent means unchanged. No delete: active false is the deactivation, and reactivation is active true. A currency or receivable change runs HasDocuments first and answers 422 customer_has_documents; re-sending the current values is not a change. A new currency without a new account re-checks the current account against it. Changes returns only fields that moved, each as [before, after], for the customer.update audit row.
+
+### internal/customers/module.go · routes
+- refers-to: internal/customers/module.go :: Module, Mount, list, get, create, update
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+GET /api/customers and /api/customers/{id} behind reports.read on Store.R; POST and PATCH behind sales.draft (owner, accountant, sales). Each change and its audit row (customer.create with the stored fields, customer.update with Changes) share one store.Tx on the writer. The list answers {customers, next}; next is empty on the last page. Mounted by one line in internal/server/server.go: `customers.Module(st, accounts)`.
+
+### internal/cli/customers.go · customers verbs
+- refers-to: internal/cli/customers.go :: customerVerbs, customerFlags.body, customerID, patchCustomer
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`formledger cli customers list|add|show|update|deactivate`, hooked by one line in groups() in cli.go. A verb sends only the flags a person typed (flag.Visit), so `update --terms 0` sends 0 and an absent flag leaves the field alone. CODE is turned into an id by GET /api/customers?q=CODE and an exact code match, since the routes take ids. `update --activate` is the only way back from deactivate; there is no delete.
+
+## internal/salesflow {#salesflow}
+
+### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
+- refers-to: internal/salesflow/doc.go :: loadDoc
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The life of quotes and orders (L4). `sales_docs` and `sales_lines` belong to internal/sales (L3); this package reads and writes them by SQL against the Phase 5 contract and never imports internal/sales, so the two slices could be built at once. The JSON shape follows the contract's column names in camelCase. `loadHead` reads only the header row, for chain walks and dependency checks.
+
+### internal/salesflow/refusal.go · codes, refuse
+- refers-to: internal/salesflow/refusal.go :: Code* constants
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Every business refusal is a 422 with its own code, listed as constants so the doc page and the command line read one list. IsRefusal is the same test internal/posting uses: only a 422 earns a refused audit row.
+
+### internal/salesflow/service.go · Service.run
+- refers-to: internal/salesflow/service.go :: run, refused
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Each action is one `store.Tx` on the single writer connection; the success audit row is written inside it, so a failed audit write undoes the action. A refusal rolls everything back and then writes a `refused` audit row outside the transaction, as internal/posting does. Audit object kind is `sales_doc`.
+
+### internal/salesflow/depend.go · liveMadeFrom, checkNoLiveDependent
+- refers-to: internal/salesflow/depend.go :: liveMadeFrom
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+B-DOC-09. What depends on a quote is an order whose source_id is the quote; on an order, an invoice whose source_id is the order. A dependent counts while it is not cancelled, drafts included, so a draft invoice also blocks cancelling its order: delete the draft or cancel it first. The message names the dependent.
+
+### internal/salesflow/cancel.go · Cancel, cancelInTx
+- refers-to: internal/salesflow/cancel.go :: cancelInTx
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Only a confirmed (posted) quote or order; the UPDATE is the one the 0011 triggers allow (status to cancelled with cancelled_by and cancelled_at). Quotes and orders carry no ledger lines, so nothing is reversed. cancelInTx is shared with confirming an amendment.
+
+### internal/salesflow/copy.go · copyDoc
+- refers-to: internal/salesflow/copy.go :: copyDoc
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A made order and an amendment copy the lines with their stored unit prices, tax rate ids, income accounts and computed amounts, and the header totals, never re-reading today's item prices: the customer was quoted those figures. The copy is a draft with no number and no due date; L3's PATCH can still change it.
+
+### internal/salesflow/make.go · MakeOrder, pickDate
+- refers-to: internal/salesflow/make.go :: MakeOrder
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+From a confirmed quote only. Dated today in US Eastern (`posting.Today`) or the date asked. A quote with an order that is not cancelled is refused `has_order` unless the caller passes `again`, so a double click or a retried request does not make two orders by accident, while a deliberate second order (a repeat delivery at the quoted price) stays possible.
+
+### internal/salesflow/amend.go · Amend, checkAmendable, amendedToReplace
+- refers-to: internal/salesflow/amend.go :: checkAmendable
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+B-DOC-06. A confirmed or cancelled quote or order can be amended into a new draft of the same kind with amends_id, the same source_id and the same date unless another is asked. Refused: a draft (`is_draft`), a document that already has an amendment that is not cancelled (`already_amended`), and a confirmed document something depends on (`has_order`, `has_invoice`). The owner's decision for an order that already has an invoice: amending it is refused; cancel the invoice first (L5 reverses its ledger entry), then amend. The same check runs again when the amendment is confirmed (`amended_has_dependent`), because an invoice can be made from the order in between. Unlike B-DOC-06's wording the amendment gets its number when it is confirmed, from the contract's SQ or SO series, so drafts never use a number.
+
+### internal/salesflow/confirm.go · Confirm, confirmInTx
+- refers-to: internal/salesflow/confirm.go :: confirmInTx
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Checks in order: quote or order (`wrong_kind`), a draft (`not_draft`), at least one line (`no_lines`), each line's subtotal plus tax equals its total and the header totals equal the sums (`totals_mismatch`), the customer exists and is active (`customer_inactive`) with the document's currency (`currency_mismatch`), the date in a fiscal year (`no_fiscal_year`, checked here so the message names the document; series.Next refuses the same). The number comes from `series.Next` (SQ or SO, label empty so the series takes the fiscal year's first four characters) inside the same transaction, so a refusal never uses a number. Confirming an amendment cancels the amended document in the same transaction when that one is still confirmed; nothing is written to the ledger.
+
+### internal/salesflow/chain.go · Chain, walkBefore, walkAfter
+- refers-to: internal/salesflow/chain.go :: Chain
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+B-SELL-01 (the source shows what was made from it). Read on `Store.R`. `before` walks up source_id (`source`) and amends_id (`amended`) transitively; `after` walks down every document whose source_id (`made`) or amends_id (`amendment`) is a document already reached, so a quote's chain holds its orders, their amendments and the invoices made from any of them. `of` names the document each row hangs from. Invoices are included, so the chain works for any sales document; payments are not, since they live in L6's tables. A `seen` set and a 200-row cap stop any cycle or runaway.
+
+### internal/salesflow/module.go · Module, Mount, act
+- refers-to: internal/salesflow/module.go :: Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Routes under `/api/sales/docs/{id}/`: `confirm`, `cancel`, `make-order` (`{date?}`, `?again=1`), `amend` (`{date?}`) behind sales.draft, since quotes and orders carry no ledger lines; `chain` behind reports.read on the reader pool. Each answers the document it changed or made, with lines. Refusals are 422 with their code. Mounted by one line in internal/server/server.go: `salesflow.Module(st, accounts)`.
+
+### internal/cli/salesflow.go · salesFlowVerbs
+- refers-to: internal/cli/salesflow.go :: salesFlowVerbs, salesChain
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`sales confirm|cancel|make-order|amend|chain ID`. The `sales` group belongs to the sales documents slice (internal/cli/sales.go); Run takes the first group of a name, so these verbs join it in cli.go as `append(salesVerbs(), salesFlowVerbs()...)` instead of a second `sales` group. `--again` sends `?again=1`. The chain table prints the documents before, then this one, then those after, each list oldest first as the server sorts it by createdAt.
+
+---
+
+## internal/payments {#payments}
+
+### internal/store/migrations/0012_payments.sql · tables
+- refers-to: internal/store/migrations/0012_payments.sql :: payments, payment_allocations
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The two tables exactly as the Phase 5 contract gives them, plus indexes by customer, by status and by invoice. An invoice's outstanding amount is its total minus the allocations whose payment is posted; allocations of a cancelled payment stay as history and stop counting.
+
+Triggers: an allocation is inserted into a draft, or into a posted payment while the sum of its allocations stays within its amount (the post and allocate steps check first and name the refusal; the trigger is the backstop). Allocations change or go only while the payment is a draft. Decision (to confirm with the owner): a posted payment's allocations are never removed and there is no unallocate action; a wrong allocation is corrected by cancelling the payment and entering it again. A draft leaves draft only as posted with number, journal entry, poster and time; a posted payment changes only to cancelled with cancelled_by and cancelled_at; a cancelled one never changes.
+
+### internal/payments/payment.go · Payment, Allocation, Get
+- refers-to: internal/payments/payment.go :: Payment, Allocation, scanPayment, Get
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+A payment joins its customer code and deposit account code; allocated is the sum of all its allocations and unallocated is amount minus that. Refusals by a business rule are 422 with their code (refuse); malformed input is 400 (bad).
+
+### internal/payments/reads.go · PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding
+- refers-to: internal/payments/reads.go :: queryAllocations, PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The reads the receivables slice mirrors in its own SQL. Outstanding is the invoice total minus allocations whose payment is posted; InvoiceAllocations lists every allocation with its payment's status so a cancelled one is visible but marked.
+
+### internal/payments/draft.go · Create, Replace, Delete
+- refers-to: internal/payments/draft.go :: DraftInput, checkDraft, depositAccount, Create, Replace, Delete
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Customer by code (unknown_customer, inactive_customer); the payment's currency is always the customer's. Amount goes through journal.Amount so only a JSON integer is taken, then must be positive. Deposit account rule: the code given, else DefaultDepositCode 1120 (the starter chart's "Bank account"); it must exist, be an asset, not a group, active, and in the payment's currency (bad_deposit_account, inactive_account, currency_mismatch, deposit_required when 1120 is missing). PATCH replaces the whole draft. Delete answers the payment as it was so the audit row keeps it.
+
+### internal/payments/list.go · ParseFilter, List
+- refers-to: internal/payments/list.go :: Filter, ParseFilter, List
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Same shape as journal.List: newest first by (pay_date, created_at, id), keyset cursor with ID "date|id" and At created_at, limit 1 to 200 (default 50), filters status and customer code.
+
+### internal/payments/allocate.go · checkAllocations
+- refers-to: internal/payments/allocate.go :: AllocationInput, findInvoice, checkAllocations, insertAllocations
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+An allocation names the invoice by id or number. Order of checks, first refusal wins: invoice_required (400), bad_amount (400, not an integer), bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_customer, currency_mismatch, duplicate_invoice (UNIQUE (payment_id, invoice_id) means one allocation per invoice per payment), over_outstanding, over_payment (running total including the payment's existing allocations). sales_docs is read with SQL against the contract; the sales packages are not imported.
+
+### internal/payments/post.go · Post, Allocate, Cancel
+- refers-to: internal/payments/post.go :: Post, Allocate, Cancel
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Each runs inside the caller's transaction. Post: draft only (not_draft), allocations checked, then series.Next("PR") so a refused check spends no number, then posting.PostNew (debit deposit, credit the customer's receivable account, memo "Payment PR-... from CODE"), then allocations are inserted while the payment is still a draft, then the posting step. Allocate: posted only (not_posted), same checks against the existing allocations. Cancel: posting.ReverseIn on the payment's entry (default date today US Eastern), then status cancelled; the allocations stay and stop counting because Outstanding reads posted payments only. A draft is deleted, not cancelled.
+
+### internal/payments/module.go · routes
+- refers-to: internal/payments/module.go :: Module, Mount, change, refused
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Reads behind reports.read on Store.R; drafts behind sales.draft; post, allocate and cancel behind sales.post. Each change and its audit row (payment.draft_create, payment.draft_update, payment.draft_delete, payment.post, payment.allocate, payment.cancel) share one store.Tx on the writer; a 422 refusal of post, allocate or cancel writes a refused audit row outside the rolled-back transaction, as posting does. GET /api/sales/invoices/{id}/allocations is an addition to the contract: outstanding and every allocation of one invoice. Mounted by one line in internal/server/server.go: `payments.Module(accounts)`.
+
+### internal/cli/payments.go · payment verbs
+- refers-to: internal/cli/payments.go :: paymentVerbs, paymentNew, paymentPost, paymentAllocate, paymentCancel, paymentList, paymentShow
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Amounts are decimal strings through money.Parse in the right currency: `payment new` reads the customer's currency from GET /api/customers (USD if not found), `post` and `allocate` read the payment's currency first. INVOICE:AMOUNT splits at the last colon; INVOICE is the invoice id or its number. Hooked into groups() in internal/cli/cli.go as `payment`.
+
+---
+
+## internal/taxrates and internal/items {#items}
+
+### internal/store/migrations/0010_items.sql · tables
+- refers-to: internal/store/migrations/0010_items.sql :: tax_rates, items
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Both tables exactly as the Phase 5 contract gives them; four other slices read them by SQL. Indexes on each foreign key, tax_rates.active, and items (active, code) for the filtered list. The 10000 ceiling on rate_bp is the service's rule, not a CHECK, so the contract's columns stay as given.
+
+### internal/taxrates/compute.go · Compute
+- refers-to: internal/taxrates/compute.go :: Compute
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Tax on one line is subtotal times rate_bp over 10000 through money.MulRate with HalfUp, per the contract default. No float anywhere: MulRate works in a 128-bit product. A rate outside 0 to 10000 answers ErrRateRange so a later package cannot pass a stray value through.
+
+### internal/taxrates/service.go · Create, Update, Resolve
+- refers-to: internal/taxrates/service.go :: parseRate, payable, inUse, Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+rateBp arrives as json.RawMessage and goes through money.MinorFromJSON, so 7.25 or "7.25" is refused with bad_rate instead of a decode error. The payable account must be a liability that is not a group (coa.Resolve, then type and is_group). A rate already on a sales line never changes (rate_in_use): a posted line keeps its tax amount, but a changed rate would make the line disagree with its tax rate row; a new rate is a new row. inUse looks for sales_lines in sqlite_master first because that table belongs to another slice and may not exist yet. Resolve refuses an inactive rate so new lines cannot pick it.
+
+### internal/taxrates/module.go · routes
+- refers-to: internal/taxrates/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+GET /api/tax-rates behind reports.read on Store.R; POST and PATCH behind sales.post, each change and its audit row (taxrate.create, taxrate.update with before and after) in one store.Tx. Mounted by one line in internal/server/server.go: `taxrates.Module(accounts)`.
+
+### internal/items/item.go · income, DefaultIncome, parsePrice
+- refers-to: internal/items/item.go :: income, DefaultIncome, parsePrice, taxRate
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+salePrice arrives as json.RawMessage through money.MinorFromJSON so 19.99 answers bad_price. The income account must be an active income account, not a group, in the item's currency. Left out, it defaults to the active non-group income account with the lowest code (4100 Sales in the starter chart): one rule a person can predict, with no special code baked in. The tax rate is resolved through taxrates.Resolve, the merged-in-this-slice package, so an inactive rate is refused.
+
+### internal/items/read.go · List
+- refers-to: internal/items/read.go :: List, Resolve
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+q matches lower(code) or lower(name) with LIKE, escaping % and _ so they match literally. The cursor is httpx.Cursor with an offset, as the journal list uses; one extra row is read to know whether a next page exists. Resolve is the seam for later packages and refuses inactive items.
+
+### internal/items/write.go · Create, Update
+- refers-to: internal/items/write.go :: Create, Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+No delete: an item named by a sales line must stay readable, so active false retires it. Changing the income account or price affects only lines written afterwards, because a sales line copies unit_price, tax_rate_id and income_account_id when it is written. taxRate "" in a patch clears the default. Currency is fixed at create.
+
+### internal/items/module.go · routes
+- refers-to: internal/items/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Reads behind reports.read, so the sales role can list; create and update behind sales.post (owner, accountant), audit item.create and item.update in the same store.Tx. Mounted by one line in internal/server/server.go: `items.Module(accounts)`.
+
+### internal/cli/items.go · parseRateBP
+- refers-to: internal/cli/items.go :: parseRateBP, itemsAdd, itemsUpdate
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A rate ending in % is split at the dot with strings.Cut; the fraction is padded to two digits, so 7.25% is 7*100+25 = 725 and 8.5% is 850, with no float. More than two decimals is a usage error. Without %, the value is whole basis points. Prices go through money.Parse with the item's currency. The helper is rateDigits because the sales verbs already declare digits in the same package. Update flags are read with flag.Visit so an empty value (for example --description "") still counts as given.
+
+## internal/series and internal/sales {#sales}
+
+```
+internal/series/series.go        Next: PREFIX-LABEL-000001 per prefix and fiscal year, inside the caller's tx (v0.5.0)
+internal/store/migrations/0011_sales_docs.sql   sales_docs, sales_lines and their protecting triggers (v0.5.0)
+internal/sales/                  (v0.5.0)
+├── doc.go                       Doc, Line, DraftInput, LineInput, wholeNumber (integers only)
+├── totals.go                    LineAmounts, ApplyTotals: half-up through money.MulRate, overflow refused
+├── resolve.go                   findCustomer, findAccount, findTaxRate, resolveLines (item defaults or free line)
+├── draft.go                     Create, Update, Delete of drafts; 409 not_draft otherwise
+├── read.go                      Get with lines; ParseFilter, List with keyset cursor
+└── module.go                    GET/POST /api/sales/docs, GET/PATCH/DELETE /api/sales/docs/{id}
+internal/cli/sales.go            sales new, list, show, delete
+docs/selling/documents.md        tables, refusals, allowed updates, totals
+```
+
+### internal/series/series.go · Next
+- refers-to: internal/series/series.go :: Next
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Same upsert as posting's nextNumber on the same number_series table, so the 0008 triggers keep each series gapless; JE numbering is untouched because posting still calls its own nextNumber. The fiscal year is the one whose start_date to end_date holds the date (not the period), so a date in a year with no periods still numbers. An empty label takes the first four characters of start_date; a non-empty label is used only when the series row is first made, after that the stored label wins (RETURNING label). A date in no fiscal year is 422 no_fiscal_year.
+
+### internal/store/migrations/0011_sales_docs.sql · triggers
+- refers-to: internal/store/migrations/0011_sales_docs.sql :: sales_lines_no_*, sales_docs_no_delete, sales_docs_draft_step, sales_docs_posted_frozen, sales_docs_cancelled_frozen
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Modelled on 0007. draft_step goes further than the contract wording: a draft must keep number, posted_by, posted_at, journal_entry_id and the cancel stamps NULL, and may leave draft only to posted (never straight to cancelled: a draft is deleted instead). The posting step must leave every content column as it was, so the posted totals are the ones the draft stored; an invoice must carry journal_entry_id and a quote or order must not. posted_frozen compares every column with IS so NULLs compare. The exact UPDATE statements the other slices use are in docs/selling/documents.md.
+
+### internal/sales/totals.go · LineAmounts, ApplyTotals
+- refers-to: internal/sales/totals.go :: LineAmounts
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+subtotal = MulRate(unit_price, quantity_milli, 1000, HalfUp); tax = MulRate(subtotal, rate_bp, 10000, HalfUp); total = subtotal + tax through AddMinor. MulRate works in 128 bits, so only a result past int64 overflows; that and any sum past int64 is 422 overflow. Tax is rounded per line, not on the document, as the contract says.
+
+### internal/sales/resolve.go · resolveLines
+- refers-to: internal/sales/resolve.go :: resolveLines
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The contract's line shape has no income account, but a free line needs one, so LineInput adds incomeAccount (an account code), which an item line may also use as an override. Customer, item and tax rate accept a code or an id; a code match wins when both could match. Item description defaults to the item name when its description is empty. taxRate absent takes the item default; taxRate "" means no tax. An item priced in another currency than the customer's is refused unless the line gives unitPrice. The income account must be active and not a group; its type is not checked.
+
+### internal/sales/draft.go · Update
+- refers-to: internal/sales/draft.go :: Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A patch is a merge onto the stored header; lines are replaced whole or kept. A customer change with another currency needs the lines again. The stored due date is kept unless date, customer or dueDate is patched; then an invoice's due date is recomputed from payment terms and a quote's or order's is dropped unless given. Totals are rewritten only with new lines, since nothing else changes them.
+
+### internal/cli/sales.go · parseQuantity
+- refers-to: internal/cli/sales.go :: parseQuantity, parseSalesLine
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+QTY is split at the dot, the fraction right-padded to three digits, so 2.5 is 2500 and 0.25 is 250, with no float. PRICE goes through money.Parse in --currency (default USD) because the CLI does not know the customer's currency before the request; the server refuses nothing on that, so a wrong --currency only changes how the decimal is read. The group hook in cli.go is committed separately from this file because cli.go carried other slices' uncommitted hook lines at the time.

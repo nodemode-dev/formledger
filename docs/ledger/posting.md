@@ -54,6 +54,15 @@ In one transaction, cancelling:
 
 The original and its lines stay in the books. Together the two entries net to zero on every account. Because the reversal passes every posting check, an account that has become inactive or a group since the original posted must be made active again before the entry can be cancelled.
 
+## Posting from a document: PostNew and ReverseIn
+
+Documents that carry ledger lines (a sales invoice, a payment received) post through two functions of `internal/posting` that run inside the caller's own transaction, so the document's own change, its number and its audit row commit or roll back together with the journal entry.
+
+- `PostNew(ctx, tx, NewEntry{Date, Memo, Currency, Lines []NewLine{AccountID, Debit, Credit, Memo}}, actor)` inserts a draft entry with its lines, numbered 1 to n in the order given, and posts it with every check above and the next `JE` number. It answers the posted entry. An empty currency means `USD`; a date not written `YYYY-MM-DD` is `bad_date` (400). An entry made for a document passes exactly what a hand-made entry passes and is refused with the same codes.
+- `ReverseIn(ctx, tx, entryID, actor, date, memo)` is the cancelling described above, steps 1 to 3, inside the caller's transaction. It answers the posted reversal.
+
+Neither writes a `journal.post` or `journal.cancel` audit row: the calling document writes its own (for example `invoice.post`). `POST /api/journal/{id}/cancel` itself runs through `ReverseIn` and then writes `journal.cancel`, so a hand-made cancel and a document's cancel share one path.
+
 ## What the database itself refuses
 
 Migration `0007_journal.sql` (the journal module) keeps posted entries fixed: a line of a posted or cancelled entry cannot be changed or deleted, lines can only be added to a draft, and the only change allowed to a posted entry is to `cancelled` with `reversed_by_id`. A direct `UPDATE` of a posted line fails inside SQLite, whatever program sends it.

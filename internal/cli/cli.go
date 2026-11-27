@@ -29,11 +29,17 @@ type group struct {
 func groups() []group {
 	return []group{
 		{"accounts", "the chart of accounts", accountVerbs()},
+		{"customers", "customers and their receivable accounts", customerVerbs()},
+		{"items", "items for sale", itemVerbs()}, {"tax", "tax rates in basis points", taxVerbs()},
 		{"year", "fiscal years", yearVerbs()},
 		{"period", "periods and their locks", periodVerbs()},
 		{"journal", "journal drafts and entries", journalVerbs()},
 		{"post", "post a draft entry", []verb{postVerb()}},
 		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
+		{"sales", "sales document drafts: quotes, orders, invoices", append(salesVerbs(), salesFlowVerbs()...)},
+		{"invoice", "sales invoices: make from an order, post, cancel, show", invoiceVerbs()},
+		{"payment", "payments received and their allocation to invoices", paymentVerbs()},
+		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},

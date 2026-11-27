@@ -78,39 +78,15 @@ func (s *Service) Cancel(ctx context.Context, entryID string, a Actor, date, mem
 	}
 	var orig, rev *Entry
 	err := s.st.Tx(ctx, func(tx *sql.Tx) error {
-		e, err := loadEntry(ctx, tx, entryID)
-		if err != nil {
-			return err
-		}
-		if err := checkCancellable(e); err != nil {
-			return err
-		}
-		if err := checkOriginalPeriodOpen(ctx, tx, e); err != nil {
-			return err
-		}
-		revID, err := writeReversal(ctx, tx, e, a, date, memo)
-		if err != nil {
-			return err
-		}
-		r, err := loadEntry(ctx, tx, revID)
-		if err != nil {
-			return err
-		}
-		if err := postInTx(ctx, tx, r, a); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE journal_entries SET status = 'cancelled', reversed_by_id = ?
-			WHERE id = ? AND status = 'posted'`, revID, entryID); err != nil {
+		var err error
+		if rev, err = ReverseIn(ctx, tx, entryID, a, date, memo); err != nil {
 			return err
 		}
 		if orig, err = loadEntry(ctx, tx, entryID); err != nil {
 			return err
 		}
-		if rev, err = loadEntry(ctx, tx, revID); err != nil {
-			return err
-		}
 		return s.record(ctx, tx, a, "journal.cancel", entryID, audit.OK, map[string]any{
-			"number": *orig.Number, "reversalId": revID, "reversalNumber": *rev.Number,
+			"number": *orig.Number, "reversalId": rev.ID, "reversalNumber": *rev.Number,
 		})
 	})
 	if err != nil {
