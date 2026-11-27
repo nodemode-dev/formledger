@@ -2,6 +2,8 @@
   --ls-field: 36px;
   --ls-label: 20px;
   --ls-status: 24px;
+  --ls-above: 250px;
+  --tbl-block: max(calc(var(--row) * 8), calc(100dvh - var(--ls-above)));
   display: flex;
   flex-direction: column;
   row-gap: var(--space-3);
@@ -41,4 +43,17 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ls .tbl__fill {
+  visibility: hidden;
+}
+
+.ls .tbl[data-foot] tfoot {
+  position: sticky;
+  inset-block-end: 0;
+}
+
+.ls .tbl[data-foot] .tbl__table tfoot td {
+  position: static;
 }
