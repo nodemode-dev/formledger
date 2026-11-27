@@ -1056,6 +1056,27 @@ Written after internal/invoicing/load.go: customer becomes supplier, income_acco
 
 A cancelled purchase invoice owes zero; any other owes its total minus payment_made_allocations joined to payments_made with status posted. The payments-made tables are asked for in sqlite_master first, so the package works on a database where 0016 has not run.
 
+### internal/billing/service.go · Service, refuse, record, refused
+- refers-to: internal/billing/service.go :: Service, New, refuse, record, refused, addDays
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The helpers of internal/invoicing/make.go, split into their own file. Audit rows use object kind purchase_doc and actions bill.make, bill.post, bill.cancel. A refusal (422, or a 409 state conflict) is recorded with outcome refused after the rollback, so a refused post leaves only that row.
+
+### internal/billing/dupref.go · checkSupplierRef
+- refers-to: internal/billing/dupref.go :: checkSupplierRef
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Paying one bill twice is the commonest mistake on the buying side, so the same supplier and the same non-empty supplier_ref on two purchase invoices that are not cancelled is refused with 422 duplicate_supplier_ref. Checked when an invoice is made and again when it is posted (a draft's reference may be changed by the drafts route in between); an empty reference is never compared. The check is in code, not a unique index, because the migration belongs to the purchase documents slice and a cancelled invoice must free its reference.
+
+### internal/billing/make.go · Make
+- refers-to: internal/billing/make.go :: Make
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/make.go. One Store.Tx: the source must be a purchase order with status posted (422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced (no part-invoicing in this phase). The draft invoice carries source_id, the order's supplier, currency, warehouse, memo and stored totals, the trimmed supplier reference, and the order's lines copied row for row with their stored amounts. Date defaults to today in US Eastern; due_date is the date plus the supplier's payment_terms_days.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
@@ -1430,3 +1451,12 @@ Same shape as internal/salesflow: one `store.Tx` on the single writer, the succe
 - logged: v0.6.0 · 2026-11-27
 
 The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140`. The value is read from the `settings` table inside the caller's transaction rather than from the cached settings.Service, because modules are not handed that service and the key is not yet declared in settings.Defs (that file is not this slice's; the orchestrator may add `{Key: "purchasing.grni_account", Kind: Text, Default: "2140"}`). The same reader answers `stock.allow_negative` for the receipt cancel check. A missing account, or one that is a group or not a liability, is refused with `no_grni_account` naming what to create.
+
+## internal/suppliers {#suppliers}
+
+### internal/suppliers/supplier.go, read.go, payable.go · Supplier, List, payable
+- refers-to: internal/suppliers/supplier.go :: Supplier, Service, clean*; read.go :: Get, ByCode, Resolve, List; payable.go :: checkPayable, payable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/customers (cp, then hand edits): same field checks, same code-ordered cursor and LIKE search over code and name. The default payable account rule: among active liability accounts that are not groups and share the supplier's currency, the one with code `2110` (the starter chart's accounts payable) wins; failing that, the lowest code whose name contains "accounts payable"; failing that, `payable_required`. Migration 0013 repeats the liability, not-a-group rule as triggers so a direct SQL write is refused too.
