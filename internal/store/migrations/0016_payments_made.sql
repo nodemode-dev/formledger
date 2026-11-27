@@ -48,3 +48,15 @@ WHEN (SELECT status FROM payments_made WHERE id = OLD.payment_id) IS NOT 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'paymentsmade: an allocation of a posted or cancelled payment cannot be changed');
 END;
+
+CREATE TRIGGER payment_made_allocations_no_delete BEFORE DELETE ON payment_made_allocations
+WHEN (SELECT status FROM payments_made WHERE id = OLD.payment_id) IS NOT 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: an allocation of a posted or cancelled payment cannot be removed');
+END;
+
+CREATE TRIGGER payments_made_no_delete BEFORE DELETE ON payments_made
+WHEN OLD.status <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: a posted or cancelled payment cannot be deleted');
+END;
