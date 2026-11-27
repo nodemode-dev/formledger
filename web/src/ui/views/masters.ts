@@ -84,6 +84,21 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
     if (fresh.disabled === ok) fresh.disabled = !ok;
   };
 
+  const place = (row: Row) => {
+    const tr = listHost.querySelector<HTMLElement>(`tr[data-key="${CSS.escape(String(row.id))}"]`);
+    const body = tr?.parentElement;
+    if (!tr || !body) return;
+    const code = String(row.code ?? "");
+    for (const other of body.children) {
+      if (other === tr) return;
+      const text = other.firstElementChild?.textContent ?? "";
+      if (text.localeCompare(code, undefined, { numeric: true }) > 0) {
+        body.insertBefore(tr, other);
+        return;
+      }
+    }
+  };
+
   let saving = false;
   const submit = async () => {
     if (saving || !allowed()) return;
@@ -100,8 +115,10 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
     save.disabled = true;
     setText(error, "");
     try {
+      const isNew = !current;
       const row = current ? await update(ctx.api, m, String(current.id), built.body) : await create(ctx.api, m, built.body);
       table.patchRow(row);
+      if (isNew) place(row);
       fill(row);
     } catch (e) {
       setText(error, e instanceof ApiError ? e.message : "The change could not be saved.");
