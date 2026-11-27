@@ -2,8 +2,8 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.5.0
-Last updated: 2026-11-27 (US Eastern) · the selling chain: customers, items, tax rates, sales documents, invoicing, payments and receivables
+Current build version: v0.6.0
+Last updated: 2026-11-27 (US Eastern) · the buying chain and stock: suppliers, purchase documents, receipts, purchase invoices, payments made, payables, the stock ledger and delivery notes
 
 ---
 
