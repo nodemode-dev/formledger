@@ -27,6 +27,29 @@ func (module) ID() string { return "coa" }
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	r.HandleFunc("GET /api/accounts", m.auth.Require(policy.ReportsRead, m.list))
 	r.HandleFunc("POST /api/accounts", m.auth.Require(policy.LedgerPost, m.create))
+	r.HandleFunc("PATCH /api/accounts/{id}", m.auth.Require(policy.LedgerPost, m.update))
+	return nil
+}
+
+func (m module) update(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var in Patch
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	var out Account
+	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		before, after, err := m.svc.Update(r.Context(), tx, r.PathValue("id"), in)
+		if err != nil {
+			return err
+		}
+		out = after
+		return m.auth.Record(r, tx, m.auth.Actor(r, p), "account.update", "account", after.ID, audit.OK,
+			map[string]any{"code": after.Code, "name": [2]string{before.Name, after.Name}, "active": [2]bool{before.Active, after.Active}})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, out)
 	return nil
 }
 
