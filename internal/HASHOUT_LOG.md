@@ -535,6 +535,29 @@ Read-only module in the shape of internal/auditapi. Every route goes through `ro
 
 B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
 
+## internal/money {#money}
+
+### internal/money/currency.go · currencies
+- refers-to: internal/money/currency.go :: currencies (the table)
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Copied from ISO 4217 List One as published by SIX Group (the maintenance agency), file `list-one.xml`, published 2026-09-17, fetched 2026-11-27. One row per alphabetic code with a numeric minor unit; codes whose minor unit is N.A. (gold, silver, test and no-currency codes such as XAU, XTS, XXX) are left out because they have no minor unit to count in. Names are the list's currency names, with KMF's trailing space trimmed and the accents of TOP and VED/VES written in plain ASCII. The second source for zero and three decimals is Unicode CLDR `supplementalData.xml` (fractions). CLDR agrees on every three-decimal code except IQD (CLDR 0, ISO 3) and on every zero-decimal code; it also lists display digits of 0 for several codes ISO keeps at 2 (for example HUF, IDR, COP). The table follows ISO, because stored amounts must match the standard's minor unit, not a display preference. See docs/ledger/money.md.
+
+### internal/money/parse.go · Parse
+- refers-to: internal/money/parse.go :: Parse
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Text to integer with no float step: one optional sign, digits, one optional point, at most the currency's digits after it, then right-pad the fraction with zeros and accumulate into a uint64 checked against MaxInt64 (MaxInt64 plus one for a negative, so MinInt64 parses). Spaces around the value are trimmed; grouping commas, spaces inside, exponents and a trailing point are refused rather than guessed. Errors wrap sentinel values so callers can test with errors.Is.
+
+### internal/money/format.go · format, group
+- refers-to: internal/money/format.go :: format (negative branch)
+- kind: warning-context
+- logged: v0.4.0 · 2026-11-27
+
+The magnitude of a negative is taken as `uint64(-(minor+1)) + 1` so MinInt64 does not overflow. Format of an unknown code uses 0 digits (Exponent returns 0, false); callers validate the code first. FormatGrouped puts the separator every three digits from the right of the whole part only.
+
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
 - kind: rationale
@@ -550,3 +573,33 @@ B-LEDGER-03. One row per account that has any counted line dated on or before as
 - logged: v0.4.0 · 2026-11-27
 
 B-DOC-07, B-DOC-08, B-DOC-10. One row per (prefix, fiscal year); `last_value` is the last number given. The step trigger lets an UPDATE only add exactly one and change nothing else, the no-delete trigger keeps a series forever, so a number is never skipped or reused. Gapless because the number is taken inside the posting transaction on the single writer connection (`_txlock=immediate`): a refused or failed posting rolls the step back with everything else. `label` is the first four characters of the fiscal year's start_date; UNIQUE (prefix, label) means two fiscal years that start in the same calendar year cannot both get a series (the second posting fails with a constraint error). Accepted for now: a fiscal year is normally twelve months.
+
+## internal/journal {#journal}
+
+### internal/store/migrations/0007_journal.sql · tables and refusing triggers
+- refers-to: internal/store/migrations/0007_journal.sql :: journal_entries, journal_lines, journal_lines_no_update, journal_lines_no_delete, journal_lines_no_insert, journal_entries_no_delete, journal_entries_posted_frozen, journal_entries_cancelled_frozen
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Columns exactly as the Phase 4 contract, plus indexes: (entry_date, id), (status, entry_date, id), UNIQUE (entry_id, line_no), (account_id). B-DOC-03 and B-DOC-04 are enforced by the database, in the style of 0004_audit.sql (`RAISE(ABORT, ...)`), so a bug in any Go package cannot edit the books. A draft is free. A line can be inserted only while its entry is a draft; the reversal a cancel writes is inserted as a draft with its lines and then posted, so it needs no exception. The posting UPDATE (draft to posted) is not restricted by a trigger. The only UPDATE a posted entry takes is `status = 'cancelled'` together with a non-null `reversed_by_id` (previously null), every other column unchanged (compared with `IS` so NULLs match). A cancelled entry takes no UPDATE at all.
+
+### internal/journal/entry.go · Entry, Line, DraftInput, Amount
+- refers-to: internal/journal/entry.go :: Amount, ValidDate, Currency
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Amounts arrive as `json.RawMessage` so a float (`1.5`, `1e2`) or a string (`"100"`) is refused with 400 bad_amount naming the line, instead of being silently truncated or failing inside the generic decoder. null or absent reads as 0. Nullable columns (number, period_id, reverses_id, reversed_by_id, posted_by, posted_at) read as "" or 0 in JSON. Currency is upper-cased, defaults to money.DefaultCurrency and must be one money.Exponent knows. DraftInput fields are pointers so PATCH can tell absent from empty.
+
+### internal/posting/refusal.go · refuse, IsRefusal
+- refers-to: internal/posting/refusal.go :: refuse, IsRefusal
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Every check refusal is an `httpx.APIError` with status 422 and a plain code, so the route answers `{"error":{"code","message"}}` with no mapping table. IsRefusal is how the route tells a check refusal (recorded as an audit `refused` row) from a 404, 400 or an internal error.
+
+### internal/posting/number.go · nextNumber
+- refers-to: internal/posting/number.go :: nextNumber, JournalPrefix
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Takes the tx, never the pool, so it can only run inside the posting transaction. One upsert with RETURNING: the first posting of a year creates the series at 1, later ones step it by one (the 0008 trigger allows exactly that). The fiscal year comes from the period the entry falls in, so the reversal of a cancelled entry takes its number from its own date's year. Format `JE-<label>-<6 digits>`; past 999999 the counter just gets wider.
