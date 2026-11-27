@@ -46,3 +46,13 @@ CREATE INDEX stock_moves_warehouse_seq ON stock_moves (warehouse_id, seq);
 CREATE INDEX stock_moves_date_seq ON stock_moves (move_date, seq);
 CREATE INDEX stock_moves_source ON stock_moves (source_kind, source_id);
 CREATE UNIQUE INDEX stock_moves_reverses ON stock_moves (reverses_id) WHERE reverses_id IS NOT NULL;
+
+CREATE TRIGGER stock_moves_no_update BEFORE UPDATE ON stock_moves
+BEGIN
+	SELECT RAISE(ABORT, 'stock_moves is append-only: a stock move cannot be changed');
+END;
+
+CREATE TRIGGER stock_moves_no_delete BEFORE DELETE ON stock_moves
+BEGIN
+	SELECT RAISE(ABORT, 'stock_moves is append-only: a stock move cannot be deleted');
+END;
