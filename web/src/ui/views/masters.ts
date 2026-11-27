@@ -2,6 +2,7 @@ import { boolValue, buildBody, cell, create, depthOf, fieldText, listAll, MASTER
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
+import { mountExport } from "../parts/exportbtn";
 import { mountTable, type TableHandle } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
@@ -194,7 +195,8 @@ export const views: ViewDef[] = MASTERS.map((m) => {
     group: "Setup",
     nav: true,
     icon: ICONS[m.id] ?? "logo",
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
+      mountExport(actions, { name: m.id, can: () => ctx.can("reports.read") });
       mounted = mountMaster(m, host, ctx);
     },
     show() {
