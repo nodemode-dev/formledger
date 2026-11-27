@@ -1614,6 +1614,13 @@ Code rules copied from internal/items cleanCode. There is no delete: deactivate 
 
 The account rule, in order: the code given in the body (checked: right type, not a group, active, the item's currency); else the account the item already has; else the account with code 1300 (inventory, asset) or 5100 (cost of sales, expense) when it passes the same checks; else the lowest code among active, non-group accounts of the right type and currency whose name contains "inventory" or "cost of"; else 422 `no_inventory_account` or `no_cost_of_sales_account`. A wrong type is `bad_inventory_account` or `bad_cogs_account`. A new row is stocked unless the body says otherwise; turning stocked off is refused with `item_holds_stock` while the item's summed quantity is not zero. findItem accepts an id or an item code.
 
+### internal/stock/queries.go · Balances, Moves, Value, ReconcileAt
+- refers-to: internal/stock/queries.go :: all four
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+As-of figures are sums of qty_milli and value over moves dated on or before the day, not the *_after columns, because a back-dated move has a higher seq than a later-dated one; the sums are right in any order. Moves pages in seq order with the cursor's At holding the last seq. Valuation's averageCost is value times 1000 over quantity, half-up, in minor units per one whole unit, shown only when quantity is above zero and value not negative. `totals` is per currency; `total` adds every currency and is meaningful for a one-currency company. Reconcile reads the balance (debit minus credit) of every account named as an inventory account in item_stock, over entries posted or cancelled dated on or before the day, the rule of internal/reports `counted`, and answers the difference ledger minus stock.
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
