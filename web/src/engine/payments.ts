@@ -226,6 +226,19 @@ function warehouses(api: Api): Promise<Map<string, string>> {
   return warehouseNames;
 }
 
+let itemCodeMap: Promise<Map<string, string>> | null = null;
+
+function itemCodes(api: Api): Promise<Map<string, string>> {
+  itemCodeMap ??= api
+    .call<{ items: Raw[] | null }>("GET", "/api/items?limit=500")
+    .then((out) => new Map((out.items ?? []).map((i) => [s(i.id), s(i.code)])))
+    .catch(() => {
+      itemCodeMap = null;
+      return new Map<string, string>();
+    });
+  return itemCodeMap;
+}
+
 export async function getStockDoc(api: Api, kind: StockKind, id: string): Promise<StockDoc> {
   if (kind === "receipt") {
     const r = await api.call<Raw>("GET", `/api/purchase/docs/${enc(id)}`);
@@ -249,7 +262,7 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       })),
     };
   }
-  const [r, names] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api)]);
+  const [r, names, codes] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api), itemCodes(api)]);
   const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
   const who = await api.call<Raw>("GET", `/api/customers/${enc(s(r.customerId))}`).catch(() => ({}) as Raw);
   return {
@@ -264,7 +277,7 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
     lines: lines.map((l) => ({
       id: s(l.id),
       lineNo: n(l.lineNo),
-      item: s(l.itemId),
+      item: codes.get(s(l.itemId)) ?? s(l.itemId),
       description: s(l.description),
       quantityMilli: n(l.quantityMilli),
       amount: n(l.value),
