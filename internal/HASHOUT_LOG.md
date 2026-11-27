@@ -1564,3 +1564,10 @@ Copied from internal/payments/list.go: newest first, keyset cursor "date|id", li
 - logged: v0.6.0 · 2026-11-27
 
 Copied from internal/payments/allocate.go. The invoice is a purchase_docs row found by id or number with SQL against the contract. Same order of checks as the selling side, with other_supplier in place of other_customer: invoice_required, bad_amount, bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_supplier, currency_mismatch, duplicate_invoice, over_outstanding, over_payment.
+
+### internal/paymentsmade/post.go · Post, Allocate, Cancel
+- refers-to: internal/paymentsmade/post.go :: Post, Allocate, Cancel
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/post.go. Post: draft only, allocations checked, then series.Next with the local prefix PM, then posting.PostNew (debit the supplier's payable account, credit the paid-from account, memo "Payment PM-... to CODE"), allocations inserted, then the posting step. The post answer carries paidFromBalance (the account's ledger balance after the payment) and overdrawn when it is below zero: the ledger does not know a bank's limit, so an overdraft is shown, never refused. Allocate and Cancel as on the selling side; a cancelled payment's allocations stay and stop counting.
