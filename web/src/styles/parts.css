@@ -103,10 +103,17 @@
   inset-block-start: 0;
 }
 
-.tbl[data-foot] .tbl__table tfoot td {
+.tbl[data-foot] .tbl__table tfoot {
   position: sticky;
   inset-block-end: 0;
+}
+
+.tbl[data-foot] .tbl__table tfoot td {
   background: var(--surface);
+}
+
+.tbl__fill {
+  visibility: hidden;
 }
 
 .tbl__fill td {
