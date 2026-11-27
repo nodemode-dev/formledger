@@ -140,6 +140,16 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 ├── period.go                    Periods, PeriodByID, PeriodFor, RequireOpen, ErrNoPeriod
 ├── lock.go                      Lock (through earlier periods), Unlock (from the latest back)
 └── module.go                    /api/fiscal-years and /api/periods routes, guards, audit rows
+internal/store/migrations/0009_customers.sql  customers, receivable-account triggers (v0.5.0)
+internal/customers/              (v0.5.0) customers and their receivable accounts
+├── customer.go                  Customer, Service, field checks
+├── read.go                      Get, ByCode, Resolve, ParseFilter, List with search and cursor
+├── receivable.go                receivable account check and default by name
+├── create.go                    NewCustomer, Create
+├── documents.go                 HasDocuments over sales_docs and payments when they exist
+├── update.go                    Patch, Update (deactivate is active false), Changes
+└── module.go                    /api/customers routes, guards, audit rows
+internal/cli/customers.go        (v0.5.0) customers list, add, show, update, deactivate
 ```
 
 ---
@@ -169,6 +179,7 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 - [internal/journal](#journal)
 - [internal/coa](#coa)
 - [internal/fiscal](#fiscal)
+- [internal/customers](#customers)
 - [internal/receivables](#receivables)
 
 ---
