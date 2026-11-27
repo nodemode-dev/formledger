@@ -29,7 +29,7 @@ import {
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { mountExport } from "../parts/exportbtn";
 import { mountPicker } from "../parts/picker";
-import { mountTable, statusTone } from "../parts/table";
+import { emptyBlock, mountTable, statusTone } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
@@ -177,11 +177,11 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     ),
     body,
   );
-  const allocEmpty = h("p", { class: "tbl__empty pay__empty" });
+  const allocEmpty = emptyBlock({ title: "Nothing to allocate", line: "Choose a party to see open invoices." }, "pay__empty");
   const remainLabel = h("span", { class: "pay__remain-label", text: "Unallocated" });
   const remainValue = h("span", { class: "pay__remain-value" });
   const remain = h("div", { class: "pay__remain", attrs: { "aria-live": "polite" } }, remainLabel, remainValue);
-  const allocBox = h("div", { class: "tbl pay__alloc-box" }, table, allocEmpty, remain);
+  const allocBox = h("div", { class: "tbl pay__alloc-box" }, table, allocEmpty.el, remain);
   const save = h("button", { class: "btn", attrs: { type: "button" }, text: "Save draft" });
   const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
   const allocate = h("button", { class: "btn", attrs: { type: "button" }, text: "Allocate" });
@@ -289,7 +289,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
       r.el.remove();
       rows.delete(id);
     }
-    setText(allocEmpty, list.length ? "" : partyCode() ? "No open invoices for this party." : "Choose a party to see open invoices.");
+    if (!list.length) allocEmpty.set(partyCode() ? "No open invoices" : "Nothing to allocate", partyCode() ? "This party has no open invoices to allocate against." : "Choose a party to see open invoices.");
     setAttr(allocBox, "data-empty", list.length ? null : "true");
     writeRemainder();
   };

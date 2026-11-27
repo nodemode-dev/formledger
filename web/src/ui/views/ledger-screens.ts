@@ -145,14 +145,13 @@ function ledgerScreen(): ViewDef {
         num("credit", "Credit", (r) => r.credit, "120px", true),
         num("balance", "Balance", (r) => r.balance, "130px"),
       ];
-      const table = mountTable<LedgerLine>(tableHost, { label: "General ledger", columns: cols, rowKey: (r) => `${r.entryId}:${r.lineNo}`, empty: PICK, foot: true });
-      const hint = table.root.querySelector<HTMLElement>(".tbl__empty");
+      const table = mountTable<LedgerLine>(tableHost, { label: "General ledger", columns: cols, rowKey: (r) => `${r.entryId}:${r.lineNo}`, empty: { title: "No account chosen", line: PICK }, foot: true });
       const run = guard(table as TableHandle<never>, status);
       reload = () => {
         if (!account.read()) return;
         void run(async () => {
           const l = await loadLedger(ctx.api, account.read(), from.read(), to.read());
-          if (hint) setText(hint, "No lines in this range.");
+          table.setEmpty("No lines in this range", "Pick another date range or account to see its ledger lines.");
           const first: LedgerLine = { date: from.read(), number: "", entryId: OPENING, lineNo: 0, memo: "Opening balance", debit: 0, credit: 0, balance: l.opening };
           table.setRows([first, ...l.lines]);
           const sum = (pick: (r: LedgerLine) => number) => l.lines.reduce((s, r) => s + pick(r), 0);

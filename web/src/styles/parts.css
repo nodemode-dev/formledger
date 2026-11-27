@@ -387,9 +387,37 @@
 .tbl__empty {
   inset-block: var(--row) 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  row-gap: var(--space-1);
   padding: var(--space-6);
   visibility: hidden;
+}
+
+.tbl__empty-icon {
+  display: grid;
+  place-items: center;
+  margin-block-end: var(--space-2);
+  color: var(--text-muted);
+}
+
+.tbl__empty-icon .icon {
+  inline-size: 28px;
+  block-size: 28px;
+  opacity: 0.7;
+}
+
+.tbl__empty-title,
+.tbl__empty-line {
+  margin: 0;
+  max-inline-size: 44ch;
+  overflow-wrap: anywhere;
+}
+
+.tbl__empty-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text);
 }
 
 .tbl--grow {
