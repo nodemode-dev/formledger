@@ -930,6 +930,13 @@ Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post
 
 Columns exactly as the Phase 5 contract; five other slices read this table by SQL. SQLite can express the receivable rule at insert time, so the database enforces it: a BEFORE INSERT trigger and a BEFORE UPDATE OF receivable_account_id twin RAISE(ABORT) unless the account exists, is type asset and is_group 0. The service checks the same first so a person gets a named 422; the triggers are the backstop. Indexes: name for the search, (active, code) for the filtered list, receivable_account_id for later ledger joins.
 
+### internal/customers/customer.go · Customer, field checks
+- refers-to: internal/customers/customer.go :: Customer, Service, cleanCode, cleanName, cleanCurrency, cleanTerms, cleanText, cleanEmail
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Code and name rules copied from internal/coa/account.go so customers and accounts read alike (1 to 20 letters, digits, dots, hyphens; name 1 to 120). Currency must satisfy money.Known; empty means money.DefaultCurrency. Terms 0 to 365 days, default 30 as in the table. Email, phone, address and tax id are free text up to 500 characters; an email, when given, must parse as one bare address (net/mail) so later mail features do not meet display names.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
