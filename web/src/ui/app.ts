@@ -266,9 +266,7 @@ function mountHome(engine: Engine): void {
     void amount(oweEl[1], api.call<{ suppliers: number }>("GET", "/api/payables/reconcile").then((r) => r.suppliers));
     void amount(
       cashEl[1],
-      api.call<{ accounts: { name: string; type: string; isGroup: boolean; balance: number }[] }>("GET", "/api/reports/balances").then((r) =>
-        r.accounts.filter((a) => a.type === "asset" && !a.isGroup && /cash|bank/i.test(a.name)).reduce((s, a) => s + a.balance, 0),
-      ),
+      api.call<{ cash: { total: number } }>("GET", "/api/reports/balances").then((r) => r.cash.total),
     );
     api
       .call<{ docs: RecentDoc[] }>("GET", `/api/sales/docs?kind=invoice&limit=${RECENT_ROWS}`)
