@@ -108,3 +108,9 @@ WHEN OLD.status = 'posted' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'delivery: a posted note can only change to cancelled with who cancelled it and when');
 END;
+
+CREATE TRIGGER delivery_notes_cancelled_frozen BEFORE UPDATE ON delivery_notes
+WHEN OLD.status = 'cancelled'
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a cancelled note cannot be changed');
+END;
