@@ -1,6 +1,6 @@
 # Roles
 
-FormLedger gives every user one role. What a role may do is set in one place, `internal/policy/policy.go`, and every server route asks that table through `policy.Can`. This page is the same table in plain words. Each row names the behaviour in `docs/BEHAVIOURS.md` it serves.
+FormLedger gives every user one role. What a role may do is set in one place, `internal/policy/policy.go`, and every server route asks that table through `policy.Can`. This page is the same table in plain words. Each row names the behavior in `docs/BEHAVIOURS.md` it serves.
 
 ## The roles
 
@@ -13,7 +13,7 @@ FormLedger gives every user one role. What a role may do is set in one place, `i
 
 ## Role by action
 
-| Action | What it allows | owner | accountant | sales | purchasing | stock | viewer | Behaviour |
+| Action | What it allows | owner | accountant | sales | purchasing | stock | viewer | Behavior |
 |---|---|---|---|---|---|---|---|---|
 | `users.manage` | invite users, list and withdraw invitations | yes | no | no | no | no | no | B-ROLE-03 |
 | `settings.manage` | change settings of this copy, turn the app lock on or off | yes | no | no | no | no | no | B-ROLE-03 |
