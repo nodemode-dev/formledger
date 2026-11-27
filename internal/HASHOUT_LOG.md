@@ -1530,6 +1530,13 @@ The truth is two running integers per item, item_qty_after and item_value_after 
 
 `stock.allow_negative` is a row in the `settings` table, read inside the caller's transaction, default false when absent, value written as strconv.FormatBool (the form settings.Service normalizes a Bool to). It is read from the table rather than through settings.Service because modules are not handed that service and the key is not declared in settings.Defs (not this slice's file; the orchestrator may add `{Key: "stock.allow_negative", Kind: Bool, Default: "false"}`).
 
+### internal/stock/seam.go · IssueIn, issueValue
+- refers-to: internal/stock/seam.go :: issueValue
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+When the item's quantity on hand covers the issue, the value is quantity issued times value over quantity on hand, half-up, so issuing the whole quantity takes exactly the whole value. With negative stock allowed and the issue larger than the quantity on hand: the part on hand takes all of the item's value, and the excess is valued at the last average the item had while its quantity was above zero and its value not negative (that move's value over its quantity); an item that never had stock uses item_stock.purchase_price. The negative check is per warehouse, as the contract says; the valuation is per item for the whole company. m.UnitCost is ignored on the way in.
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
