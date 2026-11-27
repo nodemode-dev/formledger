@@ -7,6 +7,7 @@ export interface Column<T> {
   align?: "start" | "end";
   text(row: T): string;
   tone?(row: T): string;
+  mono?: boolean;
 }
 
 export interface TableOptions<T> {
@@ -15,7 +16,51 @@ export interface TableOptions<T> {
   rowKey(row: T): string;
   empty: string;
   foot?: boolean;
+  grow?: boolean;
   onOpen?(row: T): void;
+}
+
+export type BadgeTone = "muted" | "info" | "ok" | "warn" | "bad";
+
+const BADGE_TONES: Record<string, BadgeTone> = {
+  muted: "muted",
+  info: "info",
+  ok: "ok",
+  warn: "warn",
+  bad: "bad",
+  draft: "muted",
+  confirmed: "info",
+  open: "info",
+  posted: "ok",
+  paid: "ok",
+  partpaid: "warn",
+  partiallypaid: "warn",
+  partial: "warn",
+  overdue: "warn",
+  cancelled: "bad",
+  canceled: "bad",
+  void: "bad",
+};
+
+export function statusTone(status: string): BadgeTone {
+  return BADGE_TONES[status.toLowerCase().replace(/[\s_-]+/g, "")] ?? "muted";
+}
+
+const CELL_TONES = new Set(["muted", "danger"]);
+
+function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
+  const badge = cell.firstElementChild instanceof HTMLSpanElement && cell.firstElementChild.classList.contains("badge") ? cell.firstElementChild : null;
+  if (tone && !CELL_TONES.has(tone)) {
+    setAttr(cell, "data-tone", null);
+    const el = badge ?? h("span", { class: "badge" });
+    if (!badge) cell.replaceChildren(el);
+    setText(el, text);
+    setAttr(el, "data-tone", statusTone(tone));
+    return;
+  }
+  if (badge) cell.replaceChildren();
+  setText(cell, text);
+  setAttr(cell, "data-tone", tone || null);
 }
 
 export interface TableHandle<T> {
@@ -51,7 +96,7 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     const fill = h("td", { attrs: { colspan: String(o.columns.length), "aria-hidden": "true" } });
     table.append(h("tbody", { class: "tbl__fill" }, h("tr", {}, fill)), h("tfoot", {}, row));
   }
-  const root = h("div", { class: "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty, error);
+  const root = h("div", { class: o.grow ? "tbl tbl--grow" : "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty, error);
   host.append(root);
 
   const rows = new Map<string, { el: HTMLTableRowElement; row: T }>();
@@ -60,14 +105,13 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     o.columns.forEach((c, i) => {
       const cell = el.cells[i];
       if (!cell) return;
-      setText(cell, c.text(row));
-      setAttr(cell, "data-tone", c.tone?.(row) || null);
+      writeCell(cell, c.text(row), c.tone?.(row) || "");
     });
   };
 
   const make = (key: string, row: T): HTMLTableRowElement => {
     const el = h("tr", { attrs: o.onOpen ? { "data-key": key, tabindex: "0" } : { "data-key": key } });
-    for (const c of o.columns) el.append(h("td", { attrs: align(c) }));
+    for (const c of o.columns) el.append(h("td", { attrs: c.mono ? { ...align(c), "data-mono": "true" } : align(c) }));
     fill(el, row);
     return el;
   };

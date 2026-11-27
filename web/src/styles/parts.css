@@ -219,6 +219,15 @@
   text-align: end;
 }
 
+.tbl__table {
+  font-family: var(--font-sans);
+}
+
+.tbl__table td[data-mono] {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
 .tbl__table tbody tr:last-child td {
   border-block-end: 0;
 }
