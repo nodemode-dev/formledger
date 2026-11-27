@@ -98,7 +98,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 				map[string]any{"code": after.Code, "name": [2]string{before.Name, after.Name},
 					"salePrice": [2]int64{before.SalePrice, after.SalePrice}, "unit": [2]string{before.Unit, after.Unit},
 					"incomeAccount": [2]string{before.IncomeAccount, after.IncomeAccount},
-					"taxRate": [2]string{before.TaxRate, after.TaxRate}, "active": [2]bool{before.Active, after.Active}})
+					"taxRate":       [2]string{before.TaxRate, after.TaxRate}, "active": [2]bool{before.Active, after.Active}})
 		})
 		if err != nil {
 			return err
