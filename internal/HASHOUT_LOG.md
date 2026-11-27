@@ -102,6 +102,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
 ├── fiscal.go                    year add, year list, period list, lock, unlock
 ├── journal.go                   journal new (--post), list, show, delete; post; cancel
+├── report.go                    report tb, report gl; money.Format in table mode
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
 internal/store/migrations/0005_accounts.sql   accounts: the chart of accounts (v0.4.0)
@@ -761,50 +762,6 @@ The journal, fiscal and accounts packages are written in parallel, so this packa
 - logged: v0.4.0 · 2026-11-27
 
 One function per check, one code each: not_draft, too_few_lines, line_sides (a line with both sides or neither), unbalanced (B-LEDGER-02: the message states both totals and the difference in minor units, since internal/money is another slice's half-written package), zero_total. `totals` refuses total_too_large before an int64 sum could wrap. The journal table's CHECK already forbids a line with both sides; checkSides also catches a line of zero on both.
-
-## internal/coa {#coa}
-
-### internal/store/migrations/0005_accounts.sql · accounts
-- refers-to: internal/store/migrations/0005_accounts.sql :: accounts
-- kind: rationale
-- logged: v0.4.0 · 2026-11-27
-
-Columns exactly as the Phase 4 contract gives them, because the journal, posting and reports slices read this table. The only addition is `accounts_parent` on parent_id for the tree and the parent checks. There is no ON DELETE: accounts are never deleted.
-
-### internal/coa/account.go · cleanCode, cleanCurrency
-- refers-to: internal/coa/account.go :: cleanCode, cleanCurrency
-- kind: rationale
-- logged: v0.4.0 · 2026-11-27
-
-Codes are 1 to 20 of letters, digits, dots and hyphens so they read safely in a URL query (`account=CODE`) and in a CSV. A blank currency becomes money.DefaultCurrency (the slice brief allowed a local "USD" constant until the money package landed; it had landed, so none was needed). Errors a person caused are 422 with a code; a taken code is 409 code_taken.
-
-### internal/coa/read.go · Resolve, Tree
-- refers-to: internal/coa/read.go :: Resolve, Tree, reader
-- kind: explainer
-- logged: v0.4.0 · 2026-11-27
-
-Every read takes a store.Querier so callers can read inside their own transaction; nil means the reader pool. Resolve is ByCode with a missing code turned into 422 unknown_account, for packages that take a code in a request body; it does not judge active or group, which is the posting checks' job. Tree keeps the List order (by code) at every level; an account whose parent is missing from the list becomes a root.
-
-### internal/coa/update.go · Update
-- refers-to: internal/coa/update.go :: Update
-- kind: rationale
-- logged: v0.4.0 · 2026-11-27
-
-There is no delete at all: an account with posted lines must stay, and refusing delete only when lines exist would make the answer depend on history. Deactivating is the way out; posting refuses an inactive account. Type, parent, group flag and currency do not change after create, so balances already posted never change meaning.
-
-### internal/coa/starter.json · the starter chart
-- refers-to: internal/coa/starter.json :: whole file
-- kind: warning-context
-- logged: v0.4.0 · 2026-11-27
-
-Written for this slice as a generic chart for a small trading company, parents before children. A default the owner has not yet reviewed. Accumulated depreciation sits as an asset (a contra account with a credit balance) because the type list has no contra type.
-
-### internal/coa/module.go · routes
-- refers-to: internal/coa/module.go :: Mount, create, update, starter
-- kind: explainer
-- logged: v0.4.0 · 2026-11-27
-
-GET needs reports.read; every change needs ledger.post. Each change runs in one transaction on the writer with its audit row: account.create, account.update (detail holds name and active as [before, after]), account.starter (only when something was created). A second starter call answers `{"created":0}` with 200 and writes no audit row. Mounted by one hand-edited line in internal/server/server.go, committed by the orchestrator.
 
 ### internal/posting/accounts.go · account checks
 - refers-to: internal/posting/accounts.go :: loadAccount, checkAccountExists, checkAccountActive, checkAccountNotGroup, checkAccountCurrency, checkAccounts

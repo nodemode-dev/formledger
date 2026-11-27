@@ -34,6 +34,7 @@ func groups() []group {
 		{"journal", "journal drafts and entries", journalVerbs()},
 		{"post", "post a draft entry", []verb{postVerb()}},
 		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
+		{"report", "trial balance and general ledger", reportVerbs()},
 	}
 }
 
