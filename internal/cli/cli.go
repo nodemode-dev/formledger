@@ -35,6 +35,8 @@ func groups() []group {
 		{"post", "post a draft entry", []verb{postVerb()}},
 		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
 		{"report", "trial balance and general ledger", reportVerbs()},
+		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
+		{"token", "how to make an app token", []verb{tokenVerb()}},
 	}
 }
 
