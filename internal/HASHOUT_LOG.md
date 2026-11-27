@@ -74,6 +74,7 @@ internal/audit/                  (v0.3.0)
 internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
 internal/reports/                (v0.4.0)
+├── activity.go                  GET /api/reports/period-activity, per account inside one period
 ├── reports.go                   module, reports.read guard, date and account-code parameters
 ├── balances.go                  GET /api/reports/balances, every account in one query
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
@@ -93,9 +94,19 @@ internal/money/                  (v0.4.0)
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
 └── allocate.go                  Allocate: split by weights, largest remainder
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
+├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
+internal/store/migrations/0005_accounts.sql   accounts: the chart of accounts (v0.4.0)
+internal/coa/                    (v0.4.0) chart of accounts
+├── account.go                   Account, Types, Service, code, name and currency checks
+├── read.go                      Get, ByCode, Resolve, List by code, Tree
+├── create.go                    NewAccount, Create: unique code, parent a group of the same type
+├── update.go                    Patch, Update: name and active only, no delete
+├── starter.go                   StarterChart, LoadStarter only into an empty table
+├── starter.json                 the embedded starter chart, 33 accounts
+└── module.go                    /api/accounts routes, guards, audit rows
 ```
 
 ---
@@ -122,6 +133,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 - [internal/money](#money)
 - [internal/cli](#cli)
 - [internal/posting](#posting)
+- [internal/coa](#coa)
 
 ---
 
@@ -626,6 +638,13 @@ Balances are debit minus credit (debit-positive) for every account type; a credi
 - logged: v0.4.0 · 2026-11-27
 
 Every account, groups and inactive ones included, LEFT JOINed to one grouped sum of counted lines on or before asOf, in a single query for later screens. Group accounts show only lines posted to them directly (normally none); the trial balance with groups=1 is the rolled-up view.
+
+### internal/reports/activity.go · activitySQL
+- refers-to: internal/reports/activity.go :: activitySQL, activity
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Lines are selected by the entry's period_id, the period the posting step stamped, not by re-testing the date against start_date and end_date, so the report agrees with what was posted into the period. A reversal is stamped with the period of its own date, so a cancellation in a later period shows there. Totals are window sums over the grouped rows. An unknown period id is 404 unknown_period.
 
 ## internal/posting {#posting}
 
