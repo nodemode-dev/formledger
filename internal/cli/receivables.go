@@ -11,7 +11,7 @@ import (
 
 func receivablesVerbs() []verb {
 	return []verb{
-		{"customer", "CODE", "a customer's balance, open invoices and unallocated payments", receivablesCustomer},
+		{"customer", "CODE [--as-of D]", "a customer's balance, open invoices and unallocated payments", receivablesCustomer},
 		{"statement", "CODE [--from D] [--to D]", "a customer's statement with a running balance", receivablesStatement},
 		{"ageing", "[--as-of D] [--by due|date]", "open amounts per customer by days past due", receivablesAgeing},
 		{"reconcile", "[--as-of D]", "customer balances against the receivable accounts", receivablesReconcile},
@@ -29,11 +29,16 @@ func objectOf(raw json.RawMessage, key string) map[string]any {
 
 func receivablesCustomer(e *env, args []string) error {
 	fs := e.flags("receivables customer")
+	asOf := fs.String("as-of", "", "date, YYYY-MM-DD (default: every posted document, days past due to today)")
 	pos, err := e.parse(fs, args, 1, 1)
 	if err != nil {
 		return err
 	}
-	return e.call("GET", "/api/receivables/customers/"+url.PathEscape(pos[0]), nil, nil, func(raw json.RawMessage) error {
+	q := url.Values{}
+	if *asOf != "" {
+		q.Set("asOf", *asOf)
+	}
+	return e.call("GET", "/api/receivables/customers/"+url.PathEscape(pos[0]), q, nil, func(raw json.RawMessage) error {
 		var m map[string]any
 		if err := decode(raw, &m); err != nil {
 			return err

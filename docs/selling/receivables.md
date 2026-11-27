@@ -45,7 +45,7 @@ For each account that is some customer's receivable account: the customer side (
 ## Command line
 
 ```
-formledger cli receivables customer CODE
+formledger cli receivables customer CODE [--as-of D]
 formledger cli receivables statement CODE [--from D] [--to D]
 formledger cli receivables ageing [--as-of D] [--by due|date]
 formledger cli receivables reconcile [--as-of D] [--currency XXX]
