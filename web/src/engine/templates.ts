@@ -11,6 +11,7 @@ export interface TemplateLine {
   currentPrice: boolean;
   taxRate?: string | undefined;
   account?: string | undefined;
+  accountName?: string | undefined;
 }
 
 export interface Template {
@@ -35,6 +36,7 @@ export interface UsedLine {
   unitPrice: number;
   taxRate: string;
   account?: string;
+  accountName?: string;
 }
 
 export interface UsedDraft {
