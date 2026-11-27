@@ -181,6 +181,7 @@ internal/cli/customers.go        (v0.5.0) customers list, add, show, update, dea
 - [internal/fiscal](#fiscal)
 - [internal/customers](#customers)
 - [internal/receivables](#receivables)
+- [internal/series and internal/sales](#sales)
 
 ---
 
@@ -1323,3 +1324,61 @@ Reads behind reports.read, so the sales role can list; create and update behind 
 - logged: v0.5.0 · 2026-11-27
 
 A rate ending in % is split at the dot with strings.Cut; the fraction is padded to two digits, so 7.25% is 7*100+25 = 725 and 8.5% is 850, with no float. More than two decimals is a usage error. Without %, the value is whole basis points. Prices go through money.Parse with the item's currency. The helper is rateDigits because the sales verbs already declare digits in the same package. Update flags are read with flag.Visit so an empty value (for example --description "") still counts as given.
+
+## internal/series and internal/sales {#sales}
+
+```
+internal/series/series.go        Next: PREFIX-LABEL-000001 per prefix and fiscal year, inside the caller's tx (v0.5.0)
+internal/store/migrations/0011_sales_docs.sql   sales_docs, sales_lines and their protecting triggers (v0.5.0)
+internal/sales/                  (v0.5.0)
+├── doc.go                       Doc, Line, DraftInput, LineInput, wholeNumber (integers only)
+├── totals.go                    LineAmounts, ApplyTotals: half-up through money.MulRate, overflow refused
+├── resolve.go                   findCustomer, findAccount, findTaxRate, resolveLines (item defaults or free line)
+├── draft.go                     Create, Update, Delete of drafts; 409 not_draft otherwise
+├── read.go                      Get with lines; ParseFilter, List with keyset cursor
+└── module.go                    GET/POST /api/sales/docs, GET/PATCH/DELETE /api/sales/docs/{id}
+internal/cli/sales.go            sales new, list, show, delete
+docs/selling/documents.md        tables, refusals, allowed updates, totals
+```
+
+### internal/series/series.go · Next
+- refers-to: internal/series/series.go :: Next
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Same upsert as posting's nextNumber on the same number_series table, so the 0008 triggers keep each series gapless; JE numbering is untouched because posting still calls its own nextNumber. The fiscal year is the one whose start_date to end_date holds the date (not the period), so a date in a year with no periods still numbers. An empty label takes the first four characters of start_date; a non-empty label is used only when the series row is first made, after that the stored label wins (RETURNING label). A date in no fiscal year is 422 no_fiscal_year.
+
+### internal/store/migrations/0011_sales_docs.sql · triggers
+- refers-to: internal/store/migrations/0011_sales_docs.sql :: sales_lines_no_*, sales_docs_no_delete, sales_docs_draft_step, sales_docs_posted_frozen, sales_docs_cancelled_frozen
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Modelled on 0007. draft_step goes further than the contract wording: a draft must keep number, posted_by, posted_at, journal_entry_id and the cancel stamps NULL, and may leave draft only to posted (never straight to cancelled: a draft is deleted instead). The posting step must leave every content column as it was, so the posted totals are the ones the draft stored; an invoice must carry journal_entry_id and a quote or order must not. posted_frozen compares every column with IS so NULLs compare. The exact UPDATE statements the other slices use are in docs/selling/documents.md.
+
+### internal/sales/totals.go · LineAmounts, ApplyTotals
+- refers-to: internal/sales/totals.go :: LineAmounts
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+subtotal = MulRate(unit_price, quantity_milli, 1000, HalfUp); tax = MulRate(subtotal, rate_bp, 10000, HalfUp); total = subtotal + tax through AddMinor. MulRate works in 128 bits, so only a result past int64 overflows; that and any sum past int64 is 422 overflow. Tax is rounded per line, not on the document, as the contract says.
+
+### internal/sales/resolve.go · resolveLines
+- refers-to: internal/sales/resolve.go :: resolveLines
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The contract's line shape has no income account, but a free line needs one, so LineInput adds incomeAccount (an account code), which an item line may also use as an override. Customer, item and tax rate accept a code or an id; a code match wins when both could match. Item description defaults to the item name when its description is empty. taxRate absent takes the item default; taxRate "" means no tax. An item priced in another currency than the customer's is refused unless the line gives unitPrice. The income account must be active and not a group; its type is not checked.
+
+### internal/sales/draft.go · Update
+- refers-to: internal/sales/draft.go :: Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A patch is a merge onto the stored header; lines are replaced whole or kept. A customer change with another currency needs the lines again. The stored due date is kept unless date, customer or dueDate is patched; then an invoice's due date is recomputed from payment terms and a quote's or order's is dropped unless given. Totals are rewritten only with new lines, since nothing else changes them.
+
+### internal/cli/sales.go · parseQuantity
+- refers-to: internal/cli/sales.go :: parseQuantity, parseSalesLine
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+QTY is split at the dot, the fraction right-padded to three digits, so 2.5 is 2500 and 0.25 is 250, with no float. PRICE goes through money.Parse in --currency (default USD) because the CLI does not know the customer's currency before the request; the server refuses nothing on that, so a wrong --currency only changes how the decimal is read. The group hook in cli.go is committed separately from this file because cli.go carried other slices' uncommitted hook lines at the time.
