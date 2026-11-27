@@ -45,6 +45,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": toBackend,
+      "/desktop": toBackend,
     },
   },
 
@@ -52,6 +53,9 @@ export default defineConfig({
     port: FRONTEND_PORT + 1,
     host: false,
     strictPort: true,
+    proxy: {
+      "/api": toBackend,
+    },
   },
 
   build: {

@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.2.0
-Last updated: 2026-11-26 (US Eastern) · web client shell ported from the form.md donor
+Current build version: v0.3.0
+Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
 
@@ -110,6 +110,13 @@ Verbatim from the donor. Strict mode with noUncheckedIndexedAccess and exactOpti
 - logged: v0.1.0 · 2026-11-26
 
 Dev on 5340, preview on 5341, both `host: false` and `strictPort`. Only `/api` is proxied, to http://127.0.0.1:8340, with the donor's origin rewrite so the server sees its own origin. Preview has no proxy, same as the donor. Output goes to `dist`, which the Go binary embeds.
+
+### vite.config.ts · preview proxy
+- refers-to: vite.config.ts :: preview.proxy
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+Preview now proxies `/api` to the server the same way dev does. Without it the built client on 5341 got a 404 from /api/health and the status line could only ever say the server does not answer. Found in the first browser check under throttling.
 
 ### vite.config.ts · keepDistPlaceholder
 - refers-to: vite.config.ts :: keepDistPlaceholder
@@ -256,6 +263,20 @@ Polls `GET /api/health` every 30 s while up and every 5 s while down, 6 s timeou
 
 Writes only `textContent` of the status text and version spans and the `data-phase` attribute of the line. The "Checking the server" text goes through `delayedIndicator`, so a fast first answer never shows it. A warning toast appears once when a server that was up stops answering and is dismissed when it comes back.
 
+### src/ui/app.ts · version prefix
+- refers-to: src/ui/app.ts :: bindStatus, setText(version)
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+The server reports its version with a leading `v` ("v0.2.0"), so the line showed "vv0.2.0". A leading `v` is stripped before one is added, so either form renders once.
+
+### src/ui/app.ts · server toast stays up
+- refers-to: src/ui/app.ts :: bindStatus, toast call
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+The warning toast is raised with `durationMs: 0`, so it has no timer. With the default 5 s it vanished while the server was still down; now it stays until the server answers and `dismissToast` removes it.
+
 ### src/ui/app.ts · bindNav
 - refers-to: src/ui/app.ts :: bindNav
 - kind: explainer
@@ -387,6 +408,13 @@ Grid of dot, text and a fixed `--version-w` column with tabular numerals, at a f
 
 Toast root and toast rules from the donor's overlays.css, and `.icon-btn` from the donor's controls.css (used by the toast close button). Tooltip, menu, dialog and popover rules were not brought over.
 
+### src/styles/overlays.css · toast exit
+- refers-to: src/styles/overlays.css :: .toast.is-leaving
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+A leaving toast fades and slides with opacity and transform only. Collapsing its row (`grid-template-rows: 0fr`) moved the top edge of a bottom-anchored toast every frame and logged six layout-shift entries (CLS 0.00046) when the server came back. The row still collapses when the toast is not the top-most one (`:not(:last-child)` in the column-reverse root), so toasts above it slide down instead of jumping; that case still shifts and has not been seen in this client, which raises only one toast.
+
 ---
 
 ## src/fonts/ {#src-fonts}
@@ -397,3 +425,70 @@ Toast root and toast rules from the donor's overlays.css, and `.icon-btn` from t
 - logged: v0.1.0 · 2026-11-26
 
 Inter variable woff2 files and the OFL text, copied verbatim from the donor (which took them from @fontsource-variable/inter 5.3.0). Vendored files, not an npm package.
+
+---
+
+## Account screens {#account-screens}
+
+### src/engine/session.ts
+- refers-to: src/engine/session.ts
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Types for the server's account routes (Me, AuthState, Invite, InviteInfo), the `Api` wrapper that turns `{"error":{"code","message"}}` into an `ApiError` carrying the server's message, and `inviteTokenOf` for `/invite/TOKEN`. No DOM access.
+
+### src/engine/index.ts · session state and commands
+- refers-to: src/engine/index.ts :: createEngine
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+`screen` starts `pending`; `start()` asks `/api/auth/state`, then the invite path, then `unlock=1`, then set-up, then `/api/me`, and sets exactly one screen. The address comes in through `EngineOptions.location` so the engine never reads `window`. Commands `session.setup|login|unlock|logout`, `invite.accept`, `account.claim|lock`, `invites.create|revoke`, `nav.account` take passwords as params and pass them straight to the request; the store never holds one. `enabled` mirrors the `can` list.
+
+### src/main.ts · location
+- refers-to: src/main.ts
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Hands `location.pathname` and `location.search` to the engine.
+
+### index.html · gate screens and Account view
+- refers-to: index.html :: .gate, .view--account, .topbar
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+All four gate forms and the Account view are static markup, shown by `data-screen` and `data-route` on the root, so the first paint already shows the chosen screen (`data-screen="pending"` paints nothing). The topbar shows role before name so a name that grows after a claim moves nothing; Sign out keeps its box with `visibility: hidden` for the silent desktop owner. In Account the claim panel sits above lock and People, so after a claim it leaves and they enter with nothing moving.
+
+### src/ui/account.ts
+- refers-to: src/ui/account.ts
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+`bindForm` clears the reserved error line, disables the form's buttons while the command runs, shows the server's message on failure and clears password fields after success. Invitation rows are keyed by id and appended; a withdrawn row stays in place struck through until the next sign-in, so withdrawing never moves the rows below it. After set-up, sign-in, unlock or accepting an invitation the address is replaced with `/`.
+
+### src/styles/account.css
+- refers-to: src/styles/account.css
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Gate, card, field, button, switch, People and invitation-row rules. `.form__error` has a fixed two-line block size so a message never pushes the submit button. Imported last from main.css.
+
+### src/ui/icons.ts · lock, user
+- refers-to: src/ui/icons.ts :: PATHS
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Two stroke icons drawn for this client: `lock` (unlock screen) and `user` (Account in the sidebar).
+
+### src/ui/app.ts · mountAccount
+- refers-to: src/ui/app.ts :: mountApp
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Calls `mountAccount` after the nav and status bindings.
+
+### vite.config.ts · /desktop proxy
+- refers-to: vite.config.ts :: server.proxy
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+The dev server also proxies `/desktop` so `/desktop/enter?key=KEY` reaches the server and its redirect lands on the dev client.

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nodemode-ai/formledger"
 	"github.com/nodemode-ai/formledger/internal/app"
+	"github.com/nodemode-ai/formledger/internal/auth"
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/nowindow"
 	"github.com/nodemode-ai/formledger/internal/server"
@@ -100,6 +101,18 @@ func serve() int {
 	if err != nil {
 		log.Error("bootstrap", "err", err)
 		return 1
+	}
+
+	if !cfg.Desktop() {
+		silent, err := auth.SilentOwnerOnly(ctx, st)
+		if err != nil {
+			log.Error("accounts", "err", err)
+			return 1
+		}
+		if silent {
+			log.Error("this data folder belongs to the desktop app and its owner has not been claimed yet; open FormLedger on the desktop, set an email and password under Account, then serve it")
+			return 2
+		}
 	}
 
 	srv, err := server.Build(ctx, cfg, log, st, formledger.Dist(), instanceID)

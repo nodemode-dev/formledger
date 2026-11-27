@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the entry point, `embed.go`, `internal/server`, `internal/static` and `internal/startup`. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. Read it first, then edit code surgically.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
 Last updated: 2026-11-26 (US Eastern) · skeleton port from form.md
 
 ---
@@ -111,6 +111,13 @@ ops.OnFlushRequest(ctx, cfg.DataDir, srv.Docs.FlushAll)
 
 Catalog loading, container memory sizing, at-rest encryption, the ops lock and the doc flush hook are gone. `startup.Claim` still guards the data directory with `engine.lock`. `store.Open` takes no key.
 
+### cmd/formledger/main.go · serve · unclaimed desktop folder
+- refers-to: cmd/formledger/main.go :: serve, the `auth.SilentOwnerOnly` check after Bootstrap
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+Without FORMLEDGER_DESKTOP=1, a data folder whose only user is the silent desktop owner `owner@localhost` with no password is refused (exit 2, one plain log line), because anyone reaching the served copy could not sign in as anyone. The owner claims it first from the desktop window (`POST /api/account/claim`). The window key itself is made by `config.Load` and printed by `app.Run` before the ready line; main.go does not touch it.
+
 ### cmd/formledger/main.go · usage
 - refers-to: cmd/formledger/main.go :: usage
 - kind: removed-code
@@ -127,7 +134,7 @@ Help lines for backup, restore, doctor, admin, keygen, encrypt, mcp, cli and whe
 - kind: rationale
 - logged: v0.1.0 · 2026-11-26
 
-The HTTP server, the middleware chain (router defaults RequestID, Recover, AccessLog, SecurityHeaders plus `Deps.Middleware`), the module mount loop and the graceful stop all live in `app.Run`. Build only fills `app.Deps` and the module list: `health{}` then `static.Module(nil)`. Static mounts `/` last as the catch-all. `Deps.Middleware` is empty.
+The HTTP server, the middleware chain (router defaults RequestID, Recover, AccessLog, SecurityHeaders plus `Deps.Middleware`), the module mount loop and the graceful stop all live in `app.Run`. Build only fills `app.Deps` and the module list: `health{}`, the auth module (v0.3.0), then `static.Module(nil)`. Static mounts `/` last as the catch-all. `Deps.Middleware` holds the auth middleware (v0.3.0), which puts the signed-in principal on the request; `auth.New` gets the desktop key from `cfg.DesktopKey`.
 
 ### internal/server/server.go · removed wiring
 - refers-to: internal/server/server.go :: Server, Build, Run, renderDocument and helpers

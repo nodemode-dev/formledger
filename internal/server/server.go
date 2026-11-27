@@ -6,6 +6,8 @@ import (
 	"log/slog"
 
 	"github.com/nodemode-ai/formledger/internal/app"
+	"github.com/nodemode-ai/formledger/internal/auditapi"
+	"github.com/nodemode-ai/formledger/internal/auth"
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/static"
 	"github.com/nodemode-ai/formledger/internal/store"
@@ -21,8 +23,13 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, InstanceID: instanceID,
 	}
+	accounts := auth.New(st, log)
+	accounts.SetDesktopKey(cfg.DesktopKey)
+	s.Deps.Middleware = append(s.Deps.Middleware, accounts.Middleware)
 	s.Modules = []app.Module{
 		health{},
+		accounts.Module(),
+		auditapi.Module(accounts.Audit(), accounts),
 		static.Module(nil),
 	}
 	return s, nil
