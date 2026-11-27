@@ -1,6 +1,5 @@
 .dl {
   --dl-bar-height: 36px;
-  --dl-foot-height: 32px;
   --dl-col-number: 160px;
   --dl-col-date: 112px;
   --dl-col-status: 112px;
@@ -11,20 +10,11 @@
   gap: var(--space-3);
 }
 
-.dl__bar,
-.dl__foot {
+.dl__bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.dl__bar {
   block-size: var(--dl-bar-height);
-}
-
-.dl__foot {
-  block-size: var(--dl-foot-height);
-  justify-content: space-between;
 }
 
 .dl__filter {
