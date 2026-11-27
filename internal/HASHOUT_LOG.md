@@ -183,6 +183,7 @@ internal/cli/customers.go        (v0.5.0) customers list, add, show, update, dea
 - [internal/receivables](#receivables)
 - [internal/series and internal/sales](#sales)
 - [internal/purchase](#purchase)
+- [internal/stock](#stock)
 
 ---
 
