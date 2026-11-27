@@ -960,6 +960,13 @@ Resolve(ctx, q, codeOrID) is the seam for the later selling slices: code first, 
 
 A receivable account must be asset, not a group, active, and in the customer's currency (posting refuses a line whose account has another currency, so a mismatch would only fail later at invoice time). The default, when no code is given: the active, non-group asset account in the customer's currency whose name contains "receivable" (case-insensitive), lowest code first. In the starter chart that is 1200 Accounts receivable. None found is 422 receivable_required. The account is read by SQL rather than through coa so the check can run inside the caller's tx with the currency rule in one place.
 
+### internal/customers/create.go · Create
+- refers-to: internal/customers/create.go :: NewCustomer, Create
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order of checks: fields, then 409 code_taken, then the receivable account (which needs the currency). PaymentTermsDays is a pointer so an explicit 0 (due on receipt) differs from absent (30). The insert trigger is the backstop for the asset and group rule.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
@@ -993,6 +1000,22 @@ Each action is one `store.Tx` on the single writer connection; the success audit
 - logged: v0.5.0 · 2026-11-27
 
 The two tables exactly as the Phase 5 contract gives them, plus indexes by customer, by status and by invoice. An invoice's outstanding amount is its total minus the allocations whose payment is posted; allocations of a cancelled payment stay as history and stop counting.
+
+Triggers: an allocation is inserted into a draft, or into a posted payment while the sum of its allocations stays within its amount (the post and allocate steps check first and name the refusal; the trigger is the backstop). Allocations change or go only while the payment is a draft. Decision (to confirm with the owner): a posted payment's allocations are never removed and there is no unallocate action; a wrong allocation is corrected by cancelling the payment and entering it again. A draft leaves draft only as posted with number, journal entry, poster and time; a posted payment changes only to cancelled with cancelled_by and cancelled_at; a cancelled one never changes.
+
+### internal/payments/payment.go · Payment, Allocation, Get
+- refers-to: internal/payments/payment.go :: Payment, Allocation, scanPayment, Get
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+A payment joins its customer code and deposit account code; allocated is the sum of all its allocations and unallocated is amount minus that. Refusals by a business rule are 422 with their code (refuse); malformed input is 400 (bad).
+
+### internal/payments/reads.go · PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding
+- refers-to: internal/payments/reads.go :: queryAllocations, PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The reads the receivables slice mirrors in its own SQL. Outstanding is the invoice total minus allocations whose payment is posted; InvoiceAllocations lists every allocation with its payment's status so a cancelled one is visible but marked.
 
 ---
 
