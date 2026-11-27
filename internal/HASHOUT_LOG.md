@@ -97,6 +97,7 @@ internal/posting/                (v0.4.0)
 ├── periods.go                   period checks and checkEntry, which runs every check in order
 ├── post.go                      Service, Actor, Post, postInTx, audit journal.post and refusals
 ├── cancel.go                    Cancel: reversal written as a draft, posted, original marked cancelled
+├── compose.go                   PostNew, ReverseIn: post or reverse inside the caller's tx (v0.5.0)
 └── module.go                    POST /api/journal/{id}/post and /cancel behind ledger.post
 internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
@@ -866,6 +867,13 @@ Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open c
 - logged: v0.4.0 · 2026-11-27
 
 B-DOC-05 and B-PERIOD-03. One tx: checkCancellable (already_cancelled, not_posted, is_reversal), checkOriginalPeriodOpen (period_locked when the original's period has been locked since), then the reversal is inserted as a draft with `reverses_id`, its lines copied with debit and credit swapped (0007 only lets lines into a draft), then postInTx runs every posting check on it and gives it its own number from its own date's fiscal year, then the original gets the one UPDATE 0007 allows on a posted entry: status cancelled with reversed_by_id. Audit `journal.cancel` on the original, in the same tx, with both numbers. The date defaults to today in US Eastern (tzdata is embedded by cmd/formledger); a bad date is 400 bad_date before any tx. Because the reversal passes every posting check, an account deactivated or made a group since the original posted blocks the cancel until it is reactivated. B-DOC-09 (dependent documents) has nothing to check yet: no document links to a journal entry in this phase.
+
+### internal/posting/compose.go · PostNew, ReverseIn
+- refers-to: internal/posting/compose.go :: NewEntry, NewLine, PostNew, ReverseIn
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The two seams the selling chain posts through, both inside the caller's `*sql.Tx` so a document's own UPDATE, its number and its audit row commit or roll back with the journal entry. PostNew inserts a draft (created_by is the actor id), its lines numbered 1..n in the order given, then runs the same postInTx a hand-made entry goes through, so it passes exactly the same checks and takes the next JE number; it answers the posted entry. A bad date is 400 bad_date; an empty currency means money.DefaultCurrency. ReverseIn is Cancel's body without the tx and without the audit row: checkCancellable, checkOriginalPeriodOpen, writeReversal, postInTx, the cancel UPDATE; it answers the posted reversal. Neither writes a journal audit row: the calling document writes its own (invoice.post, invoice.cancel). Refusals come back as the ledger's own 422 or 409 error so the caller can pass the code on unchanged.
 
 ### internal/posting/module.go · Mount
 - refers-to: internal/posting/module.go :: Module, actor, cancelBody, Mount
