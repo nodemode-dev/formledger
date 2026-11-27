@@ -1102,6 +1102,13 @@ B-DOC-06. A confirmed or cancelled quote or order can be amended into a new draf
 
 Checks in order: quote or order (`wrong_kind`), a draft (`not_draft`), at least one line (`no_lines`), each line's subtotal plus tax equals its total and the header totals equal the sums (`totals_mismatch`), the customer exists and is active (`customer_inactive`) with the document's currency (`currency_mismatch`), the date in a fiscal year (`no_fiscal_year`, checked here so the message names the document; series.Next refuses the same). The number comes from `series.Next` (SQ or SO, label empty so the series takes the fiscal year's first four characters) inside the same transaction, so a refusal never uses a number. Confirming an amendment cancels the amended document in the same transaction when that one is still confirmed; nothing is written to the ledger.
 
+### internal/salesflow/chain.go · Chain, walkBefore, walkAfter
+- refers-to: internal/salesflow/chain.go :: Chain
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+B-SELL-01 (the source shows what was made from it). Read on `Store.R`. `before` walks up source_id (`source`) and amends_id (`amended`) transitively; `after` walks down every document whose source_id (`made`) or amends_id (`amendment`) is a document already reached, so a quote's chain holds its orders, their amendments and the invoices made from any of them. `of` names the document each row hangs from. Invoices are included, so the chain works for any sales document; payments are not, since they live in L6's tables. A `seen` set and a 200-row cap stop any cycle or runaway.
+
 ---
 
 ## internal/payments {#payments}
