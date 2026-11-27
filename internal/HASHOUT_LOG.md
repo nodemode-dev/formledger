@@ -771,6 +771,29 @@ Written for this slice as a generic chart for a small trading company, parents b
 
 GET needs reports.read; every change needs ledger.post. Each change runs in one transaction on the writer with its audit row: account.create, account.update (detail holds name and active as [before, after]), account.starter (only when something was created). A second starter call answers `{"created":0}` with 200 and writes no audit row. Mounted by one hand-edited line in internal/server/server.go, committed by the orchestrator.
 
+## internal/receivables {#receivables}
+
+### internal/receivables/sql.go · baseCTE, liveCTE
+- refers-to: internal/receivables/sql.go :: baseCTE (inv, pay), liveCTE (live_inv, live_pay, alloc, open_inv, open_pay)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The selling tables (0009 customers, 0011 sales_docs, 0012 payments and payment_allocations) are read with SQL here against the Phase 5 contract; no selling package is imported. An invoice is a sales_docs row of kind invoice; a document or payment counts as of day D when it was posted or later cancelled, its own date is on or before D, and it was not yet cancelled on D. The cancel day is the entry_date of the reversal of its journal entry (the same day the ledger sees), and only when no journal entry is linked, the UTC day of cancelled_at. So a cancelled invoice still counts in an ageing as of a day before its cancellation, and the customer side ties to the receivable accounts on every day, not only today. An allocation counts when both its payment and its invoice count on D and it was made by the end of D in US Eastern (created_at is Unix milliseconds); an allocation to a cancelled invoice therefore drops out and the payment's remainder grows back, which keeps balance = outstanding - unallocated = invoice totals - payment amounts whatever the invoice cancel step does with allocations. ?1 is the day, ?2 the allocation cut-off; every query binds both.
+
+### internal/receivables/module.go · route, date, findCustomer
+- refers-to: internal/receivables/module.go :: Module, route, date, today, endOfDayMS, findCustomer
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Same shape as internal/reports: every route is wrapped in auth.Require(reports.read) and runs on the reader pool Store.R. A date must be a real day written YYYY-MM-DD (400 bad_<key>); no date means today in US Eastern. A customer is named by its id or its code (the id wins if both match), 400 missing_customer when empty, 404 unknown_customer when unknown. allTime (9999-12-31) means every posted document whatever its date.
+
+### internal/receivables/position.go · position
+- refers-to: internal/receivables/position.go :: positionTotalsSQL, positionInvoicesSQL, positionPaymentsSQL, position
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The position takes every posted document (allTime), and counts days past due against today in US Eastern: MAX(0, julianday(today) - julianday(due date)), a whole number of days. An invoice without a due date is due on its own date. Outstanding, unallocated and the balance are summed in SQL; Go only scans.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series
@@ -1057,6 +1080,13 @@ From a confirmed quote only. Dated today in US Eastern (`posting.Today`) or the 
 - logged: v0.5.0 · 2026-11-27
 
 B-DOC-06. A confirmed or cancelled quote or order can be amended into a new draft of the same kind with amends_id, the same source_id and the same date unless another is asked. Refused: a draft (`is_draft`), a document that already has an amendment that is not cancelled (`already_amended`), and a confirmed document something depends on (`has_order`, `has_invoice`). The owner's decision for an order that already has an invoice: amending it is refused; cancel the invoice first (L5 reverses its ledger entry), then amend. The same check runs again when the amendment is confirmed (`amended_has_dependent`), because an invoice can be made from the order in between. Unlike B-DOC-06's wording the amendment gets its number when it is confirmed, from the contract's SQ or SO series, so drafts never use a number.
+
+### internal/salesflow/confirm.go · Confirm, confirmInTx
+- refers-to: internal/salesflow/confirm.go :: confirmInTx
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Checks in order: quote or order (`wrong_kind`), a draft (`not_draft`), at least one line (`no_lines`), each line's subtotal plus tax equals its total and the header totals equal the sums (`totals_mismatch`), the customer exists and is active (`customer_inactive`) with the document's currency (`currency_mismatch`), the date in a fiscal year (`no_fiscal_year`, checked here so the message names the document; series.Next refuses the same). The number comes from `series.Next` (SQ or SO, label empty so the series takes the fiscal year's first four characters) inside the same transaction, so a refusal never uses a number. Confirming an amendment cancels the amended document in the same transaction when that one is still confirmed; nothing is written to the ledger.
 
 ---
 
