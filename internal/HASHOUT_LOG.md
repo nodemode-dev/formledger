@@ -545,6 +545,22 @@ Read-only module in the shape of internal/auditapi. Every route goes through `ro
 
 B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
 
+## internal/cli {#cli}
+
+### internal/cli/client.go · NewClient, Do
+- refers-to: internal/cli/client.go :: NewClient, Client.Do, apiFailure
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is; only a bare 404 means the route is not mounted ("the server does not know this command yet").
+
+### internal/cli/output.go · listOf, str, minor
+- refers-to: internal/cli/output.go :: listOf, str, minor
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The ledger routes were written in parallel with this client, so table mode reads answers loosely: a list may be a bare array or sit under one of a few keys, and a field may be named one of a few ways. Numbers are decoded with UseNumber so amounts stay int64 minor units and never pass through float64. JSON mode prints the server's answer unchanged (indented).
+
 ## internal/money {#money}
 
 ### internal/money/currency.go · currencies
@@ -648,3 +664,10 @@ Takes the tx, never the pool, so it can only run inside the posting transaction.
 - logged: v0.4.0 · 2026-11-27
 
 The journal, fiscal and accounts packages are written in parallel, so this package reads `journal_entries`, `journal_lines`, `periods`, `fiscal_years` and `accounts` with its own SQL against the Phase 4 contract and imports none of them. Entry is this package's JSON for the answer of post and cancel; nullable columns are pointers so JSON shows null. periodFor compares `YYYY-MM-DD` text, which orders like dates; periods of a year do not overlap, and a date in no period returns nil (no error) for checkInPeriod to refuse.
+
+### internal/posting/checks.go · entry-shape checks
+- refers-to: internal/posting/checks.go :: checkDraft, checkLineCount, checkSides, totals, checkBalanced, checkNonZero
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One function per check, one code each: not_draft, too_few_lines, line_sides (a line with both sides or neither), unbalanced (B-LEDGER-02: the message states both totals and the difference in minor units, since internal/money is another slice's half-written package), zero_total. `totals` refuses total_too_large before an int64 sum could wrap. The journal table's CHECK already forbids a line with both sides; checkSides also catches a line of zero on both.
