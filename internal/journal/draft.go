@@ -110,3 +110,61 @@ func Create(ctx context.Context, q store.Querier, in DraftInput, by string) (str
 	}
 	return id, writeLines(ctx, q, id, lines)
 }
+
+func draftStatus(ctx context.Context, q store.Querier, id string) error {
+	var status string
+	err := q.QueryRowContext(ctx, "SELECT status FROM journal_entries WHERE id = ?", id).Scan(&status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errNoEntry
+	}
+	if err != nil {
+		return err
+	}
+	if status != Draft {
+		return httpx.Fail(http.StatusConflict, "not_draft", "this entry is "+status+"; only a draft can be changed or deleted")
+	}
+	return nil
+}
+
+func Update(ctx context.Context, q store.Querier, id string, in DraftInput) error {
+	if err := draftStatus(ctx, q, id); err != nil {
+		return err
+	}
+	if in.Date != nil {
+		if !ValidDate(*in.Date) {
+			return bad("bad_date", "date must be a calendar date written YYYY-MM-DD")
+		}
+		if _, err := q.ExecContext(ctx, "UPDATE journal_entries SET entry_date = ? WHERE id = ?", *in.Date, id); err != nil {
+			return err
+		}
+	}
+	if in.Currency != nil {
+		cur, err := Currency(*in.Currency)
+		if err != nil {
+			return err
+		}
+		if _, err := q.ExecContext(ctx, "UPDATE journal_entries SET currency = ? WHERE id = ?", cur, id); err != nil {
+			return err
+		}
+	}
+	if in.Memo != nil {
+		memo, err := checkMemo(*in.Memo)
+		if err != nil {
+			return err
+		}
+		if _, err := q.ExecContext(ctx, "UPDATE journal_entries SET memo = ? WHERE id = ?", memo, id); err != nil {
+			return err
+		}
+	}
+	if in.Lines == nil {
+		return nil
+	}
+	lines, err := resolveLines(ctx, q, *in.Lines)
+	if err != nil {
+		return err
+	}
+	if _, err := q.ExecContext(ctx, "DELETE FROM journal_lines WHERE entry_id = ?", id); err != nil {
+		return err
+	}
+	return writeLines(ctx, q, id, lines)
+}
