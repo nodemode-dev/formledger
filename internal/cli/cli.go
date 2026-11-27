@@ -30,6 +30,7 @@ func groups() []group {
 	return []group{
 		{"accounts", "the chart of accounts", accountVerbs()},
 		{"customers", "customers and their receivable accounts", customerVerbs()},
+		{"suppliers", "suppliers and their payable accounts", supplierVerbs()},
 		{"items", "items for sale", itemVerbs()}, {"tax", "tax rates in basis points", taxVerbs()},
 		{"year", "fiscal years", yearVerbs()},
 		{"period", "periods and their locks", periodVerbs()},
@@ -44,6 +45,7 @@ func groups() []group {
 		{"payment", "payments received and their allocation to invoices", paymentVerbs()},
 		{"pay", "payments made to suppliers and their allocation to purchase invoices", payVerbs()},
 		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
+		{"payables", "supplier balances, statements, ageing and the tie to the ledger", payablesVerbs()},
 		{"delivery", "delivery notes: stock out of a warehouse against a confirmed sales order", deliveryVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
