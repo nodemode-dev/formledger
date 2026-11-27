@@ -317,3 +317,10 @@ Verbatim from form.md. On Windows the server is placed in a job object with kill
 - logged: v0.5.0 · 2026-11-26
 
 The owner supplied the official artwork on 2026-11-26; the six originals (1024 px, with alpha) are in `assets/brand/`. This set is made from `assets/brand/formledger_icon_dark.png` by resizing with a Lanczos filter: 32, 128, 256 (`128x128@2x.png`) and 512 (`icon.png`) px PNGs, `icon.ico` holding 16, 24, 32, 48, 64, 128 and 256 px, and `icon.icns` holding 16 to 1024 px. Nothing was redrawn. The paths match `bundle.icon` in `tauri.conf.json`. `tauri build` has still not been run here, so the set is unproven in a bundle, and the splash page still shows the name in text where the donor showed its mark. When the artwork changes, remake every file from the new original rather than editing one.
+
+### src/menu.rs · the native menubar
+- refers-to: src/menu.rs :: build, handle, screens, Zoom; src/main.rs :: main
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `src-tauri/src/menu.rs` and its wiring in `src-tauri/src/main.rs` (`manage(menu::Zoom)`, `on_menu_event(menu::handle)`). An item id `cmd:[command]` evaluates `window.__formledgerRun(command)` in the main window, which runs the window command of that id; `zoom:`, `app:reload` and `app:notices` are handled here. The Go menu lists every screen by `cmd:go.[view id]`; the window registers those commands in `web/src/ui/views.ts`. The menubar is still built on macOS only, as before. It has not been compiled: this sandbox has no GTK, so `cargo check` cannot run here.
