@@ -85,6 +85,19 @@ func (a Amount) Cmp(b Amount) (int, error) {
 	return 0, nil
 }
 
+func Sum(code string, amounts ...Amount) (Amount, error) {
+	total, err := New(0, code)
+	if err != nil {
+		return Amount{}, err
+	}
+	for _, a := range amounts {
+		if total, err = total.Add(a); err != nil {
+			return Amount{}, err
+		}
+	}
+	return total, nil
+}
+
 func AddMinor(a, b int64) (int64, error) {
 	s := a + b
 	if (b > 0 && s < a) || (b < 0 && s > a) {

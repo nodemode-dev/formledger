@@ -95,7 +95,7 @@ internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
 ├── parse.go                     Parse: decimal string to minor units, no floats
 ├── format.go                    Format and FormatGrouped: minor units to text
-├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
+├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, Sum, AddMinor, SubMinor
 ├── allocate.go                  Allocate: split by weights, largest remainder
 ├── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
 └── rate.go                      MulRate with HalfEven or HalfUp rounding, integers only
@@ -648,7 +648,7 @@ The magnitude of a negative is taken by `magnitude` (rate.go) as `uint64(-(minor
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-Every method that combines two amounts checks the code first and answers ErrCurrencyMismatch, never a converted or mixed sum. Overflow is detected by the sign of the result (Go integers wrap silently) and answers ErrOverflow instead of a wrong number; Neg refuses MinInt64 for the same reason. Cmp returns an error with the order so a mismatched comparison cannot be read as equal. AddMinor and SubMinor are exported for ledgers that sum bare INTEGER columns.
+Every method that combines two amounts checks the code first and answers ErrCurrencyMismatch, never a converted or mixed sum. Overflow is detected by the sign of the result (Go integers wrap silently) and answers ErrOverflow instead of a wrong number; Neg refuses MinInt64 for the same reason. Cmp returns an error with the order so a mismatched comparison cannot be read as equal. AddMinor and SubMinor are exported for ledgers that sum bare INTEGER columns. Sum takes the expected code first, so an empty list still answers a zero in that currency and any stray code is refused.
 
 ### internal/money/allocate.go · Allocate
 - refers-to: internal/money/allocate.go :: Allocate
