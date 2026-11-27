@@ -818,6 +818,13 @@ One event stream per customer over all time: invoice (debit its total, on its da
 
 Days = julianday(asOf) - julianday(due date, or invoice date with by=date, B-SELL-11), whole days. Buckets: current (0 or less, not yet due), 1-30, 31-60, 61-90, over 90. Unallocated payments are their own negative column and are not netted into any bucket: a payment allocated to nothing has no due date, and putting it against the oldest bucket would hide an overdue invoice the customer has not settled. The row total is outstanding plus that negative column, the customer's balance. Column totals are window sums partitioned by currency, so two currencies are never added; Go keeps the first totals row it sees per currency. Only customers with something outstanding or unallocated appear. Everything is the position as of asOf (liveCTE with ?1 = asOf).
 
+### internal/receivables/reconcile.go · reconcileSQL, reconcile
+- refers-to: internal/receivables/reconcile.go :: reconcileSQL, reconcile
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+B-LEDGER-05. The receivable accounts are the distinct receivable_account_id of customers. Customer side per account: invoice totals minus payment amounts that count as of asOf (equal to outstanding minus unallocated, without the allocations). Ledger side: debit minus credit of lines on that account in entries posted or cancelled with entry_date on or before asOf, exactly as internal/reports counts them. One row per account plus totals as window sums; agrees only when every row and the total differ by zero. A manual journal entry on a receivable account shows up as a difference, by design.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series

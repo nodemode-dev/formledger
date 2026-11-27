@@ -47,6 +47,7 @@ func (m module) Mount(rt *httpx.Router, d *app.Deps) error {
 	m.route(rt, db, "GET /api/receivables/customers/{id}", position)
 	m.route(rt, db, "GET /api/receivables/statement", customerStatement)
 	m.route(rt, db, "GET /api/receivables/ageing", receivablesAgeing)
+	m.route(rt, db, "GET /api/receivables/reconcile", reconcile)
 	return nil
 }
 
