@@ -12,11 +12,12 @@ import (
 	"time"
 )
 
-const Usage = "print KIND NUMBER [--out FILE] [--token-file FILE]"
+const Usage = "print KIND NUMBER [--out FILE] [--token-file FILE], or print statement CUSTOMER [--from DATE] [--to DATE]"
 
 func Command(args []string, out io.Writer) error {
 	var pos []string
 	var file, tokenFile string
+	q := url.Values{}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if !strings.HasPrefix(a, "-") {
@@ -36,6 +37,8 @@ func Command(args []string, out io.Writer) error {
 			file = v
 		case "token-file":
 			tokenFile = v
+		case "from", "to":
+			q.Set(k, v)
 		default:
 			return fmt.Errorf("unknown flag --%s", k)
 		}
@@ -43,7 +46,7 @@ func Command(args []string, out io.Writer) error {
 	if len(pos) != 2 {
 		return errors.New("usage: " + Usage)
 	}
-	if _, ok := kinds[pos[0]]; !ok {
+	if _, ok := kinds[pos[0]]; !ok && pos[0] != "statement" {
 		names := make([]string, 0, len(kinds))
 		for k := range kinds {
 			names = append(names, k)
@@ -66,7 +69,7 @@ func Command(args []string, out io.Writer) error {
 	if token == "" {
 		return errors.New("no app token: set FORMLEDGER_TOKEN or pass --token-file")
 	}
-	req, err := http.NewRequest(http.MethodGet, base+"/api/print/"+pos[0]+"/"+url.PathEscape(pos[1])+".pdf", nil)
+	req, err := http.NewRequest(http.MethodGet, base+"/api/print/"+pos[0]+"/"+url.PathEscape(pos[1])+".pdf?"+q.Encode(), nil)
 	if err != nil {
 		return err
 	}
