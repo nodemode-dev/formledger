@@ -979,6 +979,13 @@ One Store.Tx: checkPostable (409 not_draft; 422 no_lines, not_positive, customer
 
 Decision for the owner, to confirm: an invoice with allocations from posted payments is refused with 422 has_allocations; it is never cancelled around them, so no payment is left pointing at a cancelled invoice. The path that restores every balance is cancel the payment (its reversal takes the receivable back up), then cancel the invoice. One Store.Tx: 409 already_cancelled or not_posted, the allocation check, posting.ReverseIn on journal_entry_id (memo "Cancellation of invoice SI-..." unless one is given, date default today), then the one UPDATE 0011 allows (status cancelled, cancelled_by, cancelled_at), then audit `invoice.cancel` with both entry numbers. A locked period refuses with the ledger's own period_locked and leaves the invoice posted.
 
+### internal/invoicing/module.go · Mount, Get
+- refers-to: internal/invoicing/module.go :: Module, actor, optional, View, Get, Mount
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Shape of internal/posting/module.go. `GET /api/sales/invoices/{id}` needs reports.read and reads on Store.R: the invoice, `outstanding` and `journalEntryNumber`. `POST /api/sales/docs/{id}/make-invoice` needs sales.draft (body optional {date}) and answers 201. `POST /api/sales/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need sales.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
@@ -1149,6 +1156,13 @@ Customer by code (unknown_customer, inactive_customer); the payment's currency i
 - logged: v0.5.0 · 2026-11-27
 
 Same shape as journal.List: newest first by (pay_date, created_at, id), keyset cursor with ID "date|id" and At created_at, limit 1 to 200 (default 50), filters status and customer code.
+
+### internal/payments/allocate.go · checkAllocations
+- refers-to: internal/payments/allocate.go :: AllocationInput, findInvoice, checkAllocations, insertAllocations
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+An allocation names the invoice by id or number. Order of checks, first refusal wins: invoice_required (400), bad_amount (400, not an integer), bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_customer, currency_mismatch, duplicate_invoice (UNIQUE (payment_id, invoice_id) means one allocation per invoice per payment), over_outstanding, over_payment (running total including the payment's existing allocations). sales_docs is read with SQL against the contract; the sales packages are not imported.
 
 ---
 
