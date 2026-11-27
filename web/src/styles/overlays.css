@@ -47,8 +47,12 @@
 }
 
 .toast.is-leaving {
-  grid-template-rows: 0fr;
   opacity: 0;
+  transform: translateY(8px);
+}
+
+.toast.is-leaving:not(:last-child) {
+  grid-template-rows: 0fr;
 }
 
 .toast__clip {

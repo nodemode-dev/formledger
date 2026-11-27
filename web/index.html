@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-route="home">
+<html lang="en" data-theme="dark" data-route="home" data-screen="pending">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -14,6 +14,50 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
+    <main class="gate gate--setup" aria-labelledby="setup-title">
+      <form class="card" data-form="setup" novalidate>
+        <span class="brand__mark"><i data-icon="logo"></i></span>
+        <h1 class="card__title" id="setup-title">Set up FormLedger</h1>
+        <p class="card__lead">Create the owner of this copy. The owner manages people and settings.</p>
+        <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
+        <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
+        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <p class="form__error" data-error role="alert"></p>
+        <button class="btn btn--primary" type="submit">Create the owner</button>
+      </form>
+    </main>
+    <main class="gate gate--signin" aria-labelledby="signin-title">
+      <form class="card" data-form="signin" novalidate>
+        <span class="brand__mark"><i data-icon="logo"></i></span>
+        <h1 class="card__title" id="signin-title">Sign in to FormLedger</h1>
+        <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
+        <p class="form__error" data-error role="alert"></p>
+        <button class="btn btn--primary" type="submit">Sign in</button>
+      </form>
+    </main>
+    <main class="gate gate--unlock" aria-labelledby="unlock-title">
+      <form class="card" data-form="unlock" novalidate>
+        <span class="brand__mark"><i data-icon="lock"></i></span>
+        <h1 class="card__title" id="unlock-title">FormLedger is locked</h1>
+        <p class="card__lead">Enter the owner's password to open this window.</p>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
+        <p class="form__error" data-error role="alert"></p>
+        <button class="btn btn--primary" type="submit">Unlock</button>
+      </form>
+    </main>
+    <main class="gate gate--invite" aria-labelledby="invite-title">
+      <form class="card" data-form="invite" novalidate>
+        <span class="brand__mark"><i data-icon="logo"></i></span>
+        <h1 class="card__title" id="invite-title">Join FormLedger</h1>
+        <p class="card__lead" data-ref="invite-lead"></p>
+        <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
+        <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
+        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <p class="form__error" data-error role="alert"></p>
+        <button class="btn btn--primary" type="submit">Create my account</button>
+      </form>
+    </main>
     <div id="app" class="app">
       <aside class="sidebar" aria-label="Sidebar">
         <div class="sidebar__inner">
@@ -25,12 +69,17 @@
             <a class="sb-item" href="/" data-ref="nav-home" aria-current="page">
               <span class="sb-icon"><i data-icon="home"></i></span><span class="sb-label">Home</span>
             </a>
+            <a class="sb-item" href="/" data-ref="nav-account">
+              <span class="sb-icon"><i data-icon="user"></i></span><span class="sb-label">Account</span>
+            </a>
           </nav>
         </div>
       </aside>
       <main class="sheet">
         <header class="topbar">
-          <span class="topbar__title">Home</span>
+          <span class="topbar__title" data-ref="topbar-title">Home</span>
+          <span class="who"><span class="who__role" data-ref="who-role"></span><span class="who__name" data-ref="who-name"></span></span>
+          <button class="btn btn--quiet" type="button" data-ref="signout">Sign out</button>
         </header>
         <div class="scroller">
           <section class="view view--home" aria-labelledby="home-title">
@@ -44,6 +93,48 @@
                 <span class="status__text" data-ref="status-text"></span>
                 <span class="status__version" data-ref="status-version"></span>
               </p>
+            </div>
+          </section>
+          <section class="view view--account" aria-labelledby="account-title">
+            <div class="home">
+              <h1 class="home__title" id="account-title">Account</h1>
+              <dl class="facts">
+                <dt>Name</dt><dd data-ref="acct-name"></dd>
+                <dt>Email</dt><dd data-ref="acct-email"></dd>
+                <dt>Role</dt><dd data-ref="acct-role"></dd>
+              </dl>
+              <section class="panel" data-ref="claim" hidden aria-labelledby="claim-title">
+                <h2 class="panel__title" id="claim-title">Claim this copy</h2>
+                <p class="card__lead">This window opened without an account. Give the owner an email and a password so this copy can be locked and other people can be invited.</p>
+                <form class="form" data-form="claim" novalidate>
+                  <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
+                  <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" /></label>
+                  <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+                  <p class="form__error" data-error role="alert"></p>
+                  <button class="btn btn--primary" type="submit">Claim this copy</button>
+                </form>
+              </section>
+              <section class="panel" data-ref="lock" hidden aria-labelledby="lock-title">
+                <h2 class="panel__title" id="lock-title">App lock</h2>
+                <form class="form" data-form="lock" novalidate>
+                  <label class="switch"><input type="checkbox" name="enabled" role="switch" /><span class="switch__text">Ask for the owner's password when the window opens</span></label>
+                  <p class="form__error" data-error role="alert"></p>
+                </form>
+              </section>
+              <section class="panel" data-ref="people" hidden aria-labelledby="people-title">
+                <h2 class="panel__title" id="people-title">People</h2>
+                <form class="form form--row" data-form="invite-new" novalidate>
+                  <label class="field"><span class="field__label">Email, optional</span><input class="input" name="email" type="email" autocomplete="off" /></label>
+                  <label class="field"><span class="field__label">Role</span><select class="input" name="role"><option value="accountant">accountant</option><option value="sales">sales</option><option value="purchasing">purchasing</option><option value="stock">stock</option><option value="viewer" selected>viewer</option></select></label>
+                  <button class="btn btn--primary" type="submit">Invite</button>
+                  <p class="form__error" data-error role="alert"></p>
+                </form>
+                <div class="link-row">
+                  <input class="input" data-ref="invite-link" readonly aria-label="Invitation link" placeholder="The link to send appears here" />
+                  <button class="btn" type="button" data-ref="invite-copy" disabled>Copy link</button>
+                </div>
+                <ul class="invites" data-ref="invites" aria-label="Open invitations"><li class="invite-empty" data-ref="invites-empty">No open invitations</li></ul>
+              </section>
             </div>
           </section>
         </div>

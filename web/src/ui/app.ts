@@ -1,6 +1,7 @@
 import type { Engine, Health } from "../engine";
 import { delayedIndicator, ref, setAttr, setText } from "./dom";
 import { dismissToast, toast } from "./toast";
+import { mountAccount } from "./account";
 
 const SERVER_TOAST = "server-health";
 
@@ -39,13 +40,13 @@ function bindStatus(engine: Engine): void {
     }
     setAttr(line, "data-phase", health.phase);
     setText(text, statusText(health));
-    setText(version, health.version ? `v${health.version}` : "");
+    setText(version, health.version ? `v${health.version.replace(/^v/, "")}` : "");
     if (health.phase === "ok") {
       if (!wasOk) dismissToast(SERVER_TOAST);
       wasOk = true;
     } else if (wasOk) {
       wasOk = false;
-      toast({ id: SERVER_TOAST, tone: "warning", message: "The server stopped answering. Retrying." });
+      toast({ id: SERVER_TOAST, tone: "warning", message: "The server stopped answering. Retrying.", durationMs: 0 });
     }
   });
 }
@@ -70,4 +71,5 @@ function bindNav(engine: Engine): void {
 export function mountApp(engine: Engine): void {
   bindNav(engine);
   bindStatus(engine);
+  mountAccount(engine);
 }
