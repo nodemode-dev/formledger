@@ -696,6 +696,13 @@ Lines are selected by the entry's period_id, the period the posting step stamped
 
 Each check is one SQL query that returns the ids of the entries that fail it; an empty list is a pass, and the answer's ok is the AND of all checks. lines_have_accounts looks at every line, drafts included, because a dangling account id is wrong in any state; foreign keys normally prevent it, so the check catches a database edited outside the app or opened with foreign_keys off.
 
+### internal/reports/verify.go · posting-state checks and grandTotalsSQL
+- refers-to: internal/reports/verify.go :: entryChecks (posted_have_number_and_period, cancelled_have_reversal), grandTotalsSQL
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+A cancelled entry was posted first, so the number-and-period check covers posted and cancelled alike, and a period_id that names no period fails it. A cancelled entry passes only when reversed_by_id names an entry that is posted and whose reverses_id names it back. grand_totals_agree has no entry ids: it compares the SQL totals of every counted line, which also come back as totalDebit and totalCredit.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series
