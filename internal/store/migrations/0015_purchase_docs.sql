@@ -142,3 +142,10 @@ WHEN OLD.status = 'cancelled'
 BEGIN
 	SELECT RAISE(ABORT, 'purchase: a cancelled document cannot be changed');
 END;
+
+CREATE TRIGGER purchase_docs_receipt_warehouse BEFORE UPDATE ON purchase_docs
+WHEN OLD.status = 'draft' AND NEW.status = 'posted'
+	AND NEW.kind = 'receipt' AND NEW.warehouse_id IS NULL
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a goods receipt must name a warehouse before it is posted');
+END;
