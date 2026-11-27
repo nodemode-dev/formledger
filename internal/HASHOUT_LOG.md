@@ -937,6 +937,13 @@ Columns exactly as the Phase 5 contract; five other slices read this table by SQ
 
 Code and name rules copied from internal/coa/account.go so customers and accounts read alike (1 to 20 letters, digits, dots, hyphens; name 1 to 120). Currency must satisfy money.Known; empty means money.DefaultCurrency. Terms 0 to 365 days, default 30 as in the table. Email, phone, address and tax id are free text up to 500 characters; an email, when given, must parse as one bare address (net/mail) so later mail features do not meet display names.
 
+### internal/customers/read.go · Get, ByCode, Resolve, List
+- refers-to: internal/customers/read.go :: Get, ByCode, Resolve, ParseFilter, List
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Resolve(ctx, q, codeOrID) is the seam for the later selling slices: code first, then id; an unknown one is 422 unknown_customer (a bad reference in a body), while Get and ByCode answer 404 customer_not_found. q nil reads from Store.R; pass the tx to read inside a transaction. List orders by code, which is unique, so the keyset cursor is just the last code (httpx.Cursor.ID). `q` matches code or name with LIKE, % and _ escaped; SQLite LIKE is case-insensitive for ASCII only.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
