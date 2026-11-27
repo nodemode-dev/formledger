@@ -46,7 +46,26 @@
 .sidebar__nav {
   display: grid;
   align-content: start;
-  row-gap: var(--space-1);
+  row-gap: 0;
+  min-block-size: 0;
+  padding-block-end: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-gutter: stable;
+}
+
+.sidebar__nav .sb-views {
+  row-gap: 0;
+}
+
+.sidebar__nav .sb-group {
+  padding: var(--space-4) var(--space-2) var(--space-1);
+}
+
+.sidebar__nav .sb-group:first-child {
+  padding-block-start: var(--space-3);
 }
 
 .sb-item {
@@ -74,7 +93,18 @@
 
 .sb-item[aria-current="page"] {
   color: var(--text);
-  background: var(--active);
+  font-weight: var(--weight-medium);
+  background: var(--accent-wash);
+}
+
+.sb-item[aria-current="page"] .sb-icon {
+  color: var(--accent);
+}
+
+.sb-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .sheet {
@@ -95,6 +125,9 @@
 }
 
 .topbar__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-muted);
