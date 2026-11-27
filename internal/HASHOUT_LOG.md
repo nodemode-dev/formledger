@@ -1122,6 +1122,13 @@ The reads the receivables slice mirrors in its own SQL. Outstanding is the invoi
 
 Customer by code (unknown_customer, inactive_customer); the payment's currency is always the customer's. Amount goes through journal.Amount so only a JSON integer is taken, then must be positive. Deposit account rule: the code given, else DefaultDepositCode 1120 (the starter chart's "Bank account"); it must exist, be an asset, not a group, active, and in the payment's currency (bad_deposit_account, inactive_account, currency_mismatch, deposit_required when 1120 is missing). PATCH replaces the whole draft. Delete answers the payment as it was so the audit row keeps it.
 
+### internal/payments/list.go · ParseFilter, List
+- refers-to: internal/payments/list.go :: Filter, ParseFilter, List
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Same shape as journal.List: newest first by (pay_date, created_at, id), keyset cursor with ID "date|id" and At created_at, limit 1 to 200 (default 50), filters status and customer code.
+
 ---
 
 ## internal/taxrates and internal/items {#items}
