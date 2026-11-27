@@ -61,6 +61,7 @@
 
 .df-status {
   flex: none;
+  display: inline-flex;
   inline-size: var(--df-busy-w);
   justify-content: center;
 }
