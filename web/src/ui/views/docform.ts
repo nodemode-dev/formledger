@@ -74,7 +74,7 @@ function emptyTotals(): GridTotals {
   return { lines: [], subtotal: 0, tax: 0, total: 0 };
 }
 
-function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headActions: HTMLElement): (params: URLSearchParams) => void {
   const firstKind = spec.kinds[0]?.id ?? "order";
   let doc: Doc | null = null;
   let newKind = firstKind;
@@ -84,10 +84,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
 
   const kindSelect = h("select", { class: "input df-kind", attrs: { "aria-label": "Kind" } });
   for (const k of spec.kinds) kindSelect.append(h("option", { attrs: { value: k.id }, text: k.label }));
-  const numberText = h("h2", { class: "df-number", text: "New draft" });
+  const shellTitle = host.closest(".page")?.querySelector<HTMLElement>(".page__title") ?? null;
+  const numberText = shellTitle ?? h("h2", { class: "df-number", text: "New draft" });
+  numberText.classList.add("df-number");
   const statusText = h("span", { class: "badge df-status", attrs: { "data-status": "draft", "data-tone": "muted" }, text: "Draft" });
   const busyText = h("span", { class: "df-busy", attrs: { "aria-live": "polite" }, text: "Working" });
-  const head = h("div", { class: "page__head df-head" }, h("div", { class: "df-title" }, numberText, statusText, busyText), h("div", { class: "page__actions" }, kindSelect));
+  const title = h("div", { class: "df-title" }, statusText, busyText);
+  if (shellTitle) shellTitle.after(title);
+  else title.prepend(numberText);
+  headActions.append(kindSelect);
 
   const partyHost = h("div", { class: "df-picker" });
   const dateInput = h("input", { class: "input", attrs: { type: "date", required: "" } });
@@ -119,7 +124,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
   const makeBtns = new Map(spec.makes.map((m) => [m.key, button(m.label, GLYPHS.make)]));
   const actions = h("div", { class: "df-actions" }, saveBtn, confirmBtn, cancelBtn, amendBtn, h("span", { class: "df-actions__gap" }), ...makeBtns.values());
 
-  root.append(head, fields, gridHost, errorLine, actions);
+  root.append(fields, gridHost, errorLine, actions);
   host.append(root);
 
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
@@ -317,8 +322,8 @@ function formView(family: Family): ViewDef {
     title: spec.title,
     group: family === "sales" ? "Selling" : "Buying",
     nav: false,
-    mount(host, ctx) {
-      show = mountForm(spec, host, ctx);
+    mount(host, ctx, actions) {
+      show = mountForm(spec, host, ctx, actions);
     },
     show(params) {
       show?.(params);

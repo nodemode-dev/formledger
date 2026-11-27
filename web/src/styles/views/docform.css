@@ -8,9 +8,9 @@
   --df-party-w: 280px;
   --df-error-h: calc(var(--text-sm) * var(--leading) * 2);
   --df-actions-h: calc(var(--control) + var(--space-4));
-  --df-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + var(--text-lg) * var(--leading));
+  --df-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + max(var(--control), var(--text-lg) * var(--leading)));
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   row-gap: var(--space-3);
   block-size: max(calc(100dvh - var(--df-chrome)), calc(var(--row) * 16));
   min-inline-size: 0;
@@ -24,7 +24,14 @@
   block-size: var(--df-head-h);
 }
 
+.page__head > .page__title.df-number {
+  flex: none;
+}
+
 .df-title {
+  flex: none;
+  margin-inline-end: auto;
+  inline-size: calc(var(--df-busy-w) * 2 + var(--space-8));
   display: flex;
   align-items: center;
   column-gap: var(--space-3);
@@ -54,7 +61,7 @@
 
 .df-status {
   flex: none;
-  min-inline-size: var(--df-busy-w);
+  inline-size: var(--df-busy-w);
   justify-content: center;
 }
 
@@ -72,12 +79,24 @@
 .df-fields {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  align-items: end;
+  align-items: start;
   gap: var(--space-2) var(--space-3);
 }
 
 .df-field {
+  display: grid;
+  row-gap: var(--space-1);
   min-inline-size: 0;
+}
+
+.df-field > .picker {
+  display: grid;
+  row-gap: var(--space-1);
+  margin: 0;
+}
+
+.df-fields .input {
+  block-size: var(--control);
 }
 
 .df-field--party {
