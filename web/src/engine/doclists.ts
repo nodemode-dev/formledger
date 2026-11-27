@@ -90,11 +90,15 @@ export async function loadPage(api: Api, spec: DocListSpec, status: DocStatus | 
   if (status) q.set("status", status);
   q.set("limit", String(PAGE_SIZE));
   if (cursor) q.set("cursor", cursor);
-  const [out, names] = await Promise.all([
+  let [out, names] = await Promise.all([
     api.call<Record<string, unknown>>("GET", `${spec.path}?${q.toString()}`),
     spec.key === "notes" ? customers(api) : Promise.resolve(new Map<string, string>()),
   ]);
   const raw = (out[spec.key] as RawDoc[] | null) ?? [];
+  if (spec.key === "notes" && raw.some((d) => d.customerId && !names.has(d.customerId))) {
+    forgetParties();
+    names = await customers(api);
+  }
   const rows = raw.map((d) => ({
     id: d.id,
     number: d.number ?? "",
