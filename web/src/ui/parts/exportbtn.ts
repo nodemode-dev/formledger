@@ -30,6 +30,7 @@ export function exportUrl(name: string, params: Record<string, string> = {}): st
 
 export function mountExport(actions: HTMLElement, spec: ExportSpec): HTMLButtonElement {
   const btn = h("button", { class: "btn btn--quiet exportbtn", attrs: { type: "button", title: "Download what this screen shows as a CSV file", "data-export": spec.name } }, iconNode("trayIn"), h("span", { text: "Export CSV" }));
+  btn.style.cssText = "display:inline-flex;align-items:center;gap:var(--space-1);white-space:nowrap;flex:none";
   if (spec.can && !spec.can()) btn.hidden = true;
   let busy = false;
   btn.addEventListener("click", async () => {
