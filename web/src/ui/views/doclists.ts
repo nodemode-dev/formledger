@@ -61,15 +61,12 @@ function listView(spec: DocListSpec): ViewDef {
     title: spec.title,
     group: spec.group,
     nav: true,
-    mount(host, c) {
+    mount(host, c, actions) {
       ctx = c;
-      const head = h("div", { class: "page__head dl__head" });
-      const actions = h("div", { class: "page__actions" });
       if (spec.newAction && ctx.can(spec.newAction)) {
         const add = h("button", { class: "btn btn--primary dl__new", attrs: { type: "button" } }, plusIcon(), h("span", { text: "New" }));
         add.addEventListener("click", () => ctx.go(spec.form, { kind: spec.kind }));
         actions.append(add);
-        head.append(actions);
       }
       filter = h("select", { class: "input dl__filter", attrs: { id: `dl-status-${spec.id}` } }, h("option", { attrs: { value: "" }, text: "All statuses" }), ...STATUSES.map((s) => h("option", { attrs: { value: s }, text: STATUS_LABEL[s] })));
       filter.addEventListener("change", () => ctx.go(spec.id, filter.value ? { status: filter.value } : {}));
@@ -78,7 +75,7 @@ function listView(spec: DocListSpec): ViewDef {
       more = h("button", { class: "btn btn--quiet dl__more", attrs: { type: "button", disabled: "" }, text: "Load more" });
       more.addEventListener("click", () => void run(true));
       if (spec.paged) bar.append(more);
-      const root = h("div", { class: "page page--fill dl" }, head, bar);
+      const root = h("div", { class: "page page--fill dl" }, bar);
       table = mountTable<DocRow>(root, {
         label: spec.title,
         rowKey: (r) => r.id,

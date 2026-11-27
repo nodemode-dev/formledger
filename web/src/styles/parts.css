@@ -95,13 +95,14 @@
   padding: 0;
 }
 
-.page__body > .page--fill > .page__head:not(:has(.page__title)) {
-  align-self: flex-end;
-  margin-block-start: calc(-1 * (var(--control) + var(--space-4)));
+.tbl-wrap {
+  container-type: size;
+  min-block-size: calc(var(--row) * 6);
+  min-inline-size: 0;
 }
 
-.page__body > .page--fill > .page__head:not(:has(.page__title)):empty {
-  display: none;
+.tbl-wrap > .tbl--grow[data-foot] {
+  --tbl-block: max(calc(var(--row) * 6), 100cqb);
 }
 
 .page__head {
