@@ -47,6 +47,7 @@ func (m module) Mount(rt *httpx.Router, d *app.Deps) error {
 	m.route(rt, db, "GET /api/reports/general-ledger", ledger)
 	m.route(rt, db, "GET /api/reports/balances", balances)
 	m.route(rt, db, "GET /api/reports/period-activity", activity)
+	m.route(rt, db, "GET /api/reports/verify", verify)
 	return nil
 }
 

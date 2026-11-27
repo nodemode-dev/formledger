@@ -95,7 +95,8 @@ internal/money/                  (v0.4.0)
 ├── format.go                    Format and FormatGrouped: minor units to text
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
 ├── allocate.go                  Allocate: split by weights, largest remainder
-└── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
+├── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
+└── rate.go                      MulRate with HalfEven or HalfUp rounding, integers only
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
 ├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
