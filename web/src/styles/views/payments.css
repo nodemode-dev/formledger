@@ -33,6 +33,7 @@
 }
 
 .pay__number {
+  min-inline-size: var(--pay-col-number);
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
