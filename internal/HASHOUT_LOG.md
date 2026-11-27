@@ -913,6 +913,15 @@ Decision (to confirm with the owner): the lock runs through a year in order. Loc
 
 Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post (owner, accountant). Each change and its audit row (fiscal.year_create, period.lock, period.unlock) share one store.Tx on the writer. Mounted by one line in internal/server/server.go: `fiscal.Module(accounts)`.
 
+## internal/customers {#customers}
+
+### internal/store/migrations/0009_customers.sql · customers
+- refers-to: internal/store/migrations/0009_customers.sql :: customers, customers_receivable_insert, customers_receivable_update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Columns exactly as the Phase 5 contract; five other slices read this table by SQL. SQLite can express the receivable rule at insert time, so the database enforces it: a BEFORE INSERT trigger and a BEFORE UPDATE OF receivable_account_id twin RAISE(ABORT) unless the account exists, is type asset and is_group 0. The service checks the same first so a person gets a named 422; the triggers are the backstop. Indexes: name for the search, (active, code) for the filtered list, receivable_account_id for later ledger joins.
+
 ---
 
 ## internal/payments {#payments}
