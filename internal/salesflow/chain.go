@@ -10,15 +10,15 @@ import (
 const chainLimit = 200
 
 type ChainDoc struct {
-	ID       string  `json:"id"`
-	Kind     string  `json:"kind"`
-	Number   *string `json:"number"`
-	Date     string  `json:"date"`
-	Status   string  `json:"status"`
-	Total    int64   `json:"total"`
-	Currency string  `json:"currency"`
-	SourceID *string `json:"sourceId"`
-	AmendsID *string `json:"amendsId"`
+	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
+	Number    *string `json:"number"`
+	Date      string  `json:"date"`
+	Status    string  `json:"status"`
+	Total     int64   `json:"total"`
+	Currency  string  `json:"currency"`
+	SourceID  *string `json:"sourceId"`
+	AmendsID  *string `json:"amendsId"`
 	Relation  string  `json:"relation"`
 	Of        string  `json:"of"`
 	CreatedAt int64   `json:"createdAt"`
