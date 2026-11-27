@@ -1,46 +1,60 @@
 .ls {
-  --ls-field: 36px;
-  --ls-label: 20px;
-  --ls-status: 24px;
-  --ls-above: 250px;
-  --tbl-block: max(calc(var(--row) * 8), calc(100dvh - var(--ls-above)));
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-3);
-}
-
-.ls__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3);
-  block-size: calc(var(--ls-field) + var(--ls-label) + var(--space-1));
-  overflow: hidden;
+  --ls-date: 144px;
+  --ls-select: 240px;
+  --ls-status: 22ch;
+  --ls-badge: 18ch;
 }
 
 .ls__field {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .ls__label {
-  block-size: var(--ls-label);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-.ls__input {
-  inline-size: 220px;
-  block-size: var(--ls-field);
+.ls__date {
+  inline-size: var(--ls-date);
+}
+
+.ls__select {
+  inline-size: var(--ls-select);
+}
+
+.ls__bar {
+  column-gap: var(--space-4);
 }
 
 .ls__status {
-  margin: 0;
-  block-size: var(--ls-status);
-  line-height: var(--ls-status);
+  inline-size: var(--ls-status);
   font-size: var(--text-sm);
-  white-space: nowrap;
+  color: var(--text-muted);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ls__badge {
+  inline-size: var(--ls-badge);
+  justify-content: center;
+}
+
+.ls__badge:empty {
+  visibility: hidden;
+}
+
+.ls__table {
+  container-type: size;
+}
+
+.ls__table .tbl {
+  --tbl-block: max(calc(var(--row) * 6), 100cqb);
+}
+
+.ls__table[data-ageing] .tbl tfoot td:nth-child(n + 5):nth-child(-n + 8) {
+  color: var(--warning);
 }
