@@ -32,6 +32,7 @@ FormLedger is the financial counterpart of form.md. It uses form.md's tokens, sh
 - A field is `.field`: label above, control below, optional hint or error line under it with reserved height. Fields sit on a grid of equal columns; short values (code, date, currency, terms) get short fields, names and addresses get wide ones.
 - A form never clips: if it is taller than its box, the box scrolls and the actions stay pinned at its foot (`.form__actions`).
 - Actions are trailing aligned at the foot: quiet buttons first, the primary button last. A destructive action is quiet and takes `--danger` on hover; it is never the primary.
+- Text, date and select fields follow form.md `web/src/styles/forms.css` (`.input`, `.select`): surface fill, `--border` edge, `--radius-sm`, `--space-3` inline padding, `--text-md` text, a `--border-strong` edge on hover, an accent edge with a 3 px `--accent-wash` ring on focus, `--danger` edge when invalid, a muted fill when disabled, and the native select's drawn arrow; checkboxes take `accent-color: var(--accent)` as in form.md `settings.css`. Rules live in `web/src/styles/base.css`.
 - Required fields are marked in the label. An error names the field and says what to do.
 - A document form reads top to bottom as the paper would: who and when in a header block, the lines, then totals trailing aligned under the amount column, then the actions.
 
@@ -44,6 +45,7 @@ FormLedger is the financial counterpart of form.md. It uses form.md's tokens, sh
 ## Where FormLedger differs from form.md, and why
 
 - Tables are denser than form.md's database table: rows stay `--row` (30 px) and never stretch to fill the box, because a ledger is read as a column of numbers and more rows on screen is the point. Empty space under the rows is filler, and the totals row sits at the foot (`data-foot`, `--tbl-rows`, `.tbl-wrap`).
+- Fields are `--control` (28 px) high, not form.md's 34 px, so setup forms, the document form and the toolbars keep their measured heights.
 - form.md uses the large head on Home only; FormLedger puts it on every screen so each one says what it is for, since most people open a finance screen to do one job.
 
 ## What never happens
