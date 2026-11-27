@@ -41,7 +41,7 @@ FormLedger is the financial counterpart of form.md. It uses form.md's tokens, sh
 ## The shell
 
 - The top bar holds back and forward, then the breadcrumb (the sidebar group, a tile, the screen title), as in form.md. It carries no name, role or sign out. Who you are lives in the user chip at the foot of the sidebar (avatar, name, a "more" mark); it opens a menu with Account (the role as a muted hint), the theme choice (system, light, dark) and Sign out.
-- The sidebar groups are the business areas. The current screen is marked with the accent wash and an accent icon.
+- The sidebar is short, as in form.md: Search, Home and Dashboards at the top, then the selling and buying documents, then a foot with Reports, Setup, Templates and the user chip. Reports and Setup are hub pages of cards, one per screen; every screen is also in the command palette (Ctrl or Cmd+Shift+P) and, in the desktop shell, in the Go menu of the menubar. The current screen is marked with the accent wash and an accent icon.
 - Home is a working page: what is owed to you, what you owe, cash, and the last documents, each a link to its screen.
 
 ## Where FormLedger differs from form.md, and why
