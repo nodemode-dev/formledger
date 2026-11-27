@@ -28,19 +28,22 @@ import {
 } from "../../engine/payments";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { mountPicker } from "../parts/picker";
-import { mountTable } from "../parts/table";
+import { mountTable, statusTone } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
 
 function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
   const f: PayFamily = FAMILIES[dir];
+  host.parentElement?.classList.add("page--fill");
   const root = h("div", { class: "pay pay--list" });
-  const status = h("select", { class: "input pay__status", attrs: { "aria-label": "Status" } });
+  const statusId = `pay-${dir}-status`;
+  const status = h("select", { class: "input pay__status", attrs: { id: statusId } });
   for (const v of STATUSES) status.append(h("option", { attrs: { value: v }, text: v ? v.charAt(0).toUpperCase() + v.slice(1) : "All" }));
-  const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "New payment" });
+  const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: dir === "in" ? "Receive payment" : "Make payment" });
   if (!ctx.can(f.draftPerm)) add.hidden = true;
-  const bar = h("div", { class: "pay__bar" }, status, add);
+  const count = h("span", { class: "pay__count num" });
+  const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count, add);
   const tableHost = h("div", { class: "pay__table" });
   root.append(bar, tableHost);
   host.append(root);
@@ -48,16 +51,17 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   const table = mountTable<Payment>(tableHost, {
     label: dir === "in" ? "Payments received" : "Payments made",
     columns: [
-      { key: "number", label: "Number", width: "var(--pay-col-number)", text: (p) => p.number ?? "Draft" },
+      { key: "number", label: "Number", width: "var(--pay-col-number)", mono: true, text: (p) => p.number ?? "Draft" },
       { key: "date", label: "Date", width: "var(--pay-col-date)", text: (p) => p.date },
       { key: "party", label: dir === "in" ? "Customer" : "Supplier", width: "auto", text: (p) => p.party },
       { key: "status", label: "Status", width: "var(--pay-col-status)", text: (p) => p.status, tone: (p) => p.status },
-      { key: "unallocated", label: "Unallocated", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.unallocated) },
+      { key: "unallocated", label: "Unallocated", width: "var(--pay-col-money)", align: "end", text: (p) => (p.unallocated ? money(p.unallocated) : "") },
       { key: "amount", label: "Amount", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.amount) },
     ],
     rowKey: (p) => p.id,
-    empty: "No payments yet.",
+    empty: dir === "in" ? "Payments received from customers appear here. Press Receive payment to record the first one." : "Payments made to suppliers appear here. Press Make payment to record the first one.",
     foot: true,
+    grow: true,
     onOpen: (p) => ctx.go(form, { id: p.id }),
   });
   let seq = 0;
@@ -70,7 +74,8 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
       table.setRows(rows);
       table.setError("");
       const total = rows.filter((p) => p.status !== "cancelled").reduce((a, p) => a + p.amount, 0);
-      table.setFoot({ number: `${rows.length} shown`, amount: money(total) });
+      table.setFoot({ number: "Total", amount: money(total) });
+      setText(count, `${rows.length} ${rows.length === 1 ? "payment" : "payments"}`);
     } catch (e) {
       if (mine === seq) table.setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -128,12 +133,12 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   account.append(h("option", { attrs: { value: "" }, text: dir === "in" ? "Default (1120)" : "Default" }));
   const memo = h("input", { class: "input", attrs: { autocomplete: "off" } });
   const number = h("span", { class: "pay__number" });
-  const status = h("span", { class: "pay__badge" });
+  const status = h("span", { class: "badge pay__badge", attrs: { "data-tone": "muted" } });
   const head = h("div", { class: "pay__head" }, number, status);
   const grid = h(
     "div",
     { class: "pay__grid" },
-    h("div", { class: "field pay__field" }, h("span", { class: "field__label", text: dir === "in" ? "Customer" : "Supplier" }), partyHost),
+    h("div", { class: "pay__field pay__field--party" }, partyHost),
     field("Date", date),
     field("Amount", amount),
     field(dir === "in" ? "Deposit to" : "Paid from", account),
@@ -178,7 +183,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
   const allocate = h("button", { class: "btn", attrs: { type: "button" }, text: "Allocate" });
   const cancel = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Cancel payment" });
-  const actions = h("div", { class: "pay__actions" }, save, post, allocate, cancel);
+  const actions = h("div", { class: "form__actions pay__actions" }, cancel, allocate, save, post);
   const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
   const root = h("div", { class: "pay pay--form panel", attrs: { "data-status": "new" } }, head, grid, h("h2", { class: "panel__title pay__sub", text: "Allocation" }), allocBox, error, actions);
   host.append(root);
@@ -321,7 +326,9 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     party.setDisabled(!draft || !canDraft);
     for (const c of [date, amount, account, memo]) c.disabled = !draft || !canDraft;
     setText(number, current?.number ?? (current ? "Draft" : "New payment"));
-    setText(status, st === "new" ? "" : st);
+    setText(status, st === "new" ? "" : st.charAt(0).toUpperCase() + st.slice(1));
+    setAttr(status, "data-tone", statusTone(st));
+    status.hidden = st === "new";
   };
 
   const fill = (p: Payment | null) => {
@@ -458,7 +465,7 @@ function formView(dir: PayDir): ViewDef {
 function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
   const perm = "stock.post";
   const number = h("span", { class: "pay__number" });
-  const status = h("span", { class: "pay__badge" });
+  const status = h("span", { class: "badge pay__badge", attrs: { "data-tone": "muted" } });
   const value = (label: string) => {
     const v = h("span", { class: "pay__value" });
     return { v, el: h("div", { class: "field pay__field" }, h("span", { class: "field__label", text: label }), v) };
@@ -478,7 +485,7 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
     h("div", { class: "pay__grid" }, party.el, date.el, warehouse.el, memo.el),
     tableHost,
     error,
-    h("div", { class: "pay__actions" }, post, cancel, back),
+    h("div", { class: "form__actions pay__actions" }, back, cancel, post),
   );
   host.append(root);
   const table = mountTable<StockLine>(tableHost, {
@@ -504,7 +511,9 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
     post.disabled = st !== "draft" || !canPost;
     cancel.disabled = st !== "posted" || !canPost;
     setText(number, current ? current.number || "Draft" : "");
-    setText(status, st);
+    setText(status, st.charAt(0).toUpperCase() + st.slice(1));
+    setAttr(status, "data-tone", statusTone(st));
+    status.hidden = !st;
   };
   const open = async (id: string | null) => {
     const mine = ++seq;
