@@ -120,7 +120,11 @@ func (plain) Render(d *Document) ([]byte, error) {
 	}
 	leftEnd := pdf.GetY()
 
-	meta := [][2]string{{"Number", d.Number}, {"Date", d.Date}}
+	number := d.Number
+	if number == "" {
+		number = "not yet numbered"
+	}
+	meta := [][2]string{{"Number", number}, {"Date", d.Date}}
 	if d.DueDate != "" {
 		meta = append(meta, [2]string{"Due date", d.DueDate})
 	}
