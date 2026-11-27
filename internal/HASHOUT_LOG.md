@@ -851,6 +851,13 @@ no_period (B-PERIOD-01: a date outside every fiscal year has no period) and peri
 
 Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open connection): load, checkEntry, nextNumber, one UPDATE (status, number, period_id, posted_by, posted_at), reload, audit row `journal.post` written in the same tx through `audit.Log.Record(ctx, tx, ...)`. Any error rolls all of it back, the series step included. A check refusal is recorded only after the rollback, on the writer pool (the tx is closed by then, so there is no wait on the one connection), as `journal.post` with outcome refused and detail {code, message}; that row is the only thing a refusal leaves. Actor carries the audit actor and the peer address so Post can be called without an http.Request; `posted_by` is the actor id (the user id, or the app token id). The UPDATE is the draft-to-posted step that 0007's triggers leave free.
 
+### internal/posting/cancel.go · Cancel, writeReversal
+- refers-to: internal/posting/cancel.go :: Today, ValidDate, checkCancellable, checkOriginalPeriodOpen, writeReversal, Cancel
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-DOC-05 and B-PERIOD-03. One tx: checkCancellable (already_cancelled, not_posted, is_reversal), checkOriginalPeriodOpen (period_locked when the original's period has been locked since), then the reversal is inserted as a draft with `reverses_id`, its lines copied with debit and credit swapped (0007 only lets lines into a draft), then postInTx runs every posting check on it and gives it its own number from its own date's fiscal year, then the original gets the one UPDATE 0007 allows on a posted entry: status cancelled with reversed_by_id. Audit `journal.cancel` on the original, in the same tx, with both numbers. The date defaults to today in US Eastern (tzdata is embedded by cmd/formledger); a bad date is 400 bad_date before any tx. Because the reversal passes every posting check, an account deactivated or made a group since the original posted blocks the cancel until it is reactivated. B-DOC-09 (dependent documents) has nothing to check yet: no document links to a journal entry in this phase.
+
 ---
 
 ## internal/fiscal {#fiscal}
