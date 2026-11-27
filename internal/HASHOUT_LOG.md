@@ -120,6 +120,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 ├── fiscal.go                    year add, year list, period list, lock, unlock
 ├── journal.go                   journal new (--post), list, show, delete; post; cancel
 ├── report.go                    report tb, report gl; money.Format in table mode
+├── receivables.go               receivables customer, statement, ageing, reconcile (v0.5.0)
 ├── whoami.go                    whoami (GET /api/me); token explains how to make a token
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
@@ -824,6 +825,14 @@ Days = julianday(asOf) - julianday(due date, or invoice date with by=date, B-SEL
 - logged: v0.5.0 · 2026-11-27
 
 B-LEDGER-05. The receivable accounts are the distinct receivable_account_id of customers. Customer side per account: invoice totals minus payment amounts that count as of asOf (equal to outstanding minus unallocated, without the allocations). Ledger side: debit minus credit of lines on that account in entries posted or cancelled with entry_date on or before asOf, exactly as internal/reports counts them. One row per account plus totals as window sums; agrees only when every row and the total differ by zero. A manual journal entry on a receivable account shows up as a difference, by design.
+
+### internal/cli/receivables.go · receivablesVerbs
+- refers-to: internal/cli/receivables.go :: receivablesVerbs, objectOf, receivablesCustomer, receivablesStatement, receivablesAgeing, receivablesReconcile
+- refers-to: internal/cli/cli.go :: groups (the receivables line)
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Four read-only verbs over the four routes; CODE may be a customer code or id, the server resolves it. Table mode formats every amount with money.Format in the customer's currency (ageing rows and totals in their own currency); reconcile's grand total uses --currency, default USD, since the accounts could differ. JSON mode prints the answer unchanged.
 
 ## internal/posting {#posting}
 

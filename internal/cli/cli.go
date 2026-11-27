@@ -38,6 +38,8 @@ func groups() []group {
 		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
 		{"sales", "sales document drafts: quotes, orders, invoices", append(salesVerbs(), salesFlowVerbs()...)},
 		{"invoice", "sales invoices: make from an order, post, cancel, show", invoiceVerbs()},
+		{"payment", "payments received and their allocation to invoices", paymentVerbs()},
+		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},
