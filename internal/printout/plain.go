@@ -34,6 +34,8 @@ func quantity(milli int64) string {
 	return s
 }
 
+func (plain) Name() string { return "plain" }
+
 func (plain) Render(d *Document) ([]byte, error) {
 	pdf := fpdf.New("P", "mm", PageSize(d.Currency), "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("cp1252")

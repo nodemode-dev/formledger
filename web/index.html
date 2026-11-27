@@ -74,14 +74,31 @@
             </span>
           </header>
           <div class="sidebar__top">
+            <button class="sb-item" type="button" data-ref="nav-search" aria-keyshortcuts="Control+Shift+P Meta+Shift+P">
+              <span class="sb-icon"><i data-icon="search"></i></span><span class="sb-label">Search</span>
+            </button>
             <a class="sb-item" href="/" data-ref="nav-home" aria-current="page">
               <span class="sb-icon"><i data-icon="home"></i></span><span class="sb-label">Home</span>
+            </a>
+            <a class="sb-item" href="#/dashboards">
+              <span class="sb-icon"><i data-icon="dashboard"></i></span><span class="sb-label">Dashboards</span>
             </a>
           </div>
           <nav class="sidebar__nav" aria-label="Main">
             <div class="sb-views" data-ref="nav-views"></div>
           </nav>
           <footer class="sidebar__foot">
+            <div class="sb-foot-links">
+              <a class="sb-item" href="#/reports">
+                <span class="sb-icon"><i data-icon="report"></i></span><span class="sb-label">Reports</span>
+              </a>
+              <a class="sb-item" href="#/setup">
+                <span class="sb-icon"><i data-icon="settings"></i></span><span class="sb-label">Setup</span>
+              </a>
+              <a class="sb-item" href="#/templates">
+                <span class="sb-icon"><i data-icon="template"></i></span><span class="sb-label">Templates</span>
+              </a>
+            </div>
             <button class="user-chip" type="button" data-ref="user-chip" aria-haspopup="menu" aria-expanded="false">
               <span class="avatar" data-ref="user-avatar"></span>
               <span class="user-chip__name" data-ref="who-name"></span>
@@ -175,6 +192,7 @@
       <div class="menu__sep" role="separator"></div>
       <button class="menu__item" role="menuitem" type="button" data-ref="signout"><i data-icon="logout"></i><span class="menu__label">Sign out</span></button>
     </div>
+    <div id="overlay-root"></div>
     <div id="toast-root" aria-live="polite"></div>
   </body>
 </html>

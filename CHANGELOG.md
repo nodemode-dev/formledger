@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.11.0
+
+FormLedger gets dashboards with charts, document templates, a short sidebar with a command palette and a full menubar, and encryption at rest.
+
+### New
+- **Dashboards:** four tiles (revenue, expenses, profit, cash) with a sparkline and the change on the period before, and six charts: revenue and expenses by month, profit, cash, receivables and payables, top customers and top items. Each chart has a data table for screen readers, and pointing at a month shows its exact figures. `docs/ledger/dashboards.md` says where every number comes from.
+- **Templates:** a Templates screen with built-in starting points and your own. A document form can be saved as a template and filled from one.
+- **Print** on the document form.
+- **A short sidebar, as in form.md:** Search, Home and Dashboards, the selling and buying documents, and a foot with Reports, Setup and Templates. Reports and Setup are pages of cards, one per screen.
+- **A command palette** (Ctrl or Cmd+Shift+P, or Search in the sidebar) that opens every screen and starts every new document from the keyboard.
+- **A full menubar for the desktop app,** ported from form.md: File (new documents, Export CSV, Print), Edit, View, Go (every screen), Window and Help. It has not been compiled or run.
+- **Encryption at rest,** as form.md does it: `formledger keygen` makes a key, `FORMLEDGER_KEY_FILE` names it, and `formledger encrypt` converts an existing ledger. `docs/ENCRYPTION.md` has the steps. Without a key the ledger is stored plain and the server says so at start.
+- **Cash on Home** can be chosen in the window, above the chart of accounts.
+- **PDFs through FormTxt:** the server asks a running FormTxt to draw a printout first and falls back to the built-in pages. `./formledger cli print` takes `--plain` and says which one answered.
+- Routes `GET /api/reports/series` and `GET /api/reports/top` behind the dashboards.
+
+### Changed
+- Buttons and empty lists look as they do in form.md.
+- Spelling is American English on screen and in the docs: "Canceled", "aging". Stored values and route names are unchanged.
+- The README follows the family's layout.
+
+### Known issues
+- Nothing creates a key for you, on the desktop or elsewhere, so encryption is off until you make one. form.md works the same way.
+- `formledger encrypt` keeps no plain copy of the old database; copy the data folder first.
+- The FormTxt printout has not been seen working: FormTxt refuses outside requests unless its window is open and a person allows them, and it holds its own templates. Every print here came from the built-in pages.
+- FormCel's engine read a snapshot with one SELECT and pivoted it; FormCel's window was not used.
+- Write Snapshot in the menubar and palette only tells you the command to run.
+- The desktop shell has not been compiled.
+
 ## 0.10.0
 
 FormLedger now looks and behaves like a member of the Form family: its shell, sign-in, page heads and fields were brought over from form.md and checked against form.md running beside it.
@@ -24,7 +53,7 @@ FormLedger now looks and behaves like a member of the Form family: its shell, si
 
 ### Fixed
 - In narrower windows the document form's buttons, and the payment, goods receipt and delivery note forms' buttons, could fall outside the window.
-- A grey band behind the payment form's buttons in the light theme.
+- A gray band behind the payment form's buttons in the light theme.
 
 ### Known issues
 - Buttons still differ a little from form.md's (hover, the danger style, height); the list is in the pull request.
@@ -47,7 +76,7 @@ The window has had its first design pass, and two ways to take your figures out 
 
 ### Changed
 - Every list and ledger screen fills the window, with its filters in one bar, and its main button on the title row.
-- A status is a coloured badge everywhere. Codes and document numbers use the fixed-width face; amounts line up on the right.
+- A status is a colored badge everywhere. Codes and document numbers use the fixed-width face; amounts line up on the right.
 - The document form reads like the paper: one heading with the number and status, a tidy header block, the lines, totals under the amount column, then the buttons with the main one last. A posted document shows as read-only.
 - Profit and loss and the balance sheet are laid out as statements, with the result as the one large number at the foot.
 - The setup screens show the list beside a form panel that scrolls, with its buttons always in view. The chart of accounts is indented by level.
@@ -59,7 +88,7 @@ The window has had its first design pass, and two ways to take your figures out 
 - A document line with a quantity or price but no item is now pointed out when you save, where it used to be dropped without a word.
 
 ### Known issues
-- The design pass followed rules written for this app on form.md's colours and type; it has not been compared with form.md's own screens side by side.
+- The design pass followed rules written for this app on form.md's colors and type; it has not been compared with form.md's own screens side by side.
 - The light theme, windows narrower than 1400 px and the purchase form were not looked at in this pass.
 - Totals on a draft document show 0.00 until it is saved.
 - An exported delivery note list stops at 500 notes.
@@ -265,7 +294,7 @@ The first scaffold. The server starts and serves the web client; there are no le
 - `./build_app --server-only` compiles `bin/formledger`, one program with the web client inside.
 - The web client opens on a Home view with a line that says whether the server answers.
 - The server listens on this computer only, at `127.0.0.1:8340`, and answers a health check at `/api/health`.
-- `docs/BEHAVIOURS.md` lists the 64 behaviours the app commits to, with the sources for each.
+- `docs/BEHAVIOURS.md` lists the 64 behaviors the app commits to, with the sources for each.
 
 ### Known issues
 - The desktop app in `src-tauri/` has not been compiled and cannot be bundled until the app has its icon set.
@@ -274,4 +303,4 @@ The first scaffold. The server starts and serves the web client; there are no le
 
 ## 0.1.0
 
-- The repository's first commit: the licence, the notice and a short README.
+- The repository's first commit: the license, the notice and a short README.

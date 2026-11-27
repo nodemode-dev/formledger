@@ -4,6 +4,16 @@ import { iconNode, type IconName } from "./icons";
 import { VIEW_ABOUT } from "./view-about";
 import { VIEW_ICONS } from "./view-icons";
 import { ALL_VIEWS } from "./views/index";
+import { HUB_OF, HUB_VIEWS } from "./hubs";
+
+const SIDEBAR: ReadonlyArray<[string, ReadonlyArray<[string, string]>]> = [
+  ["Selling", [["quotes", "Quotes"], ["sales-orders", "Sales orders"], ["sales-invoices", "Sales invoices"], ["payments-in", "Payments received"]]],
+  ["Buying", [["purchase-orders", "Purchase orders"], ["goods-receipts", "Goods receipts"], ["purchase-invoices", "Purchase invoices"], ["payments-out", "Payments made"]]],
+];
+
+const SIDEBAR_HIDDEN: ReadonlyArray<[string, string]> = [["trial-balance", "Trial balance"], ["general-ledger", "General ledger"], ["profit-and-loss", "Profit and loss"]];
+
+const EXTRA_SCREENS: ReadonlyArray<[string, string]> = [["dashboards", "Dashboards"], ["templates", "Templates"]];
 
 export type ViewGroup = "Selling" | "Buying" | "Stock" | "Ledger" | "Setup";
 
@@ -63,10 +73,26 @@ export function mountViews(engine: Engine): void {
     },
   };
 
+  const defsAll = [...ALL_VIEWS, ...HUB_VIEWS];
+  const navLink = (id: string, title: string, hidden = false) => {
+    const mark = h("span", { class: "sb-icon" });
+    const icon = VIEW_ICONS[id];
+    if (icon) mark.append(iconNode(icon));
+    const a = h("a", { class: "sb-item", attrs: { href: hashFor(id) } }, mark, h("span", { class: "sb-label", text: title }));
+    if (hidden) a.hidden = true;
+    return a;
+  };
+  for (const [group, items] of SIDEBAR) {
+    nav.append(h("p", { class: "sb-group", text: group }));
+    for (const [id, title] of items) nav.append(navLink(id, title));
+  }
+  for (const [id, title] of SIDEBAR_HIDDEN) nav.append(navLink(id, title, true));
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>(".sidebar a.sb-item[href^='#/']").forEach((a) => links.set(a.getAttribute("href")!.slice(2), a));
+  let hubLink: HTMLAnchorElement | null = null;
+
   for (const group of VIEW_GROUPS) {
-    const defs = ALL_VIEWS.filter((d) => d.group === group);
-    if (!defs.length) continue;
-    if (defs.some((d) => d.nav)) nav.append(h("p", { class: "sb-group", text: group }));
+    const defs = defsAll.filter((d) => d.group === group);
     for (const def of defs) {
       const body = h("div", { class: "page__body" });
       const actions = h("div", { class: "page__actions" });
@@ -92,15 +118,7 @@ export function mountViews(engine: Engine): void {
         ),
       );
       scroller.append(section);
-      let link: HTMLAnchorElement | null = null;
-      if (def.nav) {
-        const mark = h("span", { class: "sb-icon" });
-        const icon = def.icon ?? VIEW_ICONS[def.id];
-        if (icon) mark.append(iconNode(icon));
-        link = h("a", { class: "sb-item", attrs: { href: hashFor(def.id) } }, mark, h("span", { class: "sb-label", text: def.title }));
-        nav.append(link);
-      }
-      views.set(def.id, { def, section, body, actions, link, ready: false });
+      views.set(def.id, { def, section, body, actions, link: links.get(def.id) ?? null, ready: false });
     }
   }
 
@@ -108,6 +126,8 @@ export function mountViews(engine: Engine): void {
     if (!active) return;
     setAttr(active.section, "data-active", null);
     if (active.link) setAttr(active.link, "aria-current", null);
+    if (hubLink) setAttr(hubLink, "aria-current", null);
+    hubLink = null;
     active.def.hide?.();
     active = null;
   };
@@ -133,6 +153,8 @@ export function mountViews(engine: Engine): void {
         setAttr(next.link, "aria-current", "page");
         next.link.scrollIntoView({ block: "nearest" });
       }
+      hubLink = links.get(HUB_OF[id] ?? "") ?? null;
+      if (hubLink) setAttr(hubLink, "aria-current", "true");
       setText(title, next.def.title);
     }
     next.def.show?.(params);
@@ -143,6 +165,21 @@ export function mountViews(engine: Engine): void {
     leave();
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   });
+  const screens: Array<[string, string, string]> = defsAll.filter((d) => d.nav || HUB_VIEWS.includes(d)).map((d) => [d.id, d.title, d.group]);
+  for (const [id, t] of EXTRA_SCREENS) if (!views.has(id) || !screens.some((s) => s[0] === id)) screens.push([id, t, "Go to"]);
+  for (const [id, t, group] of screens) {
+    if (engine.commands.get(`go.${id}`)) continue;
+    engine.commands.register({
+      id: `go.${id}`,
+      label: () => (HUB_VIEWS.some((d) => d.id === id) ? `All ${t.toLowerCase()}` : t),
+      group: () => group,
+      mutates: false,
+      enabled: () => engine.state.get("screen") === "app",
+      run: () => {
+        location.hash = hashFor(id);
+      },
+    });
+  }
   engine.state.watch("screen", () => apply());
   window.addEventListener("hashchange", apply);
   apply();

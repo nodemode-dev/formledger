@@ -23,4 +23,8 @@ export const VIEW_ICONS: Record<string, IconName> = {
   "tax-rates": "percent",
   warehouses: "warehouse",
   accounts: "tree",
+  reports: "report",
+  setup: "settings",
+  dashboards: "dashboard",
+  templates: "template",
 };

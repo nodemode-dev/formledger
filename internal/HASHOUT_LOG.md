@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.10.0
+Current build version: v0.11.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1819,3 +1819,31 @@ Supersedes the note on `build` about `isMoney`, `moneyKeys` and the header taken
 - logged: v0.10.0 · 2026-11-27
 
 Ported in approach from form.md internal/transfer/pdf.go (fpdf setup, margins, `AliasNbPages`, footer page counter). form.md embeds the Go fonts from golang.org/x/image as UTF-8 fonts; that module is not a FormLedger dependency, so this uses core Helvetica through fpdf's cp1252 translator and `printable` writes any rune outside cp1252 as `[U+XXXX]`. fpdf's `SplitText` reads the translated bytes as runes and index past the 256-entry width table (a panic on the first non-ASCII byte), so every wrapped text goes through `wrap`, which splits bytes and measures with `GetStringWidth`, and is drawn one `CellFormat` per line. Auto page break is off; the table breaks itself so the header repeats. The route finds the id by number with a direct query, then reads the document through its JSON route with `rt.Handler()` as internal/export does, so the permission and any refusal are that route's. Creation and modification dates are `Stamp` (latest of created, posted, cancelled, in milliseconds), which with `SetCatalogSort` makes reruns byte-identical. A FormTxt renderer goes first in `renderers` and returns `ErrUnavailable` when it cannot run.
+
+### internal/printout/formtxt.go · formtxt.run
+- refers-to: internal/printout/formtxt.go :: formtxt, formtxtBase, formtxtTemplate, formtxt.run; internal/printout/document.go :: Renderer, pick, Render, RenderStatement; internal/printout/module.go :: Mount (X-FormLedger-Renderer, renderer=plain); internal/printout/command.go :: Command (--plain)
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Nothing is ported from FormTxt; the renderer calls it. It follows FormTxt's `setup/report.py`: `POST http://127.0.0.1:$FORMTXT_ENGINE_PORT/api/reports/run` (8210 by default), but sends `data.records` instead of `path` and `sql`, which `backend/app/routers/reports.py` `_records` accepts, so FormLedger never writes a database for FormTxt to read. Record values are strings because FormTxt turns every value to text. `out` must be absolute and end in `.pdf` (`_target`), so the file goes to a new `os.MkdirTemp` folder that is removed after. FormTxt asks the person before it writes (`mcp.consent`, up to 180 seconds when a window is open); the 45 second client timeout ends that wait and the plain renderer answers. A template is a document in FormTxt's store, which only the FormTxt window can create, so templates are named by environment per kind rather than shipped. With the engine up and no window, FormTxt answered 403 to a well-formed body (its 422 validation passed), and the plain renderer drew the page. Statement now goes through the interface as a second method rather than a document union, because its fields share nothing with `Document`.
+
+### internal/store/encrypt.go · Encrypt
+- refers-to: internal/store/store.go :: Register, VFSName, Open, dsn, VFS; internal/store/encrypt.go :: Encrypt, sqlString; internal/crypt/key.go :: Load, KeyPath; internal/config/config.go :: KeyFile; cmd/formledger/main.go :: serve, encrypt (keygen, encrypt cases); internal/snapshot/command.go :: Main
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md internal/store/store.go (Register, the vfs DSN, the 4096-byte page check), internal/ops/encrypt.go (Encrypt without `sealAll` and `matchOwner`, since FormLedger keeps no uploaded files and no root-run service yet) and cmd/form-md/main.go, tool.go (the `crypt.Load` before the store opens, exit status 2, `keygen`). Encryption is on only when a key is found, as in form.md; nothing makes a desktop key. The snapshot command loads the key the same way and writes its destination with the default VFS, so the file it writes is plain. `secrets.Open` was not given form.md's sealer argument because nothing in FormLedger calls it. XTS is deterministic per page offset, so two databases under one key share the first 16 bytes of ciphertext (the same plain header); that is form.md's design and was ported as is.
+
+### internal/reports/series.go · buildSeries, buildTop
+- refers-to: internal/reports/series.go :: buildSeries, flowValue, stockValue, controlAccounts, baseCurrency, previousSpan, months, buildTop, topSQL; internal/reports/series_routes.go :: mountSeries, seriesRoute, topRoute, span; internal/reports/reports.go :: Mount
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Revenue, expenses and profit use the statements' filter (`counted`) per month, so their totals equal `buildProfitAndLoss` for the same range. Cash, receivables and payables are balances at each month end through `balancesSQL`, with cash chosen by `cashOf` and the company's preference; receivables and payables are the accounts customers and suppliers name as their control accounts. `previous` is the same number of days just before `from`; for a balance metric its total is the balance at its last day. There is no stored base currency yet, so the series names the currency most accounts are kept in. Top rows sum posted invoices before tax by `doc_date`; cancelled invoices are left out and amounts are not converted between currencies. Checked on a year of seeded data: revenue, expenses and profit equal the profit and loss route, and the last cash point equals the balances route.
+
+### templates/template.go, templates/module.go · Document templates
+- refers-to: internal/templates/template.go :: builtins, Service.List, Service.Use, clean; internal/templates/module.go :: canWrite, Mount; internal/store/migrations/0019_templates.sql :: doc_templates
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Built-in templates live in Go, not in the table, so an upgraded database gets them without a data migration and they can never be changed; their ids start with `builtin-` and change or delete answers 409. Every route is behind `reports.read`; writing and `use` then check `sales.draft` or `purchase.draft` for the template's kind (and, on change, for the stored kind too). Lines are a JSON column because a template is read and written whole. Built-in free lines name 4100, 4900, 5100 and 5200: the starter chart's 4000 and 6000 are groups and a line cannot post to a group. `use` never writes; `currentPrice` takes the item's sale price for purchase templates too, since items carry no purchase price.

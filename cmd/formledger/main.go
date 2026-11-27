@@ -16,6 +16,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/auth"
 	"github.com/nodemode-ai/formledger/internal/cli"
 	"github.com/nodemode-ai/formledger/internal/config"
+	"github.com/nodemode-ai/formledger/internal/crypt"
 	"github.com/nodemode-ai/formledger/internal/nowindow"
 	"github.com/nodemode-ai/formledger/internal/server"
 	"github.com/nodemode-ai/formledger/internal/snapshot"
@@ -39,6 +40,11 @@ func run(args []string) int {
 		return cli.Run(args[1:], os.Stdout, os.Stderr)
 	case "report":
 		return snapshot.Main(args[1:], os.Stdout, os.Stderr)
+	case "keygen":
+		fmt.Println(crypt.Generate())
+		return 0
+	case "encrypt":
+		return encrypt()
 	case "version", "--version", "-v":
 		fmt.Println(app.Version)
 		return 0
@@ -50,6 +56,26 @@ func run(args []string) int {
 		usage(os.Stderr)
 		return 2
 	}
+}
+
+func encrypt() int {
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "formledger:", err)
+		return 2
+	}
+	release, _, err := startup.Claim(cfg.DataDir, 0)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "formledger encrypt:", err)
+		return 2
+	}
+	defer release()
+	if err := store.Encrypt(context.Background(), cfg.DataDir, cfg.KeyFile); err != nil {
+		fmt.Fprintln(os.Stderr, "formledger encrypt:", err)
+		return 1
+	}
+	fmt.Println("encrypted the database; start FormLedger with the same FORMLEDGER_KEY_FILE")
+	return 0
 }
 
 func serve() int {
@@ -92,10 +118,20 @@ func serve() int {
 	if replaced > 0 {
 		log.Info("an engine left running by an earlier start was stopped", "pid", replaced)
 	}
-	st, err := store.Open(ctx, cfg.DataDir)
+	key, err := crypt.Load(cfg.DataDir, crypt.KeyPath(cfg.KeyFile), store.HasData(cfg.DataDir))
+	if err != nil {
+		log.Error("encryption", "err", err)
+		return 2
+	}
+	st, err := store.Open(ctx, cfg.DataDir, key)
 	if err != nil {
 		log.Error("storage", "err", err)
 		return 1
+	}
+	if key != nil {
+		log.Info("at-rest encryption on", "database", "xts-aes-256")
+	} else {
+		log.Info("at-rest encryption off: set FORMLEDGER_KEY_FILE to a key from formledger keygen (an existing ledger needs formledger encrypt first)")
 	}
 	defer func() {
 		if err := st.Close(); err != nil {
@@ -139,6 +175,8 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  serve                 run the server (default)")
 	fmt.Fprintln(w, "  cli <command>         ledger commands against the running server (formledger cli --help)")
 	fmt.Fprintln(w, "  report snapshot       write a plain read-only SQLite snapshot (--out FILE, --force; server stopped)")
+	fmt.Fprintln(w, "  keygen                print a new at-rest encryption key")
+	fmt.Fprintln(w, "  encrypt               encrypt an existing plain ledger with FORMLEDGER_KEY_FILE (server stopped)")
 	fmt.Fprintln(w, "  version               print the version")
 	fmt.Fprintln(w, "  help                  show this help")
 	fmt.Fprintln(w, "\nEnvironment:")

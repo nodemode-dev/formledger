@@ -1,4 +1,30 @@
 import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { iconNode } from "../icons";
+
+export interface EmptyText {
+  title: string;
+  line: string;
+}
+
+export interface EmptyBlock {
+  el: HTMLElement;
+  set(title: string, line: string): void;
+}
+
+const EMPTY_TITLE = "Nothing here yet";
+
+export function emptyBlock(text: EmptyText, extraClass = ""): EmptyBlock {
+  const title = h("p", { class: "tbl__empty-title", text: text.title });
+  const line = h("p", { class: "tbl__empty-line", text: text.line });
+  const el = h("div", { class: extraClass ? `tbl__empty ${extraClass}` : "tbl__empty" }, h("span", { class: "tbl__empty-icon", attrs: { "aria-hidden": "true" } }, iconNode("document")), title, line);
+  return {
+    el,
+    set(t, l) {
+      setText(title, t);
+      setText(line, l);
+    },
+  };
+}
 
 export interface Column<T> {
   key: string;
@@ -14,7 +40,7 @@ export interface TableOptions<T> {
   label: string;
   columns: Column<T>[];
   rowKey(row: T): string;
-  empty: string;
+  empty: string | EmptyText;
   foot?: boolean;
   grow?: boolean;
   onOpen?(row: T): void;
@@ -46,7 +72,9 @@ export function statusTone(status: string): BadgeTone {
   return BADGE_TONES[status.toLowerCase().replace(/[\s_-]+/g, "")] ?? "muted";
 }
 
-const CELL_TONES = new Set(["muted", "danger"]);
+const BADGE_LABELS: Record<string, string> = { cancelled: "Canceled" };
+
+const CELL_TONES =new Set(["muted", "danger"]);
 
 function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
   const badge = cell.firstElementChild instanceof HTMLSpanElement && cell.firstElementChild.classList.contains("badge") ? cell.firstElementChild : null;
@@ -54,7 +82,7 @@ function writeCell(cell: HTMLTableCellElement, text: string, tone: string) {
     setAttr(cell, "data-tone", null);
     const el = badge ?? h("span", { class: "badge" });
     if (!badge) cell.replaceChildren(el);
-    setText(el, text.charAt(0).toUpperCase() + text.slice(1));
+    setText(el, BADGE_LABELS[text.toLowerCase()] ?? text.charAt(0).toUpperCase() + text.slice(1));
     setAttr(el, "data-tone", statusTone(tone));
     return;
   }
@@ -71,13 +99,14 @@ export interface TableHandle<T> {
   setFoot(cells: Record<string, string>): void;
   setBusy(busy: boolean): void;
   setError(message: string): void;
+  setEmpty(title: string, line: string): void;
 }
 
 export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandle<T> {
   const align = (c: Column<T>) => ({ "data-align": c.align ?? "start" });
   const body = h("tbody");
   const footCells = new Map<string, HTMLElement>();
-  const empty = h("p", { class: "tbl__empty", text: o.empty });
+  const empty = emptyBlock(typeof o.empty === "string" ? { title: EMPTY_TITLE, line: o.empty } : o.empty);
   const error = h("p", { class: "tbl__error", attrs: { role: "alert" } });
   const table = h(
     "table",
@@ -96,7 +125,7 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     const fill = h("td", { attrs: { colspan: String(o.columns.length), "aria-hidden": "true" } });
     table.append(h("tbody", { class: "tbl__fill" }, h("tr", {}, fill)), h("tfoot", {}, row));
   }
-  const root = h("div", { class: o.grow ? "tbl tbl--grow" : "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty, error);
+  const root = h("div", { class: o.grow ? "tbl tbl--grow" : "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty.el, error);
   host.append(o.grow && o.foot ? h("div", { class: "tbl-wrap" }, root) : root);
 
   const rows = new Map<string, { el: HTMLTableRowElement; row: T }>();
@@ -197,6 +226,9 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     },
     setError(message) {
       setText(error, message);
+    },
+    setEmpty(title, line) {
+      empty.set(title, line);
     },
   };
 }

@@ -1,0 +1,156 @@
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  overflow: visible;
+}
+
+.chart [data-tone="accent"] { --oc: var(--accent); }
+.chart [data-tone="info"] { --oc: var(--info); }
+.chart [data-tone="ok"] { --oc: var(--success); }
+.chart [data-tone="warn"] { --oc: var(--warning); }
+.chart [data-tone="bad"] { --oc: var(--danger); }
+
+.chart__frame {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) calc(var(--text-xs) * 1.6);
+  row-gap: var(--space-1);
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.chart__box {
+  position: relative;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.chart__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.chart__empty[hidden] {
+  display: none;
+}
+
+.chart__readout {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-end: var(--space-3);
+}
+
+.chart__key[data-tone="accent"] { --oc: var(--accent); }
+.chart__key[data-tone="info"] { --oc: var(--info); }
+.chart__key[data-tone="ok"] { --oc: var(--success); }
+.chart__key[data-tone="warn"] { --oc: var(--warning); }
+
+.chart__swatch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 2px;
+  background: var(--oc, var(--accent));
+}
+
+.chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.chart__base {
+  stroke: var(--border-strong, var(--border));
+  stroke-width: 1;
+}
+
+.chart__cursor {
+  stroke: var(--border-strong, var(--border));
+  stroke-width: 1;
+}
+
+.chart__tick {
+  fill: var(--text-faint);
+  font-size: 11px;
+}
+
+.chart__tick--name {
+  fill: var(--text-muted);
+}
+
+.chart__value {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chart__mark {
+  fill: var(--oc, var(--accent));
+}
+
+.chart__bar {
+  transition: fill-opacity var(--dur-fast, 120ms) var(--ease, ease);
+}
+
+.chart__line {
+  fill: none;
+  stroke: var(--oc, var(--accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart__line--loss {
+  stroke: var(--danger);
+  stroke-width: 3;
+}
+
+.chart__area {
+  fill: var(--oc, var(--accent));
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+.chart__hit {
+  fill: transparent;
+  outline: none;
+}
+
+.chart__hit:focus-visible {
+  fill: var(--accent-wash);
+}
+
+.chart__row {
+  outline: none;
+}
+
+.chart__row:hover .chart__bar,
+.chart__row:focus-visible .chart__bar {
+  fill-opacity: 0.8;
+}
+
+.chart__row:focus-visible .chart__tick--name {
+  fill: var(--text);
+}
+
+.spark {
+  --oc: var(--accent);
+}

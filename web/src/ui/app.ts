@@ -1,6 +1,7 @@
 import type { Engine, Health } from "../engine";
 import { money } from "../engine/format";
-import { delayedIndicator, h, ref, setAttr, setText } from "./dom";
+import { byId, delayedIndicator, h, ref, setAttr, setText } from "./dom";
+import { openPalette } from "./command-palette";
 import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { hashFor, mountViews } from "./views";
@@ -280,7 +281,65 @@ function mountHome(engine: Engine): void {
   engine.state.watch("me", load);
 }
 
+function bindCommands(engine: Engine): void {
+  const inApp = () => engine.state.get("screen") === "app";
+  const go = (id: string, params?: Record<string, string>) => () => {
+    location.hash = hashFor(id, params);
+  };
+  const add = (id: string, label: string, group: string, run: () => void, mutates = false) =>
+    engine.commands.register({ id, label: () => label, group: () => group, mutates, enabled: inApp, run });
+  engine.commands.register({ id: "palette.open", label: () => "Find a command", group: () => "Help", mutates: false, run: () => openPalette(engine) });
+  add("new.salesInvoice", "New invoice", "New", go("sales-doc", { kind: "invoice" }));
+  add("new.quote", "New quote", "New", go("sales-doc", { kind: "quote" }));
+  add("new.salesOrder", "New sales order", "New", go("sales-doc", { kind: "order" }));
+  add("new.purchaseOrder", "New purchase order", "New", go("purchase-doc", { kind: "order" }));
+  add("new.purchaseInvoice", "New purchase invoice", "New", go("purchase-doc", { kind: "invoice" }));
+  add("new.paymentIn", "Receive payment", "New", go("payment-in"));
+  add("new.paymentOut", "Make payment", "New", go("payment-out"));
+  add("file.exportCsv", "Export CSV", "File", () => {
+    const btn = document.querySelector<HTMLButtonElement>("[data-view][data-active] [data-export]");
+    if (btn && !btn.disabled) btn.click();
+    else toast({ tone: "info", message: "This screen has nothing to export. Open a list or a report first." });
+  });
+  add("file.print", "Print", "File", () => window.print());
+  add("file.snapshot", "Write snapshot", "File", () =>
+    toast({ tone: "info", message: "A snapshot is written from the command line: formledger snapshot [file]." }),
+  );
+  add("nav.back", "Back", "View", () => history.back());
+  add("nav.forward", "Forward", "View", () => history.forward());
+  add("shell.toggleSidebar", "Toggle sidebar", "View", () => {
+    const app = byId("app");
+    setAttr(app, "data-sidebar", app.dataset.sidebar === "hidden" ? null : "hidden");
+  });
+  add("shell.theme.toggle", "Toggle dark mode", "View", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* storage off */
+    }
+    applyTheme(next);
+  });
+  add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>
+    toast({ tone: "info", message: "Find a command: Ctrl or Cmd+Shift+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Back and forward: Ctrl or Cmd+[ and ]." }),
+  );
+  ref<HTMLButtonElement>("nav-search").addEventListener("click", () => engine.commands.run("palette.open"));
+  document.addEventListener("keydown", (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (!mod || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const id = e.shiftKey && k === "p" ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : null;
+    if (!id || !inApp()) return;
+    e.preventDefault();
+    engine.commands.run(id);
+  });
+  (window as unknown as { __formledgerRun?: (id: string) => void }).__formledgerRun = (id) => {
+    if (inApp()) engine.commands.run(id);
+  };
+}
+
 export function mountApp(engine: Engine): void {
+  bindCommands(engine);
   bindNav(engine);
   bindUserMenu(engine);
   bindHistory(engine);

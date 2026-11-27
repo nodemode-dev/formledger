@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const Usage = "print KIND NUMBER [--out FILE] [--token-file FILE], or print statement CUSTOMER [--from DATE] [--to DATE]"
+const Usage = "print KIND NUMBER [--out FILE] [--token-file FILE] [--plain], or print statement CUSTOMER [--from DATE] [--to DATE] [--plain]"
 
 func Command(args []string, out io.Writer) error {
 	var pos []string
@@ -25,6 +25,10 @@ func Command(args []string, out io.Writer) error {
 			continue
 		}
 		k, v, has := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		if k == "plain" && !has {
+			q.Set("renderer", "plain")
+			continue
+		}
 		if !has {
 			if i+1 >= len(args) {
 				return fmt.Errorf("--%s needs a value", k)
@@ -86,6 +90,7 @@ func Command(args []string, out io.Writer) error {
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("print %s %s answered %d: %s", pos[0], pos[1], resp.StatusCode, strings.TrimSpace(string(body)))
 	}
+	fmt.Fprintf(os.Stderr, "printed by the %s renderer\n", resp.Header.Get("X-FormLedger-Renderer"))
 	if file == "" {
 		_, err = out.Write(body)
 		return err

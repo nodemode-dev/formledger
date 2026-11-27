@@ -45,6 +45,7 @@ export interface DraftLine {
   qtyMilli: number;
   unitPrice: number;
   taxRateId: string;
+  account?: string | undefined;
 }
 
 export interface Draft {
@@ -136,7 +137,7 @@ export function kindLabel(spec: FamilySpec, kind: string): string {
 
 export function statusLabel(kind: string, status: DocStatus): string {
   if (status === "draft") return "Draft";
-  if (status === "cancelled") return "Cancelled";
+  if (status === "cancelled") return "Canceled";
   return kind === "invoice" ? "Posted" : "Confirmed";
 }
 
@@ -201,7 +202,11 @@ export function draftBody(spec: FamilySpec, d: Draft, create: boolean): Record<s
     lines: d.lines
       .filter((l) => !isBlankLine(l))
       .map((l) => {
-        if (!l.itemId) return { description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, taxRate: l.taxRateId };
+        if (!l.itemId) {
+          const free: Record<string, unknown> = { description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, taxRate: l.taxRateId };
+          if (l.account) free[spec.family === "sales" ? "incomeAccount" : "expenseAccount"] = l.account;
+          return free;
+        }
         const out: Record<string, unknown> = { item: l.itemId, quantityMilli: l.qtyMilli };
         if (l.description.trim()) out.description = l.description;
         if (l.unitPrice > 0) out.unitPrice = l.unitPrice;

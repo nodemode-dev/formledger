@@ -1,6 +1,6 @@
 # Payments made
 
-A payment made records money paid out to a supplier. It posts one journal entry and can be allocated to one or more of that supplier's posted purchase invoices, in full or in part. What is not allocated stays on account. This is behaviour B-BUY-06, the mirror of payments received (`docs/selling/payments.md`): every rule there holds here unless this page says otherwise.
+A payment made records money paid out to a supplier. It posts one journal entry and can be allocated to one or more of that supplier's posted purchase invoices, in full or in part. What is not allocated stays on account. This is behavior B-BUY-06, the mirror of payments received (`docs/selling/payments.md`): every rule there holds here unless this page says otherwise.
 
 Code: `internal/paymentsmade` (copied from `internal/payments`, then edited by hand), migration `internal/store/migrations/0016_payments_made.sql`, command-line verbs in `internal/cli/paymentsmade.go`.
 

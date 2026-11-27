@@ -40,7 +40,7 @@ Examples: `feature/server-data-dir`, `fix/web-dev-proxy-origin`, `docs/readme-qu
 
 ## Releases and tagging
 
-This repository has no release workflow and builds no release artefacts: packaging and releases are done by FormCompiler (`nodemode-dev/formcompiler`). A release starts with one version bump commit on `main`.
+This repository has no release workflow and builds no release artifacts: packaging and releases are done by FormCompiler (`nodemode-dev/formcompiler`). A release starts with one version bump commit on `main`.
 
 1. On a `chore/release-vX.Y.Z` branch, bump the version everywhere it is written:
    - `VERSION := vX.Y.Z` in `Makefile`

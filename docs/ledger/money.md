@@ -56,7 +56,7 @@ The parts always add up to the total exactly. Each part first gets its share rou
 Multiplies by the fraction numerator/denominator and rounds once to a whole minor unit. A rate of 8.25 percent is `825, 10000`. The denominator must be positive.
 
 - `HalfUp`: a half rounds away from zero. 2.50 becomes 3, -2.50 becomes -3.
-- `HalfEven`: a half rounds to the even neighbour. 2.50 becomes 2, 3.50 becomes 4.
+- `HalfEven`: a half rounds to the even neighbor. 2.50 becomes 2, 3.50 becomes 4.
 - 8.25 percent of 1000 is 82.5: `HalfEven` gives `82`, `HalfUp` gives `83`.
 
 Which mode a document uses is decided by the tax and rounding work in a later phase.

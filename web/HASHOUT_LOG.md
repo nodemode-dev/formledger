@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.10.0
+Current build version: v0.11.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -684,3 +684,31 @@ Ported from form.md `web/index.html`, `web/src/styles/shell.css`, `auth.css`, `h
 - logged: v0.10.0 · 2026-11-27
 
 Checked in light at 1100 by 800, 1400 by 700 and 1400 by 900. The document action row used to scroll sideways, so Post sat off screen at 1100; it now wraps and trails with the primary last. The goods receipt, delivery note and payment forms had no height, so their actions fell below 800; they now take the window height minus `--page-head`, the table gives way and the payment actions are sticky on `--sheet`. The document title row reuses the page head grid: number in the sans face at title size, status badge beside it. At CPU 4x, 400 ms and 50 kB/s, layout shift without input is 0 on payments received, goods receipt and a new purchase invoice and 0.00007 on the trial balance.
+
+### src/styles/account.css, src/ui/parts/table.ts · buttons and empty states from form.md
+- refers-to: src/styles/account.css :: .btn, .btn--primary, .btn--danger, .btn--quiet; src/ui/parts/table.ts :: emptyBlock, setEmpty; src/styles/parts.css :: .tbl__empty; src/ui/views/masters.ts :: loadCash; src/engine/masters.ts :: saveCashPreference
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/src/styles/forms.css` (`.btn`, `.btn--primary`, `.btn--danger`, `.btn--ghost` as `.btn--quiet`) and its empty state, keeping the 28 px control height. `--accent-hover` is not a token, so the primary hover mixes `--accent` with `--text`. The table empty state is an icon, a title and a line; `emptyBlock` is shared with the payment allocation box so no view writes into the element. The cash control on the chart of accounts ignores a change while the first answer is pending and puts the old choice back when the server refuses. Checked under 4x CPU and the slowed network: layout shift 0 on five screens, rows 30 px, totals at the foot.
+
+### src/ui/views.ts, src/ui/hubs.ts, src/ui/command-palette.ts · lean sidebar, hubs and the command palette
+- refers-to: src/ui/views.ts :: SIDEBAR, SIDEBAR_HIDDEN, EXTRA_SCREENS, mountViews; src/ui/hubs.ts :: HUB_VIEWS, HUB_OF, REPORT_SCREENS, SETUP_SCREENS; src/ui/command-palette.ts :: openPalette; src/ui/app.ts :: bindCommands; src/styles/palette.css :: .cpal; src/styles/shell.css :: .hub, .sb-foot-links, .app[data-sidebar="hidden"]
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+The owner asked for form.md's lean sidebar: Search, Home, Dashboards, then the daily selling and buying lists, then Reports, Setup and Templates in the foot. Every other screen lives in the native menubar's Go menu and in the palette as a `go.[view id]` command; the hubs are `#/reports` and `#/setup`, and the hub's foot link takes `aria-current="true"` while one of its screens is open (`HUB_OF`). The sidebar keeps hidden anchors for the trial balance, general ledger and profit and loss so `a.sb-item[href='#/...']` still finds them, but a hidden anchor cannot be clicked: reach those screens by hash, through the Reports hub card (`a.hub__card[data-hub-screen=...]`) or through the palette. The palette is form.md's `web/src/ui/command-palette.ts` and the `.cpal` rules of `web/src/styles/finder.css`, without its layer stack: it keeps its own scrim at `--z-scrim`, the box at `--z-overlay`, returns focus on Escape, and matches each typed word as a substring or, failing that, as letters in order. Write Snapshot has no HTTP route, so the command says to run `formledger snapshot`. `window.__formledgerRun` is what the native menubar calls. Checked under 4x CPU and the slowed network after a reload, dark and light: layout shift without input 0 on load, on opening the palette and on seven screen changes through the palette by keyboard; with input at most 0.0006.
+
+### src/ui/views/dashboards.ts, src/ui/parts/chart.ts · Dashboards view and inline SVG charts
+- refers-to: src/ui/views/dashboards.ts :: dashboardsView, tile, card; src/ui/parts/chart.ts :: xyChart, hbarChart, sparkline, monthName; src/engine/dashboards.ts :: periodRange, series, top, change; src/styles/charts.css :: .chart, .chart__frame, .chart__readout, .chart__empty; src/styles/views/dashboards.css :: .dash__grid, .dash__card, .kpi
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/src/ui/bar-chart.ts` (the reuse-in-place `svg` and rect loop, fixed viewBox), `web/src/styles/charts.css` (`.chart`, `.chart__grid`, `.chart__base`, `.chart__tick`, `.chart__value`, `.chart__mark`, `.chart__line`, `.chart__area`, `.dash`, `.dash__grid`, `.dash__card` with its 32 px head and 240 px body, the kpi card, `.chart__kpi-change` as an ok or bad badge). form.md's palette tokens (`--c-blue` and so on) do not exist here, so a series takes a `data-tone` mapped to `--accent`, `--info`, `--success`, `--warning` or `--danger`. Each chart keeps one hit column per month (`.chart__hit`, focusable) that writes the exact values into a readout line under the chart, in reserved height, instead of a tooltip. The view is `nav: false` because the sidebar item belongs to the sidebar owner. The change badge has a fixed `10ch` width on the trailing side and caps at ">999%": with a centered or leading badge its text width moved the line by 0.00003 to 0.0003. Checked under 4x CPU and the slowed network after a hard reload at 1400 by 900 and 1100 by 800: layout shift 0 without input and 0 with input, on load and on changing the period.
+
+### src/ui/views/templates.ts, src/ui/views/docform.ts · Templates gallery, Save as template and Print
+- refers-to: src/ui/views/templates.ts :: makeCard, writeCard, mount; src/engine/templates.ts :: categoryCounts, templateKind, printUrl, termsFrom; src/ui/views/docform.ts :: saveTpl, fromTemplate, accounts; src/styles/views/templates.css :: .tplgal, .tplcard, .tplmini
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/src/ui/templates-dialog.ts` (rail with search and category counts, card grid) and `web/src/styles/templates.css` (`.tplgal__*`, `.tplcard`, `.tplcard__flag`), as a page instead of a dialog and with token sizes. The gallery draws eight placeholder cards at final size before the list arrives and then writes into them; Edit and Delete keep their slot with `visibility` on built-in cards. Save as template and Print sit in the page head, not in `.df-actions`, so the action row cannot wrap and `.df-actions button` index 1 stays Post or Confirm; the name field lives in a fixed `30ch` box and Print is hidden with `visibility` on a new draft. A free line from a template keeps its account in a description-to-account map, because the line grid has no account column; the draft body sends it as `incomeAccount` or `expenseAccount`.

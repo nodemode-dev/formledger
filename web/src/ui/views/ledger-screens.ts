@@ -99,7 +99,7 @@ function trialScreen(): ViewDef {
         num("debit", "Debit", (r) => r.debit, "130px", true),
         num("credit", "Credit", (r) => r.credit, "130px", true),
       ];
-      const table = mountTable<TrialRow>(tableHost, { label: "Trial balance", columns: cols, rowKey: (r) => r.accountId, empty: "No ledger lines yet.", foot: true });
+      const table = mountTable<TrialRow>(tableHost, { label: "Trial balance", columns: cols, rowKey: (r) => r.accountId, empty: { title: "No ledger lines yet", line: "Post an invoice, a payment or a journal entry and its accounts appear here." }, foot: true });
       const run = guard(table as TableHandle<never>, status);
       reload = () =>
         void run(async () => {
@@ -145,14 +145,13 @@ function ledgerScreen(): ViewDef {
         num("credit", "Credit", (r) => r.credit, "120px", true),
         num("balance", "Balance", (r) => r.balance, "130px"),
       ];
-      const table = mountTable<LedgerLine>(tableHost, { label: "General ledger", columns: cols, rowKey: (r) => `${r.entryId}:${r.lineNo}`, empty: PICK, foot: true });
-      const hint = table.root.querySelector<HTMLElement>(".tbl__empty");
+      const table = mountTable<LedgerLine>(tableHost, { label: "General ledger", columns: cols, rowKey: (r) => `${r.entryId}:${r.lineNo}`, empty: { title: "No account chosen", line: PICK }, foot: true });
       const run = guard(table as TableHandle<never>, status);
       reload = () => {
         if (!account.read()) return;
         void run(async () => {
           const l = await loadLedger(ctx.api, account.read(), from.read(), to.read());
-          if (hint) setText(hint, "No lines in this range.");
+          table.setEmpty("No lines in this range", "Pick another date range or account to see its ledger lines.");
           const first: LedgerLine = { date: from.read(), number: "", entryId: OPENING, lineNo: 0, memo: "Opening balance", debit: 0, credit: 0, balance: l.opening };
           table.setRows([first, ...l.lines]);
           const sum = (pick: (r: LedgerLine) => number) => l.lines.reduce((s, r) => s + pick(r), 0);
@@ -207,7 +206,7 @@ function ageingScreen(id: string, title: string, group: ViewGroup, side: "receiv
         num("un", "Unallocated", (r) => r.unallocated, "112px", true),
         num("total", "Total", (r) => r.total, "120px"),
       ];
-      const table = mountTable<AgeingRow>(tableHost, { label: title, columns: cols, rowKey: (r) => r.id, empty: "Nothing outstanding.", foot: true });
+      const table = mountTable<AgeingRow>(tableHost, { label: title, columns: cols, rowKey: (r) => r.id, empty: { title: "Nothing outstanding", line: "Open invoices past their due date are listed here by age." }, foot: true });
       const run = guard(table as TableHandle<never>, status);
       reload = () =>
         void run(async () => {
@@ -247,7 +246,7 @@ function stockScreen(): ViewDef {
         num("avg", "Average cost", (r) => r.averageCost, "130px"),
         num("value", "Value", (r) => r.value, "130px"),
       ];
-      const table = mountTable<StockRow>(tableHost, { label: "Stock valuation", columns: cols, rowKey: (r) => r.itemId, empty: "No stock movements yet.", foot: true });
+      const table = mountTable<StockRow>(tableHost, { label: "Stock valuation", columns: cols, rowKey: (r) => r.itemId, empty: { title: "No stock movements yet", line: "Goods receipts and delivery notes add quantities here." }, foot: true });
       const run = guard(table as TableHandle<never>, status);
       reload = () =>
         void run(async () => {
@@ -267,7 +266,7 @@ function stockScreen(): ViewDef {
 export const views: ViewDef[] = [
   trialScreen(),
   ledgerScreen(),
-  ageingScreen("receivables-ageing", "Receivables ageing", "Selling", "receivables", "Customer"),
-  ageingScreen("payables-ageing", "Payables ageing", "Buying", "payables", "Supplier"),
+  ageingScreen("receivables-ageing", "Receivables aging", "Selling", "receivables", "Customer"),
+  ageingScreen("payables-ageing", "Payables aging", "Buying", "payables", "Supplier"),
   stockScreen(),
 ];

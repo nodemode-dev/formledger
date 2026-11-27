@@ -34,6 +34,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/store"
 	"github.com/nodemode-ai/formledger/internal/suppliers"
 	"github.com/nodemode-ai/formledger/internal/taxrates"
+	"github.com/nodemode-ai/formledger/internal/templates"
 )
 
 type Server struct {
@@ -76,6 +77,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		stock.Module(st, accounts),
 		suppliers.Module(st, accounts),
 		taxrates.Module(accounts),
+		templates.Module(accounts),
 		static.Module(nil),
 	}
 	return s, nil

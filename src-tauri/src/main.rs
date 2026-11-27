@@ -352,6 +352,8 @@ fn main() {
             stopped: Arc::new(AtomicBool::new(false)),
             quitting: AtomicBool::new(false),
         })
+        .manage(menu::Zoom(Mutex::new(1.0)))
+        .on_menu_event(menu::handle)
         .invoke_handler(tauri::generate_handler![reveal::app_ready])
         .setup(|app| {
             reveal::round_splash(app.handle());
