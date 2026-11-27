@@ -44,3 +44,22 @@ CREATE TABLE purchase_lines (
 ) STRICT;
 
 CREATE UNIQUE INDEX purchase_lines_doc ON purchase_lines (doc_id, line_no);
+
+CREATE TRIGGER purchase_lines_no_insert BEFORE INSERT ON purchase_lines
+WHEN (SELECT status FROM purchase_docs WHERE id = NEW.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a line can only be added to a draft document');
+END;
+
+CREATE TRIGGER purchase_lines_no_update BEFORE UPDATE ON purchase_lines
+WHEN (SELECT status FROM purchase_docs WHERE id = OLD.doc_id) <> 'draft'
+	OR (SELECT status FROM purchase_docs WHERE id = NEW.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a line of a posted or cancelled document cannot be changed');
+END;
+
+CREATE TRIGGER purchase_lines_no_delete BEFORE DELETE ON purchase_lines
+WHEN (SELECT status FROM purchase_docs WHERE id = OLD.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a line of a posted or cancelled document cannot be deleted');
+END;
