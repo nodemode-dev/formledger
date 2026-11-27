@@ -24,7 +24,7 @@ FormLedger now looks and behaves like a member of the Form family: its shell, si
 
 ### Fixed
 - In narrower windows the document form's buttons, and the payment, goods receipt and delivery note forms' buttons, could fall outside the window.
-- A grey band behind the payment form's buttons in the light theme.
+- A gray band behind the payment form's buttons in the light theme.
 
 ### Known issues
 - Buttons still differ a little from form.md's (hover, the danger style, height); the list is in the pull request.
@@ -47,7 +47,7 @@ The window has had its first design pass, and two ways to take your figures out 
 
 ### Changed
 - Every list and ledger screen fills the window, with its filters in one bar, and its main button on the title row.
-- A status is a coloured badge everywhere. Codes and document numbers use the fixed-width face; amounts line up on the right.
+- A status is a colored badge everywhere. Codes and document numbers use the fixed-width face; amounts line up on the right.
 - The document form reads like the paper: one heading with the number and status, a tidy header block, the lines, totals under the amount column, then the buttons with the main one last. A posted document shows as read-only.
 - Profit and loss and the balance sheet are laid out as statements, with the result as the one large number at the foot.
 - The setup screens show the list beside a form panel that scrolls, with its buttons always in view. The chart of accounts is indented by level.
@@ -59,7 +59,7 @@ The window has had its first design pass, and two ways to take your figures out 
 - A document line with a quantity or price but no item is now pointed out when you save, where it used to be dropped without a word.
 
 ### Known issues
-- The design pass followed rules written for this app on form.md's colours and type; it has not been compared with form.md's own screens side by side.
+- The design pass followed rules written for this app on form.md's colors and type; it has not been compared with form.md's own screens side by side.
 - The light theme, windows narrower than 1400 px and the purchase form were not looked at in this pass.
 - Totals on a draft document show 0.00 until it is saved.
 - An exported delivery note list stops at 500 notes.
@@ -265,7 +265,7 @@ The first scaffold. The server starts and serves the web client; there are no le
 - `./build_app --server-only` compiles `bin/formledger`, one program with the web client inside.
 - The web client opens on a Home view with a line that says whether the server answers.
 - The server listens on this computer only, at `127.0.0.1:8340`, and answers a health check at `/api/health`.
-- `docs/BEHAVIOURS.md` lists the 64 behaviours the app commits to, with the sources for each.
+- `docs/BEHAVIOURS.md` lists the 64 behaviors the app commits to, with the sources for each.
 
 ### Known issues
 - The desktop app in `src-tauri/` has not been compiled and cannot be bundled until the app has its icon set.
@@ -274,4 +274,4 @@ The first scaffold. The server starts and serves the web client; there are no le
 
 ## 0.1.0
 
-- The repository's first commit: the licence, the notice and a short README.
+- The repository's first commit: the license, the notice and a short README.
