@@ -24,6 +24,7 @@ type Line struct {
 	UnitPrice     int64  `json:"unitPrice"`
 	CurrentPrice  bool   `json:"currentPrice"`
 	TaxRate       string `json:"taxRate,omitempty"`
+	Account       string `json:"account,omitempty"`
 }
 
 type Template struct {
@@ -61,32 +62,32 @@ func invalid(code, msg string) *httpx.APIError {
 	return fail(http.StatusUnprocessableEntity, code, msg)
 }
 
-func free(desc string, qty, price int64, tax string) Line {
-	return Line{Description: desc, QuantityMilli: qty, UnitPrice: price, TaxRate: tax}
+func free(desc string, qty, price int64, account string) Line {
+	return Line{Description: desc, QuantityMilli: qty, UnitPrice: price, Account: account}
 }
 
 var builtins = []Template{
 	{ID: "builtin-service-hours", Kind: "sales-invoice", Name: "Service invoice (hours)", Category: "Services", TermsDays: 30,
 		Description: "Hours worked at an hourly rate, with a line for expenses.", Notes: "Thank you for your business.",
-		Lines: []Line{free("Consulting hours", 10000, 12000, ""), free("Project management hours", 2000, 9000, ""), free("Expenses at cost", 1000, 0, "")}},
+		Lines: []Line{free("Consulting hours", 10000, 12000, "4000"), free("Project management hours", 2000, 9000, "4000"), free("Expenses at cost", 1000, 0, "4900")}},
 	{ID: "builtin-product", Kind: "sales-invoice", Name: "Product invoice", Category: "Products", TermsDays: 30,
 		Description: "Goods sold, with shipping on its own line.",
-		Lines:       []Line{free("Product", 1000, 5000, ""), free("Shipping and handling", 1000, 1500, "")}},
+		Lines:       []Line{free("Product", 1000, 5000, "4100"), free("Shipping and handling", 1000, 1500, "4900")}},
 	{ID: "builtin-retainer", Kind: "sales-invoice", Name: "Retainer invoice (monthly)", Category: "Services", TermsDays: 14,
 		Description: "A fixed monthly fee for ongoing work.", Notes: "Monthly retainer, billed in advance.",
-		Lines: []Line{free("Monthly retainer", 1000, 250000, "")}},
+		Lines: []Line{free("Monthly retainer", 1000, 250000, "4000")}},
 	{ID: "builtin-quote-options", Kind: "quote", Name: "Quote with options", Category: "Quotes", TermsDays: 30,
 		Description: "A base offer with optional extras the customer can choose.", Notes: "This quote is valid for 30 days.",
-		Lines: []Line{free("Base package", 1000, 150000, ""), free("Option A: extended support", 1000, 40000, ""), free("Option B: training session", 1000, 60000, "")}},
+		Lines: []Line{free("Base package", 1000, 150000, "4000"), free("Option A: extended support", 1000, 40000, "4000"), free("Option B: training session", 1000, 60000, "4000")}},
 	{ID: "builtin-deposit", Kind: "sales-invoice", Name: "Deposit invoice (50 percent)", Category: "Deposits", TermsDays: 7,
 		Description: "Half of the agreed price, due before work starts.", Notes: "Deposit of 50 percent; the balance is invoiced on completion.",
-		Lines: []Line{free("Deposit, 50 percent of the agreed price", 1000, 100000, "")}},
+		Lines: []Line{free("Deposit, 50 percent of the agreed price", 1000, 100000, "4000")}},
 	{ID: "builtin-po-stock", Kind: "purchase-order", Name: "Purchase order (stock)", Category: "Purchasing", TermsDays: 30,
 		Description: "Restocking goods from a supplier.",
-		Lines:       []Line{free("Stock item", 10000, 1200, ""), free("Freight", 1000, 3500, "")}},
+		Lines:       []Line{free("Stock item", 10000, 1200, "5100"), free("Freight", 1000, 3500, "5200")}},
 	{ID: "builtin-pi-services", Kind: "purchase-invoice", Name: "Purchase invoice (services)", Category: "Purchasing", TermsDays: 30,
 		Description: "A bill for services received from a supplier.",
-		Lines:       []Line{free("Professional services", 1000, 80000, "")}},
+		Lines:       []Line{free("Professional services", 1000, 80000, "6000")}},
 }
 
 func builtin(id string) (Template, bool) {
@@ -252,7 +253,7 @@ func (s *Service) Use(ctx context.Context, t Template, today time.Time) (map[str
 	info := kinds[t.Kind]
 	lines := make([]map[string]any, 0, len(t.Lines))
 	for _, l := range t.Lines {
-		out := map[string]any{"description": l.Description, "quantityMilli": l.QuantityMilli, "unitPrice": l.UnitPrice, "taxRate": l.TaxRate}
+		out := map[string]any{"description": l.Description, "quantityMilli": l.QuantityMilli, "unitPrice": l.UnitPrice, "taxRate": l.TaxRate, "account": l.Account}
 		if l.Item != "" {
 			it, err := s.items.Get(ctx, nil, l.Item)
 			if err != nil {

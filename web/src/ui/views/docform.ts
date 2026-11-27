@@ -83,6 +83,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let doc: Doc | null = null;
   let newKind = firstKind;
   let loadSeq = 0;
+  const accounts = new Map<string, string>();
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
 
@@ -241,7 +242,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     warehouseId: warehouse.get()?.id ?? "",
     reference: refInput.value,
     memo: memoInput.value,
-    lines: grid.getLines(),
+    lines: grid.getLines().map((l) => (l.itemId ? l : { ...l, account: accounts.get(l.description.trim()) })),
   });
 
   let running = false;
@@ -318,7 +319,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     const d = draft();
     const lines: TemplateLine[] = d.lines
       .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
-      .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, currentPrice: false, taxRate: l.taxRateId || undefined }));
+      .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, currentPrice: false, taxRate: l.taxRateId || undefined, account: l.account }));
     tplSave.disabled = true;
     try {
       await createTemplate(ctx.api, {
@@ -382,6 +383,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       const used = await useTemplate(ctx.api, id);
       if (seq !== loadSeq) return;
       reset(used.kind);
+      for (const l of used.lines) if (l.account && l.description.trim()) accounts.set(l.description.trim(), l.account);
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
