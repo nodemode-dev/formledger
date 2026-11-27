@@ -1784,3 +1784,10 @@ There is no closing entry yet, so the balance sheet adds income minus expenses o
 - logged: v0.7.0 · 2026-11-27
 
 `from` defaults to the first of January of `to`, not the fiscal year start, to keep the route free of the fiscal tables. The balance sheet query key is `as_of` as the brief names it, unlike the trial balance's `asOf`.
+
+### internal/snapshot/snapshot.go · Write
+- refers-to: internal/snapshot/snapshot.go :: Write, writeMeta, writeCurrencies, copyRows; internal/snapshot/queries.go :: copies, docRefsSQL; internal/snapshot/command.go :: Main; cmd/formledger/main.go :: run (the report line)
+- kind: rationale
+- logged: v0.9.0 · 2026-11-27
+
+The live side is one `ReadOnly` transaction on a single connection of the store's reader pool, so every table comes from the same WAL snapshot; rows are copied in Go into a second database opened on a hidden `.NAME.partPID` file with `journal_mode(DELETE)`, because the reader pool is `query_only` and cannot write an attached file. Each copy query returns exactly the listed columns in order and `copyRows` checks the count. Major-unit REAL columns are filled after the copy from `X_minor` and the snapshot's own `currencies.scale`, and quantities from `_milli`, so the SQL stays integer-only. Ledger lines take the same `posted, cancelled` filter as the trial balance and find their document through `COALESCE(reverses_id, id)`, so a reversal carries the cancelled document's number and party. Base currency is the currency most accounts use, since there is no setting for it; the time zone is the same fixed `America/New_York` that internal/reports uses. The command claims the data folder lock (`startup.Claim` with no shell) and refuses while a server holds it, because `store.Open` migrates and opens a writer; it sits at the top level as `report` because `cli` talks to a running server over HTTP. `user_version`, `ANALYZE` and `VACUUM` run after the copy commits and before the rename; the existence check runs twice so a file that appears meanwhile is not replaced without `--force`.
