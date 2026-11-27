@@ -63,3 +63,9 @@ WHEN (SELECT status FROM purchase_docs WHERE id = OLD.doc_id) <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'purchase: a line of a posted or cancelled document cannot be deleted');
 END;
+
+CREATE TRIGGER purchase_docs_no_delete BEFORE DELETE ON purchase_docs
+WHEN OLD.status <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a posted or cancelled document cannot be deleted');
+END;
