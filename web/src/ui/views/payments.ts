@@ -33,7 +33,7 @@ import type { ViewContext, ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
 
-function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLElement): (params: URLSearchParams) => void {
   const f: PayFamily = FAMILIES[dir];
   host.parentElement?.classList.add("page--fill");
   const root = h("div", { class: "pay pay--list" });
@@ -43,7 +43,8 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: dir === "in" ? "Receive payment" : "Make payment" });
   if (!ctx.can(f.draftPerm)) add.hidden = true;
   const count = h("span", { class: "pay__count num" });
-  const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count, add);
+  const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count);
+  head.append(add);
   const tableHost = h("div", { class: "pay__table" });
   root.append(bar, tableHost);
   host.append(root);
@@ -100,8 +101,8 @@ function listView(dir: PayDir): ViewDef {
     title: dir === "in" ? "Payments received" : "Payments made",
     group: dir === "in" ? "Selling" : "Buying",
     nav: true,
-    mount(host, ctx) {
-      show = mountList(dir, host, ctx);
+    mount(host, ctx, actions) {
+      show = mountList(dir, host, ctx, actions);
     },
     show(params) {
       show?.(params);
