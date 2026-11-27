@@ -123,7 +123,8 @@ function recentBlock(title: string, view: string, form: string, emptyText: strin
       setText(r.num, d ? d.number || "Draft" : "");
       setText(r.party, d ? d.customerName || d.supplierName || "" : "");
       setText(r.date, d ? d.date : "");
-      setText(r.badge, d ? d.status.replace(/_/g, " ") : "");
+      const status = d ? d.status.replace(/_/g, " ") : "";
+      setText(r.badge, status.charAt(0).toUpperCase() + status.slice(1));
       setAttr(r.badge, "data-tone", d ? TONES[d.status] ?? "muted" : "muted");
       setText(r.total, d ? money(d.total) : "");
     });

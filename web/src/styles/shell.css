@@ -200,7 +200,7 @@
   color: var(--text-muted);
 }
 
-.tile__value {
+.tile .tile__value {
   overflow: hidden;
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
@@ -263,7 +263,7 @@
 
 .recent__row {
   display: grid;
-  grid-template-columns: 11ch minmax(0, 1fr) 10ch 9ch 12ch;
+  grid-template-columns: 14ch minmax(0, 1fr) 11ch 9ch 12ch;
   align-items: center;
   column-gap: var(--space-2);
   padding-inline: var(--space-3);
