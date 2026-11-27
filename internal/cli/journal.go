@@ -43,7 +43,16 @@ func cancelVerb() verb {
 		if *memo != "" {
 			body["memo"] = *memo
 		}
-		return e.call("POST", "/api/journal/"+url.PathEscape(pos[0])+"/cancel", nil, body, nil)
+		return e.call("POST", "/api/journal/"+url.PathEscape(pos[0])+"/cancel", nil, body, func(raw json.RawMessage) error {
+			var m map[string]json.RawMessage
+			if err := decode(raw, &m); err != nil {
+				return err
+			}
+			if err := e.entryTable(m["entry"]); err != nil {
+				return err
+			}
+			return e.entryTable(m["reversal"])
+		})
 	}}
 }
 
