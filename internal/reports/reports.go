@@ -50,6 +50,7 @@ func (m module) Mount(rt *httpx.Router, d *app.Deps) error {
 	m.route(rt, db, "GET /api/reports/period-activity", activity)
 	m.route(rt, db, "GET /api/reports/verify", verify)
 	m.mountStatements(rt, db)
+	m.mountSeries(rt, db)
 	return nil
 }
 
