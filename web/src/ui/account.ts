@@ -83,8 +83,6 @@ function bindGates(engine: Engine): void {
 function bindFrame(engine: Engine): void {
   const name = ref("who-name");
   const role = ref("who-role");
-  role.classList.add("badge");
-  setAttr(role, "data-tone", "muted");
   const signout = ref<HTMLButtonElement>("signout");
   const title = ref("topbar-title");
   const navAccount = ref<HTMLAnchorElement>("nav-account");

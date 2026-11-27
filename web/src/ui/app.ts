@@ -53,6 +53,107 @@ function bindStatus(engine: Engine): void {
   });
 }
 
+const THEME_KEY = "formledger.theme";
+
+function applyTheme(pref: string): void {
+  const d = document.documentElement;
+  const light = pref === "light" || (pref === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  d.setAttribute("data-theme", light ? "light" : "dark");
+  d.setAttribute("data-theme-pref", pref);
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", light ? "#f3f1ed" : "#08080a");
+  document.querySelectorAll<HTMLElement>("[data-theme-choice]").forEach((b) => setAttr(b, "aria-checked", b.dataset.themeChoice === pref ? "true" : "false"));
+}
+
+function bindUserMenu(engine: Engine): void {
+  const chip = ref<HTMLButtonElement>("user-chip");
+  const menu = ref("user-menu");
+  const avatar = ref("user-avatar");
+  const close = () => {
+    menu.classList.remove("is-visible");
+    menu.hidden = true;
+    setAttr(chip, "aria-expanded", "false");
+  };
+  const open = () => {
+    menu.hidden = false;
+    const r = chip.getBoundingClientRect();
+    menu.style.insetInlineStart = `${r.left}px`;
+    menu.style.insetBlockEnd = `${window.innerHeight - r.top + 4}px`;
+    menu.style.inlineSize = `${Math.max(r.width, 220)}px`;
+    setAttr(chip, "aria-expanded", "true");
+    requestAnimationFrame(() => menu.classList.add("is-visible"));
+  };
+  chip.addEventListener("click", () => (menu.hidden ? open() : close()));
+  menu.addEventListener("click", (e) => {
+    const choice = (e.target as HTMLElement).closest<HTMLElement>("[data-theme-choice]")?.dataset.themeChoice;
+    if (choice) {
+      try {
+        localStorage.setItem(THEME_KEY, choice);
+      } catch {
+        /* storage off */
+      }
+      applyTheme(choice);
+    }
+    close();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!menu.hidden && !menu.contains(e.target as Node) && !chip.contains(e.target as Node)) close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.hidden) {
+      close();
+      chip.focus();
+    }
+  });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    const pref = document.documentElement.getAttribute("data-theme-pref") || "auto";
+    if (pref === "auto") applyTheme(pref);
+  });
+  applyTheme(document.documentElement.getAttribute("data-theme-pref") || "auto");
+  engine.state.watch(
+    "me",
+    (me) => {
+      const n = me ? me.user.name || me.user.email || "Owner" : "";
+      const parts = n.split(/[\s@.]+/).filter(Boolean);
+      setText(avatar, ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase());
+    },
+    { immediate: true },
+  );
+}
+
+function bindHistory(engine: Engine): void {
+  const back = ref<HTMLButtonElement>("nav-back");
+  const fwd = ref<HTMLButtonElement>("nav-forward");
+  const group = ref("topbar-group");
+  let depth = 0;
+  let max = 0;
+  history.replaceState({ ...(history.state as object | null), flDepth: 0 }, "");
+  const sync = () => {
+    back.disabled = depth <= 0;
+    fwd.disabled = depth >= max;
+  };
+  window.addEventListener("hashchange", () => {
+    const st = history.state as { flDepth?: number } | null;
+    if (st && typeof st.flDepth === "number") depth = st.flDepth;
+    else {
+      depth += 1;
+      max = depth;
+      history.replaceState({ flDepth: depth }, "");
+    }
+    sync();
+  });
+  back.addEventListener("click", () => history.back());
+  fwd.addEventListener("click", () => history.forward());
+  engine.state.watch(
+    "route",
+    (route) => {
+      const eyebrow = document.querySelector(`[data-view="${route}"] .page__eyebrow`);
+      setText(group, eyebrow?.textContent ?? "");
+    },
+    { immediate: true },
+  );
+  sync();
+}
+
 function bindNav(engine: Engine): void {
   const home = ref<HTMLAnchorElement>("nav-home");
   home.addEventListener("click", (e) => {
@@ -183,6 +284,8 @@ function mountHome(engine: Engine): void {
 
 export function mountApp(engine: Engine): void {
   bindNav(engine);
+  bindUserMenu(engine);
+  bindHistory(engine);
   bindStatus(engine);
   mountHome(engine);
   mountAccount(engine);
