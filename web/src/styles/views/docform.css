@@ -41,7 +41,7 @@
 .page__heading > .page__title.df-number {
   grid-area: 2 / 1 / 3 / 2;
   flex: none;
-  inline-size: auto;
+  inline-size: 30ch;
   max-inline-size: 34ch;
   font-family: inherit;
   font-size: var(--text-title);
@@ -146,7 +146,6 @@
 .df[data-readonly] .df-fields .input {
   border-color: transparent;
   background: transparent;
-  padding-inline-start: 0;
 }
 
 .df-lines {
