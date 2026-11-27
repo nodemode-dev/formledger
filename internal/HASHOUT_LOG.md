@@ -78,7 +78,8 @@ internal/reports/                (v0.4.0)
 ├── reports.go                   module, reports.read guard, date and account-code parameters
 ├── balances.go                  GET /api/reports/balances, every account in one query
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
-└── trial.go                     GET /api/reports/trial-balance
+├── trial.go                     GET /api/reports/trial-balance
+└── verify.go                    GET /api/reports/verify, ledger integrity checks
 internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
 internal/posting/                (v0.4.0)
 ├── refusal.go                   refuse (422 with a code), IsRefusal
@@ -99,6 +100,7 @@ internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the 
 ├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
 ├── fiscal.go                    year add, year list, period list, lock, unlock
+├── journal.go                   journal new (--post), list, show, delete; post; cancel
 ├── client.go                    base address, app token, Do, plain error sentences
 └── output.go                    JSON and table printing, loose decoding of answers
 internal/store/migrations/0005_accounts.sql   accounts: the chart of accounts (v0.4.0)
@@ -663,6 +665,13 @@ Every account, groups and inactive ones included, LEFT JOINed to one grouped sum
 
 Lines are selected by the entry's period_id, the period the posting step stamped, not by re-testing the date against start_date and end_date, so the report agrees with what was posted into the period. A reversal is stamped with the period of its own date, so a cancellation in a later period shows there. Totals are window sums over the grouped rows. An unknown period id is 404 unknown_period.
 
+### internal/reports/verify.go · entryChecks, runCheck
+- refers-to: internal/reports/verify.go :: entryChecks, runCheck, verify
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Each check is one SQL query that returns the ids of the entries that fail it; an empty list is a pass, and the answer's ok is the AND of all checks. lines_have_accounts looks at every line, drafts included, because a dangling account id is wrong in any state; foreign keys normally prevent it, so the check catches a database edited outside the app or opened with foreign_keys off.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series
@@ -787,3 +796,10 @@ Codes account_missing, account_inactive, account_is_group, currency_mismatch (th
 - logged: v0.4.0 · 2026-11-27
 
 no_period (B-PERIOD-01: a date outside every fiscal year has no period) and period_locked (B-PERIOD-02, the message names the period). checkEntry is the single order every posting uses: shape checks, then accounts, then period; it returns the period so the caller can store `period_id` and take the number from that period's fiscal year.
+
+### internal/posting/post.go · Post, postInTx, refused
+- refers-to: internal/posting/post.go :: Service, Actor, record, refused, postInTx, Post
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Post is one `store.Tx` on the writer connection (`_txlock=immediate`, one open connection): load, checkEntry, nextNumber, one UPDATE (status, number, period_id, posted_by, posted_at), reload, audit row `journal.post` written in the same tx through `audit.Log.Record(ctx, tx, ...)`. Any error rolls all of it back, the series step included. A check refusal is recorded only after the rollback, on the writer pool (the tx is closed by then, so there is no wait on the one connection), as `journal.post` with outcome refused and detail {code, message}; that row is the only thing a refusal leaves. Actor carries the audit actor and the peer address so Post can be called without an http.Request; `posted_by` is the actor id (the user id, or the app token id). The UPDATE is the draft-to-posted step that 0007's triggers leave free.
