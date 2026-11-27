@@ -65,21 +65,41 @@ func snake(s string) string {
 	return b.String()
 }
 
-var moneyKeys = map[string]bool{
-	"debit": true, "credit": true, "balance": true, "amount": true, "total": true, "subtotal": true,
-	"taxTotal": true, "salePrice": true, "purchasePrice": true, "unitPrice": true, "unitCost": true,
-	"value": true, "lineSubtotal": true, "lineTax": true, "lineTotal": true, "current": true,
-	"days1to30": true, "days31to60": true, "days61to90": true, "over90": true, "unallocated": true,
-	"allocated": true, "outstanding": true, "opening": true, "closing": true, "itemValueAfter": true,
-	"totalDebit": true, "totalCredit": true, "avgCost": true, "averageCost": true, "openAmount": true,
+type kind int
+
+const (
+	kText kind = iota
+	kDate
+	kMoney
+	kInteger
+	kQuantity
+)
+
+type col struct {
+	name string
+	kind kind
 }
 
-func isMoney(key string) bool {
-	if moneyKeys[key] {
-		return true
+func declare(spec string) []col {
+	var out []col
+	for _, w := range strings.Fields(spec) {
+		k := kText
+		switch w[len(w)-1] {
+		case '@':
+			k = kDate
+		case '*':
+			k = kMoney
+		case '#':
+			k = kInteger
+		case '%':
+			k = kQuantity
+		}
+		if k != kText {
+			w = w[:len(w)-1]
+		}
+		out = append(out, col{w, k})
 	}
-	l := strings.ToLower(key)
-	return strings.HasSuffix(l, "price") || strings.HasSuffix(l, "amount")
+	return out
 }
 
 var eastern = func() *time.Location {
@@ -98,18 +118,17 @@ type cell struct {
 }
 
 type table struct {
-	cols  []string
+	cols  []col
 	index map[string]int
 	rows  []map[string]cell
 }
 
-func newTable() *table { return &table{index: map[string]int{}} }
-
-func (t *table) col(name string) {
-	if _, ok := t.index[name]; !ok {
-		t.index[name] = len(t.cols)
-		t.cols = append(t.cols, name)
+func newTable(cols []col) *table {
+	t := &table{cols: cols, index: map[string]int{}}
+	for i, c := range cols {
+		t.index[c.name] = i
 	}
+	return t
 }
 
 func (t *table) add(prefix []field, row []field, currency string) {
@@ -123,7 +142,6 @@ func (t *table) add(prefix []field, row []field, currency string) {
 			}
 		}
 	}
-	hasMoney := false
 	var put func(prefix string, fs []field)
 	put = func(p string, fs []field) {
 		for _, f := range fs {
@@ -141,28 +159,35 @@ func (t *table) add(prefix []field, row []field, currency string) {
 				}
 				continue
 			case 'n':
-				t.col(name)
-				out[name] = cell{}
+				if _, ok := t.index[name]; ok {
+					out[name] = cell{}
+				}
 			case '"':
+				i, ok := t.index[name]
+				if !ok {
+					continue
+				}
 				var s string
 				_ = json.Unmarshal(raw, &s)
-				t.col(name)
-				out[name] = cell{s, true}
+				out[name] = cell{s, t.cols[i].kind == kText}
 			case 't', 'f':
-				t.col(name)
-				out[name] = cell{string(raw), false}
+				if _, ok := t.index[name]; ok {
+					out[name] = cell{string(raw), false}
+				}
 			default:
-				t.col(name)
+				i, ok := t.index[name]
+				if !ok {
+					continue
+				}
 				n, err := strconv.ParseInt(string(raw), 10, 64)
 				switch {
-				case err == nil && strings.HasSuffix(f.Key, "At"):
+				case err == nil && t.cols[i].kind == kDate:
 					if n == 0 {
 						out[name] = cell{}
 					} else {
 						out[name] = cell{time.UnixMilli(n).In(eastern).Format("2006-01-02"), false}
 					}
-				case err == nil && isMoney(f.Key):
-					hasMoney = true
+				case err == nil && t.cols[i].kind == kMoney:
 					out[name] = cell{money.Format(n, cur), false}
 				default:
 					out[name] = cell{string(raw), false}
@@ -172,8 +197,7 @@ func (t *table) add(prefix []field, row []field, currency string) {
 	}
 	put("", prefix)
 	put("", row)
-	if hasMoney {
-		t.col("currency")
+	if _, declared := t.index["currency"]; declared {
 		if _, ok := out["currency"]; !ok {
 			out["currency"] = cell{cur, true}
 		}
@@ -192,13 +216,17 @@ func (t *table) bytes() ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
 	w.UseCRLF = true
-	if err := w.Write(t.cols); err != nil {
+	head := make([]string, len(t.cols))
+	for i, c := range t.cols {
+		head[i] = c.name
+	}
+	if err := w.Write(head); err != nil {
 		return nil, err
 	}
 	rec := make([]string, len(t.cols))
 	for _, r := range t.rows {
 		for i, c := range t.cols {
-			rec[i] = safe(r[c])
+			rec[i] = safe(r[c.name])
 		}
 		if err := w.Write(rec); err != nil {
 			return nil, err

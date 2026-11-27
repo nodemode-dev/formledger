@@ -19,31 +19,54 @@ type spec struct {
 	rows  string
 	parts bool
 	top   []string
+	cols  []col
 }
 
+const (
+	stamps     = "created_by created_at@ posted_by posted_at@ cancelled_by cancelled_at@"
+	salesCols  = "id kind number date@ due_date@ customer_id customer customer_name currency status source_id amends_id subtotal* tax_total* total* journal_entry_id memo " + stamps + " line_count#"
+	buyCols    = "id kind number date@ due_date@ supplier_id supplier supplier_name currency status source_id amends_id warehouse_id warehouse supplier_ref subtotal* tax_total* total* journal_entry_id memo " + stamps + " line_count#"
+	payInCols  = "id number date@ customer_id customer currency amount* deposit_account_id deposit status journal_entry_id memo " + stamps + " allocated* unallocated*"
+	payOutCols = "id number date@ supplier_id supplier currency amount* paid_from_account_id paid_from status journal_entry_id memo " + stamps + " allocated* unallocated*"
+	ageCols    = "current* days_1_to_30* days_31_to_60* days_61_to_90* over_90* unallocated* total*"
+)
+
 var specs = map[string]spec{
-	"quotes":             {path: "/api/sales/docs", fixed: map[string]string{"kind": "quote"}, rows: "docs"},
-	"sales-orders":       {path: "/api/sales/docs", fixed: map[string]string{"kind": "order"}, rows: "docs"},
-	"sales-invoices":     {path: "/api/sales/docs", fixed: map[string]string{"kind": "invoice"}, rows: "docs"},
-	"purchase-orders":    {path: "/api/purchase/docs", fixed: map[string]string{"kind": "order"}, rows: "docs"},
-	"purchase-invoices":  {path: "/api/purchase/docs", fixed: map[string]string{"kind": "invoice"}, rows: "docs"},
-	"goods-receipts":     {path: "/api/purchase/docs", fixed: map[string]string{"kind": "receipt"}, rows: "docs"},
-	"delivery-notes":     {path: "/api/delivery/notes", fixed: map[string]string{"limit": "500"}, rows: "notes"},
-	"payments-in":        {path: "/api/sales/payments", rows: "payments"},
-	"payments-out":       {path: "/api/purchase/payments", rows: "payments"},
-	"customers":          {path: "/api/customers", rows: "customers"},
-	"suppliers":          {path: "/api/suppliers", rows: "suppliers"},
-	"items":              {path: "/api/items", rows: "items"},
-	"tax-rates":          {path: "/api/tax-rates", rows: "taxRates"},
-	"warehouses":         {path: "/api/warehouses", rows: "warehouses"},
-	"accounts":           {path: "/api/accounts", rows: "accounts"},
-	"trial-balance":      {path: "/api/reports/trial-balance", rows: "rows", top: []string{"asOf"}},
-	"general-ledger":     {path: "/api/reports/general-ledger", rows: "lines", top: []string{"account", "from", "to"}},
-	"receivables-ageing": {path: "/api/receivables/ageing", rows: "rows", top: []string{"asOf", "by"}},
-	"payables-ageing":    {path: "/api/payables/ageing", rows: "rows", top: []string{"asOf", "by"}},
-	"stock-balance":      {path: "/api/stock/balances", rows: "balances", top: []string{"asOf"}},
-	"profit-and-loss":    {path: "/api/reports/profit-and-loss", parts: true, top: []string{"from", "to"}},
-	"balance-sheet":      {path: "/api/reports/balance-sheet", parts: true, top: []string{"asOf"}},
+	"quotes":            {path: "/api/sales/docs", fixed: map[string]string{"kind": "quote"}, rows: "docs", cols: declare(salesCols)},
+	"sales-orders":      {path: "/api/sales/docs", fixed: map[string]string{"kind": "order"}, rows: "docs", cols: declare(salesCols)},
+	"sales-invoices":    {path: "/api/sales/docs", fixed: map[string]string{"kind": "invoice"}, rows: "docs", cols: declare(salesCols)},
+	"purchase-orders":   {path: "/api/purchase/docs", fixed: map[string]string{"kind": "order"}, rows: "docs", cols: declare(buyCols)},
+	"purchase-invoices": {path: "/api/purchase/docs", fixed: map[string]string{"kind": "invoice"}, rows: "docs", cols: declare(buyCols)},
+	"goods-receipts":    {path: "/api/purchase/docs", fixed: map[string]string{"kind": "receipt"}, rows: "docs", cols: declare(buyCols)},
+	"delivery-notes": {path: "/api/delivery/notes", fixed: map[string]string{"limit": "500"}, rows: "notes",
+		cols: declare("id number date@ sales_order_id customer_id warehouse_id status journal_entry_id memo " + stamps + " value* currency")},
+	"payments-in":  {path: "/api/sales/payments", rows: "payments", cols: declare(payInCols)},
+	"payments-out": {path: "/api/purchase/payments", rows: "payments", cols: declare(payOutCols)},
+	"customers": {path: "/api/customers", rows: "customers",
+		cols: declare("id code name email phone address tax_id currency receivable_account_id receivable_account payment_terms_days# active# created_at@ updated_at@")},
+	"suppliers": {path: "/api/suppliers", rows: "suppliers",
+		cols: declare("id code name email phone address tax_id currency payable_account_id payable_account payment_terms_days# active# created_at@ updated_at@")},
+	"items": {path: "/api/items", rows: "items",
+		cols: declare("id code name description unit sale_price* currency income_account_id income_account tax_rate_id tax_rate active# created_at@ updated_at@")},
+	"tax-rates": {path: "/api/tax-rates", rows: "taxRates",
+		cols: declare("id code name rate_bp# payable_account_id payable_account active# created_at@ updated_at@")},
+	"warehouses": {path: "/api/warehouses", rows: "warehouses", cols: declare("id code name active# created_at@ updated_at@")},
+	"accounts": {path: "/api/accounts", rows: "accounts",
+		cols: declare("id code name type parent_id parent_code is_group# currency active# created_at@ updated_at@")},
+	"trial-balance": {path: "/api/reports/trial-balance", rows: "rows", top: []string{"asOf"},
+		cols: declare("as_of@ account_id code name type currency is_group# parent_id debit* credit*")},
+	"general-ledger": {path: "/api/reports/general-ledger", rows: "lines", top: []string{"account", "from", "to"},
+		cols: declare("account_account_id account_code account_name account_type account_currency account_is_group# from@ to@ date@ number entry_id line_no# memo debit* credit* balance* currency")},
+	"receivables-ageing": {path: "/api/receivables/ageing", rows: "rows", top: []string{"asOf", "by"},
+		cols: declare("as_of@ by customer_id code name currency " + ageCols)},
+	"payables-ageing": {path: "/api/payables/ageing", rows: "rows", top: []string{"asOf", "by"},
+		cols: declare("as_of@ by supplier_id code name currency " + ageCols)},
+	"stock-balance": {path: "/api/stock/balances", rows: "balances", top: []string{"asOf"},
+		cols: declare("as_of@ item_id item_code item_name warehouse_id warehouse_code qty_milli%")},
+	"profit-and-loss": {path: "/api/reports/profit-and-loss", parts: true, top: []string{"from", "to"},
+		cols: declare("from@ to@ section account_id code name currency amount*")},
+	"balance-sheet": {path: "/api/reports/balance-sheet", parts: true, top: []string{"asOf"},
+		cols: declare("as_of@ section account_id code name currency amount*")},
 }
 
 func Names() []string {
@@ -110,7 +133,7 @@ func build(next http.Handler, r *http.Request, sp spec) ([]byte, int, []byte) {
 		}
 		q.Set(k, v)
 	}
-	t := newTable()
+	t := newTable(sp.cols)
 	for pages := 0; pages < 100000; pages++ {
 		raw, status := fetch(next, r, sp.path, q)
 		if status != http.StatusOK {
@@ -169,9 +192,6 @@ func build(next http.Handler, r *http.Request, sp spec) ([]byte, int, []byte) {
 			break
 		}
 		q.Set("cursor", next)
-	}
-	if len(t.cols) == 0 {
-		t.cols = []string{"empty"}
 	}
 	out, err := t.bytes()
 	if err != nil {
