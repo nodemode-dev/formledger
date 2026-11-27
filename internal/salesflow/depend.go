@@ -48,7 +48,11 @@ func checkNoLiveDependent(ctx context.Context, q store.Querier, d *Doc, code str
 	if code != "" {
 		c = code
 	}
-	return refuse(c, fmt.Sprintf("%s has %s %s (%s); cancel that first", label(d), dep.Kind, label(dep), dep.Status))
+	ref := dep.ID
+	if dep.Number != nil {
+		ref = *dep.Number
+	}
+	return refuse(c, fmt.Sprintf("%s has %s %s (%s); cancel that first", label(d), dep.Kind, ref, dep.Status))
 }
 
 func checkKind(d *Doc) error {
