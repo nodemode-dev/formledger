@@ -66,7 +66,7 @@ Decision for the owner, to be confirmed: an order that already has an invoice th
 
 ## The chain · `GET /api/sales/docs/{id}/chain`
 
-Answers `{doc, before, after}`. Each row is `{id, kind, number, date, status, total, currency, sourceId, amendsId, relation, of}`, where `of` is the id of the document the row hangs from.
+Answers `{doc, before, after}`. Each row is `{id, kind, number, date, status, total, currency, sourceId, amendsId, relation, of, createdAt}`, where `of` is the id of the document the row hangs from. Both lists are in the order the documents were created, oldest first.
 
 - `before`: walking up from the document, its source (`relation: "source"`) and the document it amends (`"amended"`), and theirs in turn.
 - `after`: walking down, every document made from it (`"made"`: orders from a quote, invoices from an order) and every amendment (`"amendment"`), and theirs in turn.

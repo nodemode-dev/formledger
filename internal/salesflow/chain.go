@@ -2,6 +2,7 @@ package salesflow
 
 import (
 	"context"
+	"sort"
 
 	"github.com/nodemode-ai/formledger/internal/store"
 )
@@ -18,8 +19,9 @@ type ChainDoc struct {
 	Currency string  `json:"currency"`
 	SourceID *string `json:"sourceId"`
 	AmendsID *string `json:"amendsId"`
-	Relation string  `json:"relation"`
-	Of       string  `json:"of"`
+	Relation  string  `json:"relation"`
+	Of        string  `json:"of"`
+	CreatedAt int64   `json:"createdAt"`
 }
 
 type Chain struct {
@@ -30,7 +32,11 @@ type Chain struct {
 
 func summary(d *Doc, relation, of string) ChainDoc {
 	return ChainDoc{ID: d.ID, Kind: d.Kind, Number: d.Number, Date: d.Date, Status: d.Status, Total: d.Total,
-		Currency: d.Currency, SourceID: d.SourceID, AmendsID: d.AmendsID, Relation: relation, Of: of}
+		Currency: d.Currency, SourceID: d.SourceID, AmendsID: d.AmendsID, Relation: relation, Of: of, CreatedAt: d.CreatedAt}
+}
+
+func byCreated(rows []ChainDoc) {
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt < rows[j].CreatedAt })
 }
 
 func (s *Service) Chain(ctx context.Context, id string) (*Chain, error) {
@@ -47,6 +53,8 @@ func (s *Service) Chain(ctx context.Context, id string) (*Chain, error) {
 	if c.After, err = walkAfter(ctx, q, d, seen); err != nil {
 		return nil, err
 	}
+	byCreated(c.Before)
+	byCreated(c.After)
 	return c, nil
 }
 

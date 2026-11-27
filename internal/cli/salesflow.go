@@ -88,8 +88,8 @@ func salesChain(e *env, args []string) error {
 			return err
 		}
 		var rows [][]string
-		for i := len(c.Before) - 1; i >= 0; i-- {
-			rows = append(rows, salesDocRow(c.Before[i], str(c.Before[i], "relation")))
+		for _, d := range c.Before {
+			rows = append(rows, salesDocRow(d, str(d, "relation")))
 		}
 		rows = append(rows, salesDocRow(c.Doc, "this"))
 		for _, d := range c.After {
