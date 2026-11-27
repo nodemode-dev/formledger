@@ -38,7 +38,7 @@ With neither, the ledger is stored plain and the server says so at start: `at-re
 2. uses that same key on every later start;
 3. if the books folder still holds a plain ledger from an earlier version, encrypts it before opening, keeping the plain database beside it as described in "Turning it on for an existing ledger", and logs where the copy is.
 
-A fresh desktop install is therefore encrypted from its first database. Where the app data folder is:
+A fresh desktop install is therefore encrypted from its first database. (In this build the server side is done; the shell passes the folder once `src-tauri/src/main.rs` adds `engine_start::key_home` to its sidecar command.) Where the app data folder is:
 
 | System | Folder |
 |---|---|
