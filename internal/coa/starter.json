@@ -14,6 +14,7 @@
   {"code": "2110", "name": "Accounts payable", "type": "liability", "parent": "2100"},
   {"code": "2120", "name": "Sales tax payable", "type": "liability", "parent": "2100"},
   {"code": "2130", "name": "Accrued expenses", "type": "liability", "parent": "2100"},
+  {"code": "2140", "name": "Goods received not invoiced", "type": "liability", "parent": "2100"},
   {"code": "2500", "name": "Long-term loans", "type": "liability", "parent": "2000"},
   {"code": "3000", "name": "Equity", "type": "equity", "isGroup": true},
   {"code": "3100", "name": "Owner's capital", "type": "equity", "parent": "3000"},

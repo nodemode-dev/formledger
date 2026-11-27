@@ -42,6 +42,7 @@ This chart is a default written for FormLedger. The owner has not yet reviewed i
 | 2110 | Accounts payable | liability | | 2100 |
 | 2120 | Sales tax payable | liability | | 2100 |
 | 2130 | Accrued expenses | liability | | 2100 |
+| 2140 | Goods received not invoiced | liability | | 2100 |
 | 2500 | Long-term loans | liability | | 2000 |
 | 3000 | Equity | equity | yes | |
 | 3100 | Owner's capital | equity | | 3000 |

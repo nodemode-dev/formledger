@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0
+
+Buying and stock arrive. You can order from a supplier, receive the goods into a warehouse, record the supplier's invoice, pay it, and deliver what you sold, with stock counted and valued along the way. Still from the command line and the server's routes only.
+
+### New
+- Suppliers, with payment terms and the account their invoices are owed from.
+- Purchase orders, goods receipts and purchase invoices, numbered with no gaps: `PO-2026-000001`, `GR-...`, `PI-...`.
+- Make a goods receipt and a purchase invoice from a purchase order in one step each.
+- Payments made, numbered `PM-...`, in full, in part, across several invoices, or on account.
+- A supplier's invoice number is recorded, and the same number from the same supplier is refused a second time, so a bill is not paid twice.
+- Payables: a supplier's balance, a statement, ageing by days overdue as of any day, and a check that ties what you owe to the ledger.
+- Warehouses and a stock ledger. Every movement of stock is a line that can never be edited or deleted; a mistake is reversed.
+- Stock is valued at moving average cost: each receipt updates an item's average, and each delivery leaves at the average of that moment.
+- Delivery notes, numbered `DN-...`, made from a sales order: they take stock out and post the cost of what was sold.
+- Delivering more than is on hand is refused, unless you turn on a setting that allows negative stock.
+- Stock balances per warehouse, the movement list, a valuation as of any day, and a check that the stock ledger's value equals the inventory account in the books.
+- `./formledger cli` gains suppliers, payables, purchase, receipt, bill, pay, stock and delivery commands.
+- The starter chart gains "Goods received not invoiced" (2140). A company set up earlier adds that account itself before receiving goods.
+
+### Known issues
+- The web client has no screens for any of this yet.
+- A goods receipt and a delivery note cover their order in full; there are no part receipts or part deliveries yet. An order is invoiced once, in full.
+- A purchase invoice takes the order's prices. If the supplier's invoice differs, there is no way to record the difference yet.
+- An item has one average cost for the whole company; quantity is kept per warehouse.
+- Tax on a purchase is debited to the tax rate's own account. This is a default that has not been reviewed.
+- A delivery does not need an invoice first, and an invoice does not need a delivery.
+- Delivery notes do not show in a sales order's chain yet.
+- Amend exists for purchase orders only, as for quotes and sales orders.
+- Data is still not encrypted on disk, and the desktop app has still not been compiled.
+
+### Under the hood
+- `docs/buying/` and `docs/stock/` describe each part; `docs/stock/README.md` walks ten units in, four out and six left.
+- `docs/stock/valuation.md` states the moving average method with the sources it was written from.
+
 ## 0.5.0
 
 Selling arrives. You can quote a customer, turn the quote into an order and the order into an invoice, take payment, and see who owes what, from the command line or over the server's routes. FormLedger now has its official icon.

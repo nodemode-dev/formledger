@@ -2,8 +2,8 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.5.0
-Last updated: 2026-11-27 (US Eastern) · the selling chain: customers, items, tax rates, sales documents, invoicing, payments and receivables
+Current build version: v0.6.0
+Last updated: 2026-11-27 (US Eastern) · the buying chain and stock: suppliers, purchase documents, receipts, purchase invoices, payments made, payables, the stock ledger and delivery notes
 
 ---
 
@@ -182,6 +182,8 @@ internal/cli/customers.go        (v0.5.0) customers list, add, show, update, dea
 - [internal/customers](#customers)
 - [internal/receivables](#receivables)
 - [internal/series and internal/sales](#sales)
+- [internal/purchase](#purchase)
+- [internal/stock](#stock)
 
 ---
 
@@ -650,6 +652,13 @@ One server process is the only writer in every mode, so the command line never o
 
 `formledger cli invoice make ORDER_ID [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `show ID`: thin calls to the internal/invoicing routes. The table is one row; it reads the invoice from `invoice` when the answer is cancel's {invoice, reversal}, and OUTSTANDING and ENTRY are filled only by show. Hooked into groups() in cli.go by one line.
 
+### internal/cli/bills.go · billVerbs
+- refers-to: internal/cli/bills.go :: billVerbs, billMake, billAction, billCancel, billShow, env.billTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/cli/invoices.go and edited by hand. `formledger cli bill make ORDER_ID [--ref R] [--date]`, `bill post ID`, `bill cancel ID [--date] [--memo]`, `bill show ID`: thin calls to the internal/billing routes under /api/purchase. The table adds a REF column for the supplier's own invoice number. Hooked into groups() in cli.go by one line.
+
 ### internal/cli/output.go · listOf, str, minor
 - refers-to: internal/cli/output.go :: listOf, str, minor
 - kind: rationale
@@ -1038,6 +1047,80 @@ Decision for the owner, to confirm: an invoice with allocations from posted paym
 
 Shape of internal/posting/module.go. `GET /api/sales/invoices/{id}` needs reports.read and reads on Store.R: the invoice, `outstanding` and `journalEntryNumber`. `POST /api/sales/docs/{id}/make-invoice` needs sales.draft (body optional {date}) and answers 201. `POST /api/sales/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need sales.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
 
+## internal/billing {#billing}
+
+Purchase invoices, the mirror of internal/invoicing on purchase_docs (kind invoice). Reaches suppliers, purchase_docs, purchase_lines, payments_made and payment_made_allocations by SQL only; the one new package it imports is internal/stock (IsStocked).
+
+### internal/billing/load.go · Doc, loadDoc, loadInvoice
+- refers-to: internal/billing/load.go :: Line, Doc, loadDoc, loadInvoice
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/load.go: customer becomes supplier, income_account_id becomes expense_account_id, and the purchase columns warehouse_id and supplier_ref are read. A missing id is 404 doc_not_found; a purchase document that is not an invoice is 404 invoice_not_found.
+
+### internal/billing/outstanding.go · Outstanding, allocated
+- refers-to: internal/billing/outstanding.go :: hasTable, allocated, Outstanding
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+A cancelled purchase invoice owes zero; any other owes its total minus payment_made_allocations joined to payments_made with status posted. The payments-made tables are asked for in sqlite_master first, so the package works on a database where 0016 has not run.
+
+### internal/billing/service.go · Service, refuse, record, refused
+- refers-to: internal/billing/service.go :: Service, New, refuse, record, refused, addDays
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The helpers of internal/invoicing/make.go, split into their own file. Audit rows use object kind purchase_doc and actions bill.make, bill.post, bill.cancel. A refusal (422, or a 409 state conflict) is recorded with outcome refused after the rollback, so a refused post leaves only that row.
+
+### internal/billing/dupref.go · checkSupplierRef
+- refers-to: internal/billing/dupref.go :: checkSupplierRef
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Paying one bill twice is the commonest mistake on the buying side, so the same supplier and the same non-empty supplier_ref on two purchase invoices that are not cancelled is refused with 422 duplicate_supplier_ref. Checked when an invoice is made and again when it is posted (a draft's reference may be changed by the drafts route in between); an empty reference is never compared. The check is in code, not a unique index, because the migration belongs to the purchase documents slice and a cancelled invoice must free its reference.
+
+### internal/billing/make.go · Make
+- refers-to: internal/billing/make.go :: Make
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/make.go. One Store.Tx: the source must be a purchase order with status posted (422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced (no part-invoicing in this phase). The draft invoice carries source_id, the order's supplier, currency, warehouse, memo and stored totals, the trimmed supplier reference, and the order's lines copied row for row with their stored amounts. Date defaults to today in US Eastern; due_date is the date plus the supplier's payment_terms_days.
+
+### internal/billing/grni.go · grniCode, grniAccount
+- refers-to: internal/billing/grni.go :: GRNISetting, GRNIDefault, grniCode, grniAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The goods received not invoiced account is found by code from the setting purchasing.grni_account, default 2140, read through internal/settings (a fresh settings.New per post, since no settings service is wired into the server yet, and the key is not secret so no box is needed). The same key and default as the goods receipt slice, without importing it. A code missing from the chart is refused with 422 grni_account_missing before anything is written.
+
+### internal/billing/post.go · Post, ledgerLines, checkPostable
+- refers-to: internal/billing/post.go :: InvoicePrefix, loadSupplier, sums, ledgerLines, checkPostable, Post
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/post.go with the sides swapped. Checks: draft (409 not_draft), at least one line (no_lines), total above zero (not_positive), active supplier (supplier_inactive), supplier's currency (currency_mismatch), and the supplier reference again. Number from series.Next with prefix PI. Lines: for a line whose item stock.IsStocked says is stocked, debit goods received not invoiced with its subtotal; for any other line, debit its expense_account_id with its subtotal; debit each tax rate's account (tax_rates.payable_account_id, the only account a tax rate has) with its summed tax; credit the supplier's payable_account_id with the total; sums of zero dropped. Memo names the number, the supplier and their reference. posting.PostNew runs every ledger check in the same tx, so a ledger refusal rolls back the PI number too. The status step is the one the purchase_docs_draft_step trigger allows: status, number, journal_entry_id, posted_by, posted_at.
+
+### internal/billing/cancel.go · Cancel
+- refers-to: internal/billing/cancel.go :: checkCancellable, Cancel
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/invoicing/cancel.go and edited by hand: package name, messages, table purchase_docs, audit action bill.cancel. Refused with 422 has_allocations while posted payments made are allocated to it (allocated reads payment_made_allocations joined to payments_made only when sqlite_master has both). Otherwise posting.ReverseIn and the posted-to-cancelled step that purchase_docs_posted_frozen allows (status, cancelled_by, cancelled_at).
+
+### internal/billing/view.go · View, Get
+- refers-to: internal/billing/view.go :: View, Get
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The read behind GET /api/purchase/invoices/{id}, on Store.R: the invoice with its lines, `outstanding`, and `journalEntryNumber` once posted. Moved out of the donor's module.go into its own file.
+
+### internal/billing/module.go · Module, Mount
+- refers-to: internal/billing/module.go :: Module, actor, dateBody, optional, Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/invoicing/module.go and edited by hand. `GET /api/purchase/invoices/{id}` needs reports.read. `POST /api/purchase/docs/{id}/make-invoice` (body optional {supplierRef, date}) needs purchase.draft and answers 201. `POST /api/purchase/invoices/{id}/post` and `/cancel` (body optional {date, memo}) need purchase.post; cancel answers {invoice, reversal}. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
@@ -1382,3 +1465,308 @@ A patch is a merge onto the stored header; lines are replaced whole or kept. A c
 - logged: v0.5.0 · 2026-11-27
 
 QTY is split at the dot, the fraction right-padded to three digits, so 2.5 is 2500 and 0.25 is 250, with no float. PRICE goes through money.Parse in --currency (default USD) because the CLI does not know the customer's currency before the request; the server refuses nothing on that, so a wrong --currency only changes how the decimal is read. The group hook in cli.go is committed separately from this file because cli.go carried other slices' uncommitted hook lines at the time.
+
+## internal/purchaseflow {#purchaseflow}
+
+### internal/purchaseflow/doc.go · Doc, Line, loadDoc, loadHead
+- refers-to: internal/purchaseflow/doc.go :: loadDoc
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The life of purchase orders and goods receipts (Phase 6, L4). `purchase_docs` and `purchase_lines` belong to the purchase drafts slice; this package reaches them by SQL against the Phase 6 contract and imports no other new package except internal/stock. The shape mirrors internal/salesflow with supplier, warehouse and supplier reference added.
+
+### internal/purchaseflow/refusal.go · codes, prefixes, setting keys
+- refers-to: internal/purchaseflow/refusal.go :: Code*, Prefix*, GRNISetting
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Every business refusal is a 422 with its own code. `PO` and `GR` are kept here as constants because internal/series holds only the selling prefixes and is not this slice's file. Moves written by a receipt carry source kind `goods_receipt` and the receipt's id, which is how cancelling finds them again.
+
+### internal/purchaseflow/service.go · Service.run
+- refers-to: internal/purchaseflow/service.go :: run, refused
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Same shape as internal/salesflow: one `store.Tx` on the single writer, the success audit row inside it, a refused audit row written after the rollback for a 422. Actor is posting.Actor so the same value goes to posting.PostNew and posting.ReverseIn. Audit object kind is `purchase_doc`.
+
+### internal/purchaseflow/grni.go · grniAccount, setting
+- refers-to: internal/purchaseflow/grni.go :: grniAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140`. The value is read from the `settings` table inside the caller's transaction rather than from the cached settings.Service, because modules are not handed that service and the key is not yet declared in settings.Defs (that file is not this slice's; the orchestrator may add `{Key: "purchasing.grni_account", Kind: Text, Default: "2140"}`). The same reader answers `stock.allow_negative` for the receipt cancel check. A missing account, or one that is a group or not a liability, is refused with `no_grni_account` naming what to create.
+
+### internal/purchaseflow/depend.go, confirm.go, cancel.go, copy.go, amend.go · the order's life
+- refers-to: internal/purchaseflow/depend.go :: liveMadeFrom; amend.go :: checkAmendable
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Mirrors of internal/salesflow on `purchase_docs`, with kind `order` the only kind these actions take. An order's dependents are receipts and invoices made from it (`source_id`); either one not cancelled blocks cancel and amend. `liveMadeFrom` takes an optional kind list so make-receipt can ask about receipts alone (an invoice made straight from the order does not block a receipt). The confirm step leaves `journal_entry_id` empty, which the 0015 trigger requires for an order.
+
+### internal/purchaseflow/receipt.go · MakeReceipt, warehouseByCode
+- refers-to: internal/purchaseflow/receipt.go :: MakeReceipt
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+No part receipts in this phase: one live receipt per order, all lines copied. The warehouse is looked up by code, or by id as a convenience.
+
+### internal/purchaseflow/post.go · PostReceipt, receiveLines, receiptEntry
+- refers-to: internal/purchaseflow/post.go :: PostReceipt
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+Order inside the transaction: checks, `series.Next` for GR, stock moves, ledger entry, status step. The number is taken before the moves so the moves and entry memo can carry it; a refusal at any later step rolls the number back with the rest, so the series stays gapless. The entry is written only when the moved value is not zero, because posting refuses a zero total; the GRNI account is looked up only then, so a receipt of unstocked lines needs no 2140.
+
+### internal/purchaseflow/rcancel.go · CancelReceipt, checkStockStays
+- refers-to: internal/purchaseflow/rcancel.go :: checkStockStays
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Moves are found by `source_kind = 'goods_receipt'` and the receipt id, skipping ones already reversed. The negative-stock check is made here against the last `warehouse_qty_after` before any reversal, so the refusal is `negative_stock` with this slice's message whatever the seam's ReverseIn does; with `stock.allow_negative` on, the check is skipped and the seam decides.
+
+### internal/purchaseflow/chain.go, module.go · chain and routes
+- refers-to: internal/purchaseflow/module.go :: Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Guards from the Phase 6 contract: order actions and make-receipt `purchase.draft`, receipt post and cancel `stock.post`, chain `reports.read`. The mount line in internal/server/server.go is left for the orchestrator. CLI verbs are in internal/cli/purchaseflow.go: `purchaseFlowVerbs()` appended to the purchase group as `salesFlowVerbs()` is to sales, and a new `receipt` group. Those two cli.go lines were committed by another slice's hook commit, after internal/cli/purchaseflow.go was committed.
+
+## internal/suppliers {#suppliers}
+
+### internal/suppliers/supplier.go, read.go, payable.go · Supplier, List, payable
+- refers-to: internal/suppliers/supplier.go :: Supplier, Service, clean*; read.go :: Get, ByCode, Resolve, List; payable.go :: checkPayable, payable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/customers (cp, then hand edits): same field checks, same code-ordered cursor and LIKE search over code and name. The default payable account rule: among active liability accounts that are not groups and share the supplier's currency, the one with code `2110` (the starter chart's accounts payable) wins; failing that, the lowest code whose name contains "accounts payable"; failing that, `payable_required`. Migration 0013 repeats the liability, not-a-group rule as triggers so a direct SQL write is refused too.
+
+## internal/paymentsmade {#paymentsmade}
+
+### internal/store/migrations/0016_payments_made.sql · tables and triggers
+- refers-to: internal/store/migrations/0016_payments_made.sql :: payments_made, payment_made_allocations
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The exact mirror of 0012_payments.sql: supplier_id for customer_id, paid_from_account_id for deposit_account_id, invoice_id referencing purchase_docs. Same seven triggers, rule for rule: allocations inserted into a draft or a posted payment within its remainder; allocations change or go only while the payment is a draft; a payment that is not a draft is never deleted; draft to posted only with number, journal entry and poster; posted only to cancelled; cancelled never changes. Same decision as the selling side: no unallocate on a posted payment; a wrong allocation is corrected by cancelling the payment and entering it again.
+
+### internal/paymentsmade/payment.go · Payment, Allocation, Get
+- refers-to: internal/paymentsmade/payment.go :: Payment, Allocation, scanPayment, Get, Prefix
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/payment.go and hand edited. Joins the supplier code and the paid-from account code. Prefix "PM" is local because internal/series names only the selling prefixes and is not this slice's file. PaidFromBalance and Overdrawn are filled only on the post answer.
+
+### internal/paymentsmade/reads.go · allocations, Outstanding, AccountBalance
+- refers-to: internal/paymentsmade/reads.go :: PaymentAllocations, InvoiceAllocations, Unallocated, Outstanding, AccountBalance
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/reads.go. Outstanding is a purchase invoice's total minus allocations whose payment made is posted, read from purchase_docs with SQL (kind invoice only). AccountBalance is debit minus credit over entries posted or cancelled, the trial balance's rule, used for the paid-from balance after a payment.
+
+## internal/stock {#stock}
+
+Map: `internal/store/migrations/0014_stock.sql` (warehouses, item_stock, stock_moves, append-only triggers); `internal/stock/seam.go` (Move, Moved, ReceiveIn, IssueIn, ReverseIn, IsStocked); `internal/stock/ledger.go` (checks, running state, the allow-negative setting, the one INSERT).
+
+### internal/store/migrations/0014_stock.sql · stock_moves triggers
+- refers-to: internal/store/migrations/0014_stock.sql :: stock_moves_no_update, stock_moves_no_delete, stock_moves_reverses
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+stock_moves refuses every UPDATE and DELETE, like audit_log. A correction is a reversing move. The partial unique index on reverses_id makes "a move is reversed at most once" hold even for a direct SQL write.
+
+### internal/stock/ledger.go · write, itemState, warehouseQty
+- refers-to: internal/stock/ledger.go :: write
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The truth is two running integers per item, item_qty_after and item_value_after on the move with the highest seq, and one per item and warehouse, warehouse_qty_after. The average cost is never stored; it is value over quantity whenever it is shown. seq is MAX(seq)+1 read inside the caller's transaction on the single writer connection, so it is gapless and in order. Moved answers magnitudes (quantity and value above zero) for every kind of move; the row keeps the sign (an issue or a reversal of a receipt is negative in both qty_milli and value). unit_cost on an issue or reversal is |value| times 1000 over |qty|, half-up, for display only.
+
+### internal/stock/ledger.go · AllowNegative, SetAllowNegative
+- refers-to: internal/stock/ledger.go :: AllowNegativeKey
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+`stock.allow_negative` is a row in the `settings` table, read inside the caller's transaction, default false when absent, value written as strconv.FormatBool (the form settings.Service normalizes a Bool to). It is read from the table rather than through settings.Service because modules are not handed that service and the key is not declared in settings.Defs (not this slice's file; the orchestrator may add `{Key: "stock.allow_negative", Kind: Bool, Default: "false"}`).
+
+### internal/stock/seam.go · IssueIn, issueValue
+- refers-to: internal/stock/seam.go :: issueValue
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+When the item's quantity on hand covers the issue, the value is quantity issued times value over quantity on hand, half-up, so issuing the whole quantity takes exactly the whole value. With negative stock allowed and the issue larger than the quantity on hand: the part on hand takes all of the item's value, and the excess is valued at the last average the item had while its quantity was above zero and its value not negative (that move's value over its quantity); an item that never had stock uses item_stock.purchase_price. The negative check is per warehouse, as the contract says; the valuation is per item for the whole company. m.UnitCost is ignored on the way in.
+
+### internal/stock/seam.go · ReverseIn, IsStocked
+- refers-to: internal/stock/seam.go :: ReverseIn
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+A reversal writes the opposite quantity and the opposite value of the original move, not a recomputed value, so a document and its cancel net to zero on the item. It keeps the original's source kind and id, links by reverses_id, and is refused for a move already reversed (`already_reversed`) or a move that is itself a reversal (`is_reversal`). Reversing a receipt takes stock out, so it runs the same per-warehouse negative check (B-STOCK-08). An empty date keeps the original's date. It still reverses when the item has since been marked not stocked or the warehouse deactivated, since the goal is to undo. IsStocked answers false with no error for an item that has no item_stock row.
+
+### internal/stock/warehouses.go · CreateWarehouse, UpdateWarehouse
+- refers-to: internal/stock/warehouses.go :: warehouseHolds
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Code rules copied from internal/items cleanCode. There is no delete: deactivate is `active false`, refused with `warehouse_holds_stock` while any item's summed quantity in the warehouse is not zero (negative counts as holding, so a short warehouse is settled first). A duplicate code is 409 `code_taken`. ResolveWarehouse takes a code or an id, so routes and the CLI accept either.
+
+### internal/stock/itemstock.go · pickAccount, PutItemStock
+- refers-to: internal/stock/itemstock.go :: inventoryRule, cogsRule, pickAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The account rule, in order: the code given in the body (checked: right type, not a group, active, the item's currency); else the account the item already has; else the account with code 1300 (inventory, asset) or 5100 (cost of sales, expense) when it passes the same checks; else the lowest code among active, non-group accounts of the right type and currency whose name contains "inventory" or "cost of"; else 422 `no_inventory_account` or `no_cost_of_sales_account`. A wrong type is `bad_inventory_account` or `bad_cogs_account`. A new row is stocked unless the body says otherwise; turning stocked off is refused with `item_holds_stock` while the item's summed quantity is not zero. findItem accepts an id or an item code.
+
+### internal/stock/queries.go · Balances, Moves, Value, ReconcileAt
+- refers-to: internal/stock/queries.go :: all four
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+As-of figures are sums of qty_milli and value over moves dated on or before the day, not the *_after columns, because a back-dated move has a higher seq than a later-dated one; the sums are right in any order. Moves pages in seq order with the cursor's At holding the last seq. Valuation's averageCost is value times 1000 over quantity, half-up, in minor units per one whole unit, shown only when quantity is above zero and value not negative. `totals` is per currency; `total` adds every currency and is meaningful for a one-currency company. Reconcile reads the balance (debit minus credit) of every account named as an inventory account in item_stock, over entries posted or cancelled dated on or before the day, the rule of internal/reports `counted`, and answers the difference ledger minus stock.
+
+### internal/stock/module.go · Mount
+- refers-to: internal/stock/module.go :: Module, Mount
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Guards per the phase contract: every GET needs reports.read; warehouses, an item's stock settings and the stock settings need stock.post. Audit actions: warehouse.create, warehouse.update, item.stock (before and after of stocked, both accounts and the price), stock.settings. asOf defaults to today in US Eastern, the reports module's rule. `warehouse` and `item` query parameters and the `{id}` path values take a code or an id. Mounted with `stock.Module(st, accounts)` in internal/server/server.go.
+
+### internal/cli/stock.go · stockVerbs
+- refers-to: internal/cli/stock.go :: stockVerbs, stockItemSet; internal/cli/cli.go :: groups (one line)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/cli/items.go and report.go. `item-set` reads the item's stock row first only when `--price` is given, to parse the decimal in the item's currency; a flag left out is left out of the body, so the server keeps the current value. Quantities print from thousandths with trailing zeros trimmed; values in table mode use money.Format with the row's currency (valuation) or `--currency` (moves, reconcile).
+
+### internal/paymentsmade/draft.go · Create, Replace, Delete
+- refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/draft.go. Supplier by code (unknown_supplier, inactive_supplier), read from the suppliers table with SQL against the contract; the currency is always the supplier's. Paid-from account: the code given (`paidFrom`), else DefaultPaidFromCode 1120; an active asset account, not a group, in the payment's currency (bad_paid_from_account, inactive_account, currency_mismatch, paid_from_required when 1120 is missing).
+
+### internal/paymentsmade/list.go · ParseFilter, List
+- refers-to: internal/paymentsmade/list.go :: Filter, ParseFilter, List
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/list.go: newest first, keyset cursor "date|id", limit 1 to 200, filters status and supplier code.
+
+### internal/paymentsmade/allocate.go · checkAllocations
+- refers-to: internal/paymentsmade/allocate.go :: AllocationInput, findInvoice, checkAllocations, insertAllocations
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/allocate.go. The invoice is a purchase_docs row found by id or number with SQL against the contract. Same order of checks as the selling side, with other_supplier in place of other_customer: invoice_required, bad_amount, bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_supplier, currency_mismatch, duplicate_invoice, over_outstanding, over_payment.
+
+### internal/paymentsmade/post.go · Post, Allocate, Cancel
+- refers-to: internal/paymentsmade/post.go :: Post, Allocate, Cancel
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/post.go. Post: draft only, allocations checked, then series.Next with the local prefix PM, then posting.PostNew (debit the supplier's payable account, credit the paid-from account, memo "Payment PM-... to CODE"), allocations inserted, then the posting step. The post answer carries paidFromBalance (the account's ledger balance after the payment) and overdrawn when it is below zero: the ledger does not know a bank's limit, so an overdraft is shown, never refused. Allocate and Cancel as on the selling side; a cancelled payment's allocations stay and stop counting.
+
+### internal/paymentsmade/module.go · routes
+- refers-to: internal/paymentsmade/module.go :: Module, Mount, change, refused, target
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/module.go. Reads behind reports.read; drafts behind purchase.draft; post, allocate and cancel behind purchase.post. Audit actions payment_made.draft_create, .draft_update, .draft_delete, .post, .allocate, .cancel on target payment_made, each in the same store.Tx as its change; a 422 refusal writes a refused audit row as the selling side does. GET /api/purchase/invoices/{id}/allocations answers outstanding and every allocation of one purchase invoice. Mounted by one line in internal/server/server.go: `paymentsmade.Module(accounts)`.
+
+### internal/cli/paymentsmade.go · pay verbs
+- refers-to: internal/cli/paymentsmade.go :: payVerbs, payNew, payPost, payAllocate, payCancel, payList, payShow, payTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/cli/payments.go; reuses its allocIn type. `pay new` reads the supplier's currency from GET /api/suppliers (USD when that route is not there or the code is not found); `--from` sends `paidFrom`. payTable adds the paid-from balance after posting and marks an overdraft. Hooked into groups() in internal/cli/cli.go as `pay`.
+
+## internal/delivery {#delivery}
+
+Map: `internal/delivery/` · `load.go` note shape and loader, `service.go` audit and refusals, `make.go` make from an order, `post.go` post, `cancel.go` cancel and delete, `module.go` routes and list; `internal/cli/delivery.go` the verbs; `internal/store/migrations/0017_delivery.sql` the tables and triggers.
+
+### internal/store/migrations/0017_delivery.sql · triggers
+- refers-to: internal/store/migrations/0017_delivery.sql :: delivery_lines_no_*, delivery_notes_no_delete, delivery_notes_draft_step, delivery_notes_posted_frozen, delivery_notes_cancelled_frozen
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Modelled on 0011. A draft leaves draft only to posted, and then must carry number, posted_by, posted_at and journal_entry_id with every content column unchanged; a draft is deleted, never cancelled. The tables reference warehouses (0014) by name only; SQLite resolves the reference when a row is written.
+
+### internal/delivery/post.go · Post, issue
+- refers-to: internal/delivery/post.go :: issue, Post
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+One Store.Tx in this order: series.Next with the local prefix DN (series has no constant for it), then per line stock.IssueIn with source kind delivery_note and a positive QtyMilli, then the line's unit_cost and value are written while the note is still a draft (so the line triggers allow it, no trigger exception needed), then posting.PostNew (debit each cost of sales account, credit each inventory account, summed per account pair), then the status step. Any refusal (negative_stock from the seam, any ledger refusal) rolls back everything, the number included. The value is taken as a magnitude because the seam may answer an issue's value signed. The entry's currency is the first inventory account's currency, since stock is valued in the company currency, not the order's.
+
+### internal/delivery/make.go · Make
+- refers-to: internal/delivery/make.go :: Make, findWarehouse, orderLines
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+From a sales_docs row of kind order with status posted only. No invoice is required first: that is the owner's question. Lines are the order lines with an item that stock.IsStocked answers stocked; none gives 422 nothing_to_deliver. A note that is not cancelled on the same order gives 422 already_delivered, because there are no part deliveries in this phase. The warehouse is found by code or id with SQL on warehouses.
+
+### internal/delivery/cancel.go · Cancel
+- refers-to: internal/delivery/cancel.go :: noteMoves, Cancel, Delete
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The note's moves are found by SQL on stock_moves (source_kind delivery_note, source_id the note, not a reversal and not yet reversed), each reversed through stock.ReverseIn, then posting.ReverseIn on the entry, then the step to cancelled, in one Store.Tx. Audit delivery.cancel.
+
+### internal/cli/delivery.go · deliveryVerbs
+- refers-to: internal/cli/delivery.go :: deliveryVerbs, deliveryTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`formledger cli delivery make ORDER_ID --warehouse CODE [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `list [--status] [--order]`, `show ID`. The table reads a single note, cancel's {note, reversal}, or list's {notes}. Hooked into groups() in cli.go by one line.
+
+## internal/payables {#payables}
+
+### internal/payables/sql.go · guarded, baseCTE, liveCTE
+- refers-to: internal/payables/sql.go :: emptyTables, guarded, baseCTE, liveCTE
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/receivables/sql.go with purchase_docs (kind invoice), payments_made and payment_made_allocations. A cancellation is dated exactly as receivables dates one: the entry date of the reversal, else the UTC day of cancelled_at. `guarded` asks sqlite_master for each of the three tables before every query; a missing one is stood in for by an empty CTE of the same name and columns, placed in the query's own WITH, so every route answers zeros and empty lists while the buying tables do not exist yet instead of failing.
+
+### internal/payables/module.go, position.go, statement.go, ageing.go, reconcile.go · the four routes
+- refers-to: module.go :: Mount, findSupplier, query, queryRow; position.go :: position; statement.go :: supplierStatement; ageing.go :: payablesAgeing; reconcile.go :: reconcile
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Mirrors of the receivables routes with the sign turned for a liability: balance is outstanding invoices minus unallocated payments made (what is owed); a statement line credits an invoice and debits a payment, its running balance is credit minus debit; ageing buckets outstanding by days past the due date (`by=date` for the invoice date) with unallocated payments as a negative column; reconcile compares, per payable account, invoice totals minus payments as of the day with credit minus debit of that account in posted or cancelled journal entries.
+
+### internal/cli/suppliers.go, payables.go · supplierVerbs, payablesVerbs
+- refers-to: internal/cli/suppliers.go :: supplierVerbs and its verbs; internal/cli/payables.go :: payablesVerbs and its verbs; internal/cli/cli.go :: groups (the suppliers and payables lines)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/cli/customers.go and receivables.go. `suppliers list|add|show|update|deactivate` (`--payable CODE` in place of `--receivable`); `payables supplier CODE`, `statement CODE`, `ageing [--as-of D] [--by] [--supplier]`, `reconcile [--as-of D]`. payables.go reuses objectOf from receivables.go rather than declaring it twice.
+
+## internal/purchase {#purchase}
+
+### internal/store/migrations/0015_purchase_docs.sql · purchase_docs, purchase_lines and their triggers
+- refers-to: 0015_purchase_docs.sql :: every trigger
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Copied from 0011_sales_docs.sql and edited by hand. The draft step differs from sales in one place: an order must post with no journal entry, while a receipt or an invoice may post with or without one, because a receipt of items that are not stocked writes no ledger lines. `warehouse_id` and `supplier_ref` are frozen with the other columns once a document leaves draft. `purchase_docs_receipt_warehouse` is its own trigger so its message names the missing warehouse rather than the general draft-step message.
+
+### internal/purchase/doc.go, totals.go, read.go, draft.go, module.go · the sales mirror
+- refers-to: the whole package
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Each file was copied with cp from internal/sales and edited by hand: customer became supplier, income account became expense account, the kinds are order, receipt and invoice, and the header carries `warehouse` and `supplierRef` (at most 200 characters). Totals are the sales rule unchanged. Audit actions are `purchase.draft_create`, `purchase.draft_update` and `purchase.draft_delete` on object kind `purchase_doc`. Mounted by one line in internal/server/server.go, left for the orchestrator to commit.
+
+### internal/purchase/resolve.go · expenseSetting, purchasePrice, findWarehouse
+- refers-to: resolve.go :: expenseSetting, purchasePrice, resolveLines (the item branch)
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+An item line's expense account is the code in the setting `purchase.expense_account`, else `5100` from the starter chart. Its default price comes from `item_stock.purchase_price`; the table is looked up in sqlite_master first because the stock slice (L3) writes it at the same time and this package must not import internal/stock. An item with no `item_stock` row defaults to price 0, which the line may override. The currency check only applies when that stock price is used.
+
+### internal/cli/purchase.go · purchaseVerbs
+- refers-to: internal/cli/purchase.go :: purchaseVerbs; internal/cli/cli.go :: groups (the purchase line)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/cli/sales.go. It reuses salesLineIn, parseSalesLine, parseQuantity and milliText from sales.go rather than declaring them twice; `purchase new` adds `--warehouse` and `--ref`.

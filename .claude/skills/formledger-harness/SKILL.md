@@ -10,7 +10,7 @@ metadata:
 
 # formledger-harness
 
-FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: accounts, roles, the audit trail and the ledger core exist (chart of accounts, fiscal periods, journal, posting, reports, a command line) and the selling chain (customers, items, tax rates, quotes, orders, invoices, payments, receivables), with no purchase or stock documents and no ledger or selling screens yet; read the current version number from the binary's `version` command, not from this pack.
+FormLedger is a local-first business app that is the system of record for a small company. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Repository `nodemode-dev/formledger`. Status: accounts, roles, the audit trail and the ledger core exist (chart of accounts, fiscal periods, journal, posting, reports, a command line) and the selling chain (customers, items, tax rates, quotes, orders, invoices, payments, receivables), the buying chain (suppliers, purchase orders, goods receipts, purchase invoices, payments made, payables) and stock (warehouses, an append-only stock ledger at moving average cost, delivery notes), with no screens for any of it yet; read the current version number from the binary's `version` command, not from this pack.
 
 This pack is for agents who change the repository. It is not about using the app. `docs/BEHAVIOURS.md` is the specification: every phase's exit criterion traces to a behaviour there, and nothing outside the repo is a source of behaviour. Outside reference products are never opened or copied.
 
@@ -38,6 +38,12 @@ There is no MCP server or agent-facing tool yet; they are later phases. Do not a
 | `internal/salesflow`, `internal/invoicing`, `internal/payments` | Confirm, cancel, make an order, amend; make, post and cancel an invoice through `posting.PostNew` and `posting.ReverseIn`; payments and their allocation |
 | `internal/receivables` | A customer's position, statement, ageing, and the tie to the receivable accounts |
 | `docs/selling/` | One page per selling part and a walk from a quote to a paid invoice |
+| `internal/suppliers`, `internal/payables` | The buying side's mirror of customers and receivables |
+| `internal/purchase`, `internal/purchaseflow` | Purchase document tables, drafts and totals; confirm, cancel and amend an order, and goods receipts that bring stock in |
+| `internal/billing`, `internal/paymentsmade` | Purchase invoices and payments made, the mirror of invoicing and payments |
+| `internal/stock` | Warehouses, an item's stock settings, the append-only `stock_moves` ledger, and the seam `ReceiveIn`, `IssueIn`, `ReverseIn`, `IsStocked`. Quantity and value are the truth; the average cost is derived, never stored |
+| `internal/delivery` | Delivery notes from a sales order: stock out at the average, cost of sales posted |
+| `docs/buying/`, `docs/stock/` | One page per part; `docs/stock/README.md` walks ten in, four out, six left |
 | `assets/brand/`, `src-tauri/icons/` | The official artwork and the desktop icon set made from it |
 | `internal/store/migrations/` | Numbered SQL migrations; add a new file, never edit a shipped one |
 | `embed.go` | Embeds `web/dist` into the binary |
