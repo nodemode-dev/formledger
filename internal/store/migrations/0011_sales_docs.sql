@@ -66,3 +66,39 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'sales: a posted or cancelled document cannot be deleted');
 END;
+
+CREATE TRIGGER sales_docs_draft_step BEFORE UPDATE ON sales_docs
+WHEN OLD.status = 'draft' AND NOT (
+	(NEW.status = 'draft'
+		AND NEW.number IS NULL
+		AND NEW.posted_by IS NULL
+		AND NEW.posted_at IS NULL
+		AND NEW.journal_entry_id IS NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL)
+	OR (NEW.status = 'posted'
+		AND NEW.number IS NOT NULL
+		AND NEW.posted_by IS NOT NULL
+		AND NEW.posted_at IS NOT NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL
+		AND ((NEW.kind = 'invoice' AND NEW.journal_entry_id IS NOT NULL)
+			OR (NEW.kind <> 'invoice' AND NEW.journal_entry_id IS NULL))
+		AND NEW.id IS OLD.id
+		AND NEW.kind IS OLD.kind
+		AND NEW.doc_date IS OLD.doc_date
+		AND NEW.due_date IS OLD.due_date
+		AND NEW.customer_id IS OLD.customer_id
+		AND NEW.currency IS OLD.currency
+		AND NEW.source_id IS OLD.source_id
+		AND NEW.amends_id IS OLD.amends_id
+		AND NEW.subtotal IS OLD.subtotal
+		AND NEW.tax_total IS OLD.tax_total
+		AND NEW.total IS OLD.total
+		AND NEW.memo IS OLD.memo
+		AND NEW.created_by IS OLD.created_by
+		AND NEW.created_at IS OLD.created_at)
+)
+BEGIN
+	SELECT RAISE(ABORT, 'sales: a draft only changes as a draft or posts with its number, poster and time, and an invoice with its journal entry');
+END;
