@@ -71,6 +71,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
   const rows: HTMLElement[] = [];
   const empty = h("div", { class: "picker__empty", text: "" });
   let shown: LookupEntry[] = [];
+  let shownFor = "";
   let active = -1;
   let open = false;
   let value: Picked | null = o.value ?? null;
@@ -115,6 +116,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
 
   function paint(entries: LookupEntry[], note: string): void {
     shown = entries;
+    shownFor = input.value;
     rows.forEach((row, i) => {
       const e = entries[i];
       const [code, name] = [row.children[0], row.children[1]];
@@ -176,6 +178,21 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     if (input.value !== text) input.value = text;
   }
 
+  async function commitTyped(text: string, at: number): Promise<void> {
+    if (!text) return;
+    const all = await lookup(ctx.api, o.kind).catch(() => [] as LookupEntry[]);
+    const accept = o.accept;
+    const pool = accept ? all.filter((e) => accept(toPicked(e))) : all;
+    const q = text.toLowerCase();
+    const exact = pool.find((e) => e.active && (e.code.toLowerCase() === q || label(e).toLowerCase() === q));
+    const hit = exact ?? (at >= 0 ? shown[at] : undefined) ?? filterEntries(pool, text, 1)[0];
+    if (!hit) return;
+    const picked = toPicked(hit);
+    write(picked);
+    close();
+    o.onPick(picked);
+  }
+
   function choose(i: number): void {
     const e = shown[i];
     if (!e) return;
@@ -198,10 +215,11 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
       const n = Math.min(shown.length, ROWS);
       mark(ev.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n);
     } else if (ev.key === "Enter") {
-      if (open && active >= 0) {
+      const text = input.value.trim();
+      if (open || (text && (!value || text !== label(value)))) {
         ev.preventDefault();
         ev.stopPropagation();
-        choose(active);
+        void commitTyped(text, open && shownFor === input.value ? active : -1);
       }
     } else if (ev.key === "Escape") {
       if (open) {
