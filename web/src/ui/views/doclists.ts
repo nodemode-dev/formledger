@@ -92,7 +92,8 @@ function listView(spec: DocListSpec): ViewDef {
       count = h("span", { class: "dl__count", attrs: { "aria-live": "polite" } });
       more = h("button", { class: "btn btn--quiet dl__more", attrs: { type: "button", disabled: "" }, text: "Load more" });
       more.addEventListener("click", () => void run(true));
-      root.append(h("div", { class: "dl__foot" }, count, spec.paged ? more : h("span")));
+      bar.insertBefore(count, bar.querySelector(".dl__gap"));
+      if (spec.paged) bar.insertBefore(more, bar.querySelector(".dl__gap"));
       host.append(root);
     },
     show(params) {
