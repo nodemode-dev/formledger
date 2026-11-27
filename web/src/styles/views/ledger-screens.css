@@ -44,16 +44,3 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-.ls .tbl__fill {
-  visibility: hidden;
-}
-
-.ls .tbl[data-foot] tfoot {
-  position: sticky;
-  inset-block-end: 0;
-}
-
-.ls .tbl[data-foot] .tbl__table tfoot td {
-  position: static;
-}
