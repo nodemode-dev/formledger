@@ -1805,3 +1805,10 @@ Most list and report functions are unexported, so the export does not call them 
 - logged: v0.9.0 · 2026-11-27
 
 The preference `cash.accounts` lives in the `settings` table but is not a `settings.Defs` entry, because internal/settings was outside this slice and there is no general settings route; reports reads and writes the row directly, so the settings service's in-memory cache never sees it. If `cash.accounts` is later added to `Defs` as an Enum, the cash-rule route should move to the settings service so both agree. An unknown stored value reads as `auto`. The named rule skips group accounts, matching the flag's own limit. The migration marks nothing on an existing company: `auto` then resolves to the name rule, so an upgraded company's figure is unchanged until someone flags an account.
+
+### internal/export/module.go · specs
+- refers-to: internal/export/module.go :: specs, build; internal/export/writer.go :: declare, kind, table.add; internal/delivery/module.go :: Service.List, parseCursor
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Supersedes the note on `build` about `isMoney`, `moneyKeys` and the header taken from first-seen fields. Each export now declares its columns as a string of names with a one-character kind suffix (`*` money, `@` date or time stamp, `#` integer or flag, `%` quantity, none text), parsed by `declare`. A JSON field that is not declared is dropped, so a new money field has to be added to the string with `*` or it never reaches the file, and it can never be written as a raw integer by name accident. The formula guard runs on text columns only. A `currency` column that the row lacks is filled from the route's currency. Delivery notes now page like the sales documents, ordered by date, created time and id descending, with the cursor holding the last row's created time and `date|id`; the export keeps asking for 500 per page and follows `nextCursor`.
