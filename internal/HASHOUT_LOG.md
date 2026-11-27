@@ -535,6 +535,13 @@ Read-only module in the shape of internal/auditapi. Every route goes through `ro
 
 B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
 
+### internal/reports/trial.go · trialGroupSQL, groupRows
+- refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`?groups=1` adds one row per ancestor account, carrying the net of every descendant leaf with movement, found by a recursive CTE over parent_id (UNION, so a parent cycle cannot loop forever). Group rows are marked isGroup and are left out of totalDebit and totalCredit, which stay the leaf totals. Rows are then ordered by code in Go; that is an ordering, not a sum.
+
 ## internal/posting {#posting}
 
 ### internal/store/migrations/0008_numbering.sql · number_series
