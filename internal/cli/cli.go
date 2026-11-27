@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/nodemode-ai/formledger/internal/export"
 )
 
 type env struct {
@@ -49,6 +51,7 @@ func groups() []group {
 		{"delivery", "delivery notes: stock out of a warehouse against a confirmed sales order", deliveryVerbs()},
 		{"stock", "warehouses, item stock settings, balances, the stock ledger, valuation and its tie to the ledger", stockVerbs()},
 		{"report", "trial balance and general ledger", reportVerbs()},
+		{"export", "any list or report as CSV, the same bytes as GET /api/export/NAME.csv", []verb{{"export", export.Usage, "write one export to standard output or --out FILE", func(e *env, a []string) error { return export.Command(a, e.out) }}}},
 		{"statement", "profit and loss and the balance sheet", statementVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},

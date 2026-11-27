@@ -123,7 +123,7 @@
 }
 
 .topbar {
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   column-gap: var(--space-3);
 }
 
@@ -132,17 +132,30 @@
 }
 
 .who {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
-  column-gap: var(--space-2);
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  max-inline-size: var(--sidebar-w);
   font-size: var(--text-sm);
   white-space: nowrap;
 }
 
+.who__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
 .who__role {
-  color: var(--text-faint);
+  order: 1;
+  flex: none;
+  text-transform: capitalize;
+}
+
+.who__role:empty {
+  display: none;
 }
 
 :root[data-route="account"] .view--account {

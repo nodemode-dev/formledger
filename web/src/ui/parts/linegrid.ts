@@ -40,6 +40,7 @@ export interface LineGridHandle {
   setLineError(index: number, message: string): void;
   focusFirst(): void;
   setCurrency(code: string): void;
+  flagMissing(): number[];
 }
 
 const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
@@ -60,6 +61,7 @@ interface Row {
   remove: HTMLButtonElement;
   error: HTMLElement;
   line: GridLine;
+  touched: boolean;
 }
 
 function removeIcon(): SVGSVGElement {
@@ -98,10 +100,23 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   const head = h(
     "div",
     { class: "grid__row grid__head", attrs: { role: "row" } },
-    ...["Item", "Description", "Quantity", "Unit price", "Tax", "Subtotal", "Tax amount", "Total", ""].map((t) => h("div", { class: "grid__th", attrs: { role: "columnheader" }, text: t })),
+    ...["Item", "Description", "Quantity", "Unit price", "Tax", "Subtotal", "Tax amount", "Amount", ""].map((t) => h("div", { class: "grid__th", attrs: { role: "columnheader" }, text: t })),
   );
   const body = h("div", { class: "grid__body", attrs: { role: "rowgroup" } });
-  const addBtn = h("button", { class: "btn grid__add", attrs: { type: "button" }, text: "Add line" });
+  const addBtn = h("button", { class: "btn grid__add", attrs: { type: "button", title: "Add line (Enter on the last line)" } });
+  const plus = document.createElementNS(SVG, "svg");
+  plus.setAttribute("viewBox", "0 0 16 16");
+  plus.setAttribute("width", "16");
+  plus.setAttribute("height", "16");
+  plus.setAttribute("fill", "none");
+  plus.setAttribute("stroke", "currentColor");
+  plus.setAttribute("stroke-width", "1.5");
+  plus.setAttribute("stroke-linecap", "round");
+  plus.setAttribute("aria-hidden", "true");
+  const plusPath = document.createElementNS(SVG, "path");
+  plusPath.setAttribute("d", "M8 3v10M3 8h10");
+  plus.append(plusPath);
+  addBtn.append(plus, h("span", { text: "Add line" }));
   const sumSub = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTax = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTotal = h("span", { class: "grid__sum-value grid__sum-value--total", text: fmt(0) });
@@ -125,16 +140,39 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   host.append(root);
 
   function emit(): void {
+    for (const r of rows) {
+      const net = isBlank(r.line) ? "" : fmt(Math.round((r.line.qtyMilli * r.line.unitPrice) / 1000));
+      if (r.total.textContent !== net) setText(r.total, net);
+    }
     o.onChange(collect());
   }
 
+  function idle(r: Row): boolean {
+    return isBlank(r.line) && !r.touched;
+  }
+
   function collect(): GridLine[] {
-    emitted = rows.filter((r) => !isBlank(r.line));
+    for (const r of rows) r.el.classList.toggle("is-idle", idle(r));
+    emitted = rows.filter((r) => !idle(r));
     return emitted.map((r) => ({ ...r.line }));
+  }
+
+  function flagMissing(): number[] {
+    const out: number[] = [];
+    rows.forEach((r, i) => {
+      const bad = !idle(r) && isBlank(r.line);
+      if (bad) out.push(i + 1);
+      if (bad) setText(r.error, "Needs an item: pick one or remove the line");
+      else if (r.el.classList.contains("needs-item")) setText(r.error, "");
+      r.el.classList.toggle("needs-item", bad);
+    });
+    return out;
   }
 
   function writeLine(r: Row, l: GridLine): void {
     r.line = { ...l };
+    r.touched = false;
+    r.el.classList.remove("needs-item");
     if (r.desc.value !== l.description) r.desc.value = l.description;
     const q = qty(l.qtyMilli);
     if (r.qty.value !== q) r.qty.value = q;
@@ -207,6 +245,10 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       bare: true,
       onPick: (picked) => {
         r.line.itemId = picked?.id ?? "";
+        if (picked && r.el.classList.contains("needs-item")) {
+          r.el.classList.remove("needs-item");
+          setText(r.error, "");
+        }
         if (picked) {
           const rec = picked.record;
           if (!r.line.description.trim()) {
@@ -235,13 +277,14 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         emit();
       },
     });
-    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l } });
+    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l }, touched: false });
 
     desc.addEventListener("input", () => {
       r.line.description = desc.value;
       emit();
     });
     qtyIn.addEventListener("input", () => {
+      r.touched = qtyIn.value.trim() !== "";
       const v = parseQty(qtyIn.value);
       const ok = v !== null && v > 0;
       qtyIn.classList.toggle("is-invalid", !ok);
@@ -254,6 +297,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qty(r.line.qtyMilli);
     });
     price.addEventListener("input", () => {
+      r.touched = price.value.trim() !== "";
       const v = parseMoney(price.value, places);
       const ok = v !== null && v >= 0;
       price.classList.toggle("is-invalid", !ok);
@@ -350,7 +394,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         if (lt) {
           setText(r.sub, fmt(lt.subtotal));
           setText(r.taxAmt, fmt(lt.tax));
-          setText(r.total, fmt(lt.total));
+          setText(r.total, fmt(lt.subtotal));
         } else clearTotals(r);
       }
       setText(sumSub, fmt(t.subtotal));
@@ -370,6 +414,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.el.classList.toggle("has-error", Boolean(message));
     },
     focusFirst: () => focusCell(rows[0], "item"),
+    flagMissing,
     setCurrency: (code) => {
       if (code === currency) return;
       currency = code;

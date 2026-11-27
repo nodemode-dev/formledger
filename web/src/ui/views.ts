@@ -21,7 +21,7 @@ export interface ViewDef {
   group: ViewGroup;
   nav: boolean;
   icon?: IconName;
-  mount(host: HTMLElement, ctx: ViewContext): void;
+  mount(host: HTMLElement, ctx: ViewContext, actions: HTMLElement): void;
   show?(params: URLSearchParams): void;
   hide?(): void;
 }
@@ -30,6 +30,7 @@ interface Mounted {
   def: ViewDef;
   section: HTMLElement;
   body: HTMLElement;
+  actions: HTMLElement;
   link: HTMLAnchorElement | null;
   ready: boolean;
 }
@@ -67,10 +68,11 @@ export function mountViews(engine: Engine): void {
     if (defs.some((d) => d.nav)) nav.append(h("p", { class: "sb-group", text: group }));
     for (const def of defs) {
       const body = h("div", { class: "page__body" });
+      const actions = h("div", { class: "page__actions" });
       const section = h(
         "section",
         { class: "view view--page", attrs: { "data-view": def.id, "aria-label": def.title } },
-        h("div", { class: "page" }, h("h1", { class: "page__title", text: def.title }), body),
+        h("div", { class: "page" }, h("header", { class: "page__head" }, h("h1", { class: "page__title", text: def.title }), actions), body),
       );
       scroller.append(section);
       let link: HTMLAnchorElement | null = null;
@@ -81,7 +83,7 @@ export function mountViews(engine: Engine): void {
         link = h("a", { class: "sb-item", attrs: { href: hashFor(def.id) } }, mark, h("span", { class: "sb-label", text: def.title }));
         nav.append(link);
       }
-      views.set(def.id, { def, section, body, link, ready: false });
+      views.set(def.id, { def, section, body, actions, link, ready: false });
     }
   }
 
@@ -102,7 +104,7 @@ export function mountViews(engine: Engine): void {
       return;
     }
     if (!next.ready) {
-      next.def.mount(next.body, ctx);
+      next.def.mount(next.body, ctx, next.actions);
       next.ready = true;
     }
     if (active !== next) {
@@ -110,7 +112,10 @@ export function mountViews(engine: Engine): void {
       active = next;
       engine.state.set("route", id);
       setAttr(next.section, "data-active", "true");
-      if (next.link) setAttr(next.link, "aria-current", "page");
+      if (next.link) {
+        setAttr(next.link, "aria-current", "page");
+        next.link.scrollIntoView({ block: "nearest" });
+      }
       setText(title, next.def.title);
     }
     next.def.show?.(params);

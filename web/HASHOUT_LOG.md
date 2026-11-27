@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -621,3 +621,38 @@ Each invoice load takes its own number and only the latest may write rows, and a
 - logged: v0.8.0 · 2026-11-27
 
 The count beside Load more went from empty to "114 shown, more to load", and the button after it moved sideways on every page (0.00063 then 0.00035 per load, sources the button, 0.0011 to 0.0013 over a list). The count now has a fixed 24ch box, right aligned, so the button stays put: 0.0 on quotes, sales orders and purchase orders afterwards, 0.0001 on the invoice lists from the form's buttons, not from the list. The 0.09 seen on delivery notes and goods receipts is the filler row on their forms, not on the lists.
+
+### src/ui/parts/table.ts · badges, grow and the fill page
+- refers-to: src/ui/parts/table.ts :: statusTone, writeCell, grow, mono; src/styles/parts.css :: .page--fill, .page__head, .bar, .badge, .tbl--grow, .tbl__empty; src/ui/views/doclists.ts :: listView
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+A column tone of `muted` or `danger` still colours the cell as before (ledger screens and statements use them); any other tone value renders a `span.badge` whose `data-tone` is `statusTone(value)`, written in place on patch, so payments' status column turned into badges with no change there. The shell mounts each view into `.page > h1 + .page__body`, so a `.page--fill` mounted into the body makes the page, body and section fill the sheet through `:has`, and a `.page__head` without its own title is lifted into the title row by one control height plus the gap: the New button sits beside the shell's title without a second heading. The lists show "N shown" because the list API returns no total. Rows can differ in currency (each document has its own), so the code stays per row, in a muted mono `Cur` column, and the amount column holds digits only. Measured on a 130 invoice copy at 1400 by 900, CPU 4x, 400 ms and 50 kB/s: table box 720px tall with 100 rows of 30px scrolling inside, load more added exactly 30 rows, filter to cancelled showed 14, layout shift 0 without input and 0 with input on first paint, load more and filter; the trial balance kept 30px rows and its totals at the foot.
+
+### src/ui/parts/linegrid.ts · the document form fills the window
+- refers-to: src/ui/parts/linegrid.ts :: flagMissing, idle, emit; src/ui/views/docform.ts :: save, TONES; src/styles/views/docform.css :: .df, .df-number, .df-actions; src/styles/views/grid.css :: .grid__scroll, .grid__row, .grid__totals
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The form is one fixed-height grid (`100dvh` less the top bar, page padding and the shell title, never under sixteen rows) and the line box takes what is left, so the header, totals and actions never move and only the lines scroll: at 1400 by 900 that is eight lines visible instead of a box that pushed the actions off screen. The subtotal and tax amount cells stay in the DOM but sit in zero-width hidden columns, so `setTotals` and the row shape are unchanged; the amount column is the line's net (quantity times price while typing, the server's subtotal once saved) so it adds up to the subtotal under it. The number has a fixed 34ch box and both totals columns are a fixed amount width: with `auto` the badge and the totals moved on post (0.00041, sources `.df-status` and `.grid__totals`), now 0. Actions keep DOM order save, post, cancel, amend for the exit run and are reordered by CSS `order` only. A line counts as typed once its quantity or price is edited; a typed line with no item and no description is no longer dropped by `collect` but stops the save, rings the item cell and names the line in `.df-error`. Measured on a private copy at CPU 4x, 400 ms and 50 kB/s after a hard reload: twenty lines by keyboard, 20 of 20 held their item, posted as SI-2026-000001 with 20 lines through the API, total 675.00, layout shift 0 with and 0 without input on load, entry and post.
+
+### src/ui/views/ledger-screens.ts · table box from its container, statements as a sheet
+- refers-to: src/ui/views/ledger-screens.ts :: shell, mark; src/styles/views/ledger-screens.css :: .ls__table, --tbl-block; src/ui/views/statements.ts :: mountSection, mountShell; src/styles/views/statements.css :: .st__sheet, .st__result
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The old 250px `--ls-above` guess is gone: the last child of the page is `.ls__table`, a size container, and the table inside takes `--tbl-block: max(6 rows, 100cqb)`, so the fixed-height totals table fills whatever the page gives it. The general ledger puts the opening balance in as the first row and closing in the foot; the ageing foot colours the 1 to 30 through over 90 columns in the warn tone by column position. The trial balance and stock screens show a balanced or agrees badge in a reserved 18ch slot in the bar. The two statements no longer use the table: each is a sheet (heading, indented lines, medium subtotal) in a scrolling box with the one large result pinned under it; the result value has a fixed 14ch box because it grew from 0.00 and shifted by 0.0001. Measured at 1400 by 900 with 45 invoices and 25 bills, plain and at CPU 4x with 400 ms and 50 kB/s: layout shift 0 on all seven screens without input.
+
+### src/ui/app.ts · home tiles and recent invoices
+- refers-to: src/ui/app.ts :: mountHome, tile, recentBlock; src/styles/shell.css :: .home--dash, .tiles, .recent; src/ui/views.ts :: mountViews; src/styles/account.css :: .who
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+Home replaces the index.html placeholder once at start with three tiles and two five-row invoice lists, all at final size: the tile value row is a fixed `--space-8`, the lists are five `--row` rows built idle and only written into. Owed to you is the customers total of `/api/receivables/reconcile`, you owe is the suppliers total of `/api/payables/reconcile`, cash is the sum of leaf asset accounts in `/api/reports/balances` whose name holds cash or bank (the chart has no cash flag). Data reloads each time Home is shown; a sequence number stops an old load from writing the lists. Screens now get a `.page__head` with the title and a `.page__actions` box, passed to `mount` as a third argument. The top bar role is the shared `.badge` in the muted tone, placed after the name with `order`, since index.html puts it first. Measured in a built copy at 1400 by 900 and 1400 by 700, CPU 4x, 400 ms and 50 kB/s, after a hard reload: layout shift 0 on Home and 0 on switching to the trial balance and sales invoices, with and without input.
+
+### src/ui/views/masters.ts · setup lists beside a pinned form panel
+- refers-to: src/ui/views/masters.ts :: mountMaster, decorate; src/engine/masters.ts :: party, depthOf, title, Field.span; src/styles/views/masters.css :: .masters, .masters__scroll, .masters--tree; src/ui/views/payments.ts :: mountList, mountForm, mountStock
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The six setup screens add `.page--fill` to their page and lay a list that takes the window beside a form panel `--space-14` times 7 wide; the panel is a three-row grid (title, a scroll box holding the fields and the reserved error line, `.form__actions`) so the actions never clip. Fields sit on four columns and carry a span: code, currency and terms take one, names and addresses four. Status and account type are badges through the table's tone, codes are mono through its `mono` column option, and the chart of accounts is indented by a `data-depth` written on each row from the parent chain, since the table has no indent option. A saved row is patched in place, placed by code when new, and stays selected; the title reads `Edit CODE · Name`. Payment lists fill the window with a `.bar` (status, grow, count, one primary); payment and stock forms show status as a `.badge` and order actions quiet first, primary last. Measured in a built copy at CPU 4x, 400 ms and 50 kB/s after a hard reload: shift 0 without input on Customers, the chart, tax rates, payments-in and the payment form; 0.00072 without input when a new tax rate row is placed above an existing one about a second after Enter.

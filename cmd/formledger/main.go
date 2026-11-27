@@ -18,6 +18,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/nowindow"
 	"github.com/nodemode-ai/formledger/internal/server"
+	"github.com/nodemode-ai/formledger/internal/snapshot"
 	"github.com/nodemode-ai/formledger/internal/startup"
 	"github.com/nodemode-ai/formledger/internal/store"
 )
@@ -36,6 +37,8 @@ func run(args []string) int {
 		return serve()
 	case "cli":
 		return cli.Run(args[1:], os.Stdout, os.Stderr)
+	case "report":
+		return snapshot.Main(args[1:], os.Stdout, os.Stderr)
 	case "version", "--version", "-v":
 		fmt.Println(app.Version)
 		return 0
@@ -135,6 +138,7 @@ func usage(w io.Writer) {
 	fmt.Fprintf(w, "%s %s\n\nUsage: formledger [command]\n\nCommands:\n", app.Product, app.Version)
 	fmt.Fprintln(w, "  serve                 run the server (default)")
 	fmt.Fprintln(w, "  cli <command>         ledger commands against the running server (formledger cli --help)")
+	fmt.Fprintln(w, "  report snapshot       write a plain read-only SQLite snapshot (--out FILE, --force; server stopped)")
 	fmt.Fprintln(w, "  version               print the version")
 	fmt.Fprintln(w, "  help                  show this help")
 	fmt.Fprintln(w, "\nEnvironment:")

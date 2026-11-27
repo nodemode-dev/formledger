@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1784,3 +1784,17 @@ There is no closing entry yet, so the balance sheet adds income minus expenses o
 - logged: v0.7.0 · 2026-11-27
 
 `from` defaults to the first of January of `to`, not the fiscal year start, to keep the route free of the fiscal tables. The balance sheet query key is `as_of` as the brief names it, unlike the trial balance's `asOf`.
+
+### internal/snapshot/snapshot.go · Write
+- refers-to: internal/snapshot/snapshot.go :: Write, writeMeta, writeCurrencies, copyRows; internal/snapshot/queries.go :: copies, docRefsSQL; internal/snapshot/command.go :: Main; cmd/formledger/main.go :: run (the report line)
+- kind: rationale
+- logged: v0.9.0 · 2026-11-27
+
+The live side is one `ReadOnly` transaction on a single connection of the store's reader pool, so every table comes from the same WAL snapshot; rows are copied in Go into a second database opened on a hidden `.NAME.partPID` file with `journal_mode(DELETE)`, because the reader pool is `query_only` and cannot write an attached file. Each copy query returns exactly the listed columns in order and `copyRows` checks the count. Major-unit REAL columns are filled after the copy from `X_minor` and the snapshot's own `currencies.scale`, and quantities from `_milli`, so the SQL stays integer-only. Ledger lines take the same `posted, cancelled` filter as the trial balance and find their document through `COALESCE(reverses_id, id)`, so a reversal carries the cancelled document's number and party. Base currency is the currency most accounts use, since there is no setting for it; the time zone is the same fixed `America/New_York` that internal/reports uses. The command claims the data folder lock (`startup.Claim` with no shell) and refuses while a server holds it, because `store.Open` migrates and opens a writer; it sits at the top level as `report` because `cli` talks to a running server over HTTP. `user_version`, `ANALYZE` and `VACUUM` run after the copy commits and before the rename; the existence check runs twice so a file that appears meanwhile is not replaced without `--force`.
+
+### internal/export/module.go · build
+- refers-to: internal/export/module.go :: specs, build, fetch, Mount; internal/export/writer.go :: table.add, safe, snake, isMoney; internal/export/command.go :: Command; internal/server/server.go :: Build (the export line); internal/cli/cli.go :: groups (the export line)
+- kind: rationale
+- logged: v0.9.0 · 2026-11-27
+
+Most list and report functions are unexported, so the export does not call them directly: it runs the JSON route itself through `rt.Handler()` with a clone of the caller's request (cookies or bearer token kept, `Accept-Encoding` dropped) into an `httptest.ResponseRecorder`. That keeps the parameters, the permission and the SQL exactly the route's, and a refusal passes through with the route's own status and body. The JSON is read with a token decoder so columns keep the struct's field order; the header is the union of fields in first-seen order. Money is found by field name (`isMoney`) because the JSON carries plain integers; a new money field with another name must be added to `moneyKeys`. Delivery notes have no cursor, so that export asks for the route's maximum `limit` of 500. No byte order mark: spreadsheets that need one to read UTF-8 are a window concern, and a BOM breaks `cut`, `csvkit` and most CSV parsers' first header. The CLI verb writes the HTTP body unchanged, so its bytes equal the route's.

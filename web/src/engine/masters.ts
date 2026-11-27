@@ -13,6 +13,7 @@ export interface Field {
   createOnly?: boolean;
   options?: string[];
   fallback?: string;
+  span?: 1 | 2 | 3 | 4;
 }
 
 export interface Column {
@@ -20,6 +21,8 @@ export interface Column {
   label: string;
   width: string;
   end?: boolean;
+  mono?: boolean;
+  badge?: boolean;
 }
 
 export interface Master {
@@ -33,8 +36,37 @@ export interface Master {
   fields: Field[];
 }
 
-const CURRENCY: Field = { key: "currency", label: "Currency", kind: "text", createOnly: true, fallback: "USD" };
-const ACTIVE: Field = { key: "active", label: "Active", kind: "bool" };
+const CURRENCY: Field = { key: "currency", label: "Currency", kind: "text", createOnly: true, fallback: "USD", span: 1 };
+const ACTIVE: Field = { key: "active", label: "Active", kind: "bool", span: 4 };
+const CODE: Field = { key: "code", label: "Code", kind: "text", required: true, createOnly: true, span: 1 };
+const NAME: Field = { key: "name", label: "Name", kind: "text", required: true, span: 3 };
+const CODE_COL: Column = { key: "code", label: "Code", width: "10ch", mono: true };
+const ACTIVE_COL: Column = { key: "active", label: "Status", width: "11ch", badge: true };
+
+function party(receivable: boolean): Field[] {
+  return [
+    CODE,
+    NAME,
+    { key: "email", label: "Email", kind: "text", span: 2 },
+    { key: "phone", label: "Phone", kind: "text", span: 2 },
+    { key: "address", label: "Address", kind: "text", span: 4 },
+    { key: "taxId", label: "Tax id", kind: "text", span: 2 },
+    CURRENCY,
+    { key: "paymentTermsDays", label: "Terms (days)", kind: "int", fallback: "30", span: 1 },
+    receivable
+      ? { key: "receivableAccount", label: "Receivable account", kind: "text", createOnly: true, span: 2 }
+      : { key: "payableAccount", label: "Payable account", kind: "text", createOnly: true, span: 2 },
+    ACTIVE,
+  ];
+}
+
+const PARTY_COLS: Column[] = [
+  CODE_COL,
+  { key: "name", label: "Name", width: "auto" },
+  { key: "email", label: "Email", width: "24ch" },
+  { key: "paymentTermsDays", label: "Terms", width: "8ch", end: true },
+  ACTIVE_COL,
+];
 
 export const MASTERS: Master[] = [
   {
@@ -44,25 +76,8 @@ export const MASTERS: Master[] = [
     path: "/api/customers",
     listKey: "customers",
     paged: true,
-    columns: [
-      { key: "code", label: "Code", width: "9ch" },
-      { key: "name", label: "Name", width: "auto" },
-      { key: "email", label: "Email", width: "22ch" },
-      { key: "paymentTermsDays", label: "Terms", width: "8ch", end: true },
-      { key: "active", label: "Active", width: "8ch" },
-    ],
-    fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      { key: "email", label: "Email", kind: "text" },
-      { key: "phone", label: "Phone", kind: "text" },
-      { key: "address", label: "Address", kind: "text" },
-      { key: "taxId", label: "Tax id", kind: "text" },
-      CURRENCY,
-      { key: "receivableAccount", label: "Receivable account code", kind: "text", createOnly: true },
-      { key: "paymentTermsDays", label: "Payment terms (days)", kind: "int", fallback: "30" },
-      ACTIVE,
-    ],
+    columns: PARTY_COLS,
+    fields: party(true),
   },
   {
     id: "suppliers",
@@ -71,25 +86,8 @@ export const MASTERS: Master[] = [
     path: "/api/suppliers",
     listKey: "suppliers",
     paged: true,
-    columns: [
-      { key: "code", label: "Code", width: "9ch" },
-      { key: "name", label: "Name", width: "auto" },
-      { key: "email", label: "Email", width: "22ch" },
-      { key: "paymentTermsDays", label: "Terms", width: "8ch", end: true },
-      { key: "active", label: "Active", width: "8ch" },
-    ],
-    fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      { key: "email", label: "Email", kind: "text" },
-      { key: "phone", label: "Phone", kind: "text" },
-      { key: "address", label: "Address", kind: "text" },
-      { key: "taxId", label: "Tax id", kind: "text" },
-      CURRENCY,
-      { key: "payableAccount", label: "Payable account code", kind: "text", createOnly: true },
-      { key: "paymentTermsDays", label: "Payment terms (days)", kind: "int", fallback: "30" },
-      ACTIVE,
-    ],
+    columns: PARTY_COLS,
+    fields: party(false),
   },
   {
     id: "items",
@@ -99,22 +97,22 @@ export const MASTERS: Master[] = [
     listKey: "items",
     paged: true,
     columns: [
-      { key: "code", label: "Code", width: "10ch" },
+      CODE_COL,
       { key: "name", label: "Name", width: "auto" },
       { key: "unit", label: "Unit", width: "8ch" },
       { key: "salePrice", label: "Price", width: "12ch", end: true },
-      { key: "taxRate", label: "Tax", width: "8ch" },
-      { key: "active", label: "Active", width: "8ch" },
+      { key: "taxRate", label: "Tax", width: "8ch", mono: true },
+      ACTIVE_COL,
     ],
     fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      { key: "description", label: "Description", kind: "text" },
-      { key: "unit", label: "Unit", kind: "text", fallback: "each" },
-      { key: "salePrice", label: "Sale price", kind: "money" },
+      CODE,
+      NAME,
+      { key: "description", label: "Description", kind: "text", span: 4 },
+      { key: "unit", label: "Unit", kind: "text", fallback: "each", span: 1 },
+      { key: "salePrice", label: "Sale price", kind: "money", span: 2 },
       CURRENCY,
-      { key: "incomeAccount", label: "Income account code", kind: "text" },
-      { key: "taxRate", label: "Tax rate code", kind: "text" },
+      { key: "incomeAccount", label: "Income account", kind: "text", span: 2 },
+      { key: "taxRate", label: "Tax rate", kind: "text", span: 2 },
       ACTIVE,
     ],
   },
@@ -126,17 +124,17 @@ export const MASTERS: Master[] = [
     listKey: "taxRates",
     paged: false,
     columns: [
-      { key: "code", label: "Code", width: "10ch" },
+      CODE_COL,
       { key: "name", label: "Name", width: "auto" },
       { key: "rateBp", label: "Rate", width: "10ch", end: true },
-      { key: "payableAccount", label: "Payable", width: "10ch" },
-      { key: "active", label: "Active", width: "8ch" },
+      { key: "payableAccount", label: "Payable", width: "10ch", mono: true },
+      ACTIVE_COL,
     ],
     fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      { key: "rateBp", label: "Rate (basis points)", kind: "bp", required: true },
-      { key: "payableAccount", label: "Payable account code", kind: "text", required: true, createOnly: true },
+      CODE,
+      NAME,
+      { key: "rateBp", label: "Rate (basis points)", kind: "bp", required: true, span: 2 },
+      { key: "payableAccount", label: "Payable account", kind: "text", required: true, createOnly: true, span: 2 },
       ACTIVE,
     ],
   },
@@ -147,16 +145,8 @@ export const MASTERS: Master[] = [
     path: "/api/warehouses",
     listKey: "warehouses",
     paged: false,
-    columns: [
-      { key: "code", label: "Code", width: "12ch" },
-      { key: "name", label: "Name", width: "auto" },
-      { key: "active", label: "Active", width: "8ch" },
-    ],
-    fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      ACTIVE,
-    ],
+    columns: [CODE_COL, { key: "name", label: "Name", width: "auto" }, ACTIVE_COL],
+    fields: [CODE, NAME, ACTIVE],
   },
   {
     id: "accounts",
@@ -166,19 +156,19 @@ export const MASTERS: Master[] = [
     listKey: "accounts",
     paged: false,
     columns: [
-      { key: "code", label: "Code", width: "9ch" },
+      CODE_COL,
       { key: "name", label: "Name", width: "auto" },
-      { key: "type", label: "Type", width: "11ch" },
-      { key: "parentCode", label: "Parent", width: "9ch" },
-      { key: "active", label: "Active", width: "8ch" },
+      { key: "type", label: "Type", width: "12ch", badge: true },
+      { key: "parentCode", label: "Parent", width: "9ch", mono: true },
+      ACTIVE_COL,
     ],
     fields: [
-      { key: "code", label: "Code", kind: "text", required: true, createOnly: true },
-      { key: "name", label: "Name", kind: "text", required: true },
-      { key: "type", label: "Type", kind: "select", options: ["asset", "liability", "equity", "income", "expense"], required: true, createOnly: true },
-      { key: "parent", label: "Parent account code", kind: "text", from: "parentCode", createOnly: true },
+      CODE,
+      NAME,
+      { key: "type", label: "Type", kind: "select", options: ["asset", "liability", "equity", "income", "expense"], required: true, createOnly: true, fallback: "asset", span: 2 },
+      { key: "parent", label: "Parent", kind: "text", from: "parentCode", createOnly: true, span: 1 },
       CURRENCY,
-      { key: "isGroup", label: "Group account", kind: "bool", createOnly: true },
+      { key: "isGroup", label: "Group account", kind: "bool", createOnly: true, span: 4 },
       ACTIVE,
     ],
   },
@@ -186,10 +176,33 @@ export const MASTERS: Master[] = [
 
 export function cell(row: Row, key: string): string {
   const v = row[key];
-  if (key === "active") return v ? "yes" : "no";
+  if (key === "active") return v ? "Active" : "Inactive";
   if (key === "salePrice" && typeof v === "number") return money(v);
   if (key === "rateBp" && typeof v === "number") return percent(v);
   return v === undefined || v === null ? "" : String(v);
+}
+
+export function depthOf(rows: Row[]): Map<string, number> {
+  const parent = new Map<string, string>();
+  for (const r of rows) parent.set(String(r.code ?? ""), String(r.parentCode ?? ""));
+  const out = new Map<string, number>();
+  for (const code of parent.keys()) {
+    let d = 0;
+    let at = parent.get(code) ?? "";
+    while (at && parent.has(at) && d < 6) {
+      d++;
+      at = parent.get(at) ?? "";
+    }
+    out.set(code, d);
+  }
+  return out;
+}
+
+export function title(m: Master, row: Row | null): string {
+  if (!row) return `New ${m.singular}`;
+  const code = String(row.code ?? "");
+  const name = String(row.name ?? "");
+  return `Edit ${code}${code && name ? " · " : ""}${name}`;
 }
 
 export function fieldText(f: Field, row: Row | null): string {

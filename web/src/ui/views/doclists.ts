@@ -17,9 +17,8 @@ function plusIcon(): SVGSVGElement {
 
 const STATUS_LABEL: Record<DocStatus, string> = { draft: "Draft", posted: "Posted", cancelled: "Cancelled" };
 
-function countText(shown: number, more: boolean): string {
-  if (!shown) return "";
-  return `${shown} shown${more ? ", more to load" : ""}`;
+function countText(shown: number): string {
+  return shown ? `${shown} shown` : "";
 }
 
 function listView(spec: DocListSpec): ViewDef {
@@ -52,7 +51,7 @@ function listView(spec: DocListSpec): ViewDef {
       if (mine === seq) {
         table.setBusy(false);
         setAttr(more, "disabled", cursor ? null : "");
-        setText(count, countText(shown, cursor !== ""));
+        setText(count, countText(shown));
       }
     }
   };
@@ -62,38 +61,36 @@ function listView(spec: DocListSpec): ViewDef {
     title: spec.title,
     group: spec.group,
     nav: true,
-    mount(host, c) {
+    mount(host, c, actions) {
       ctx = c;
-      const root = h("div", { class: "dl" });
-      filter = h("select", { class: "input dl__filter", attrs: { id: `dl-status-${spec.id}` } },h("option", { attrs: { value: "" }, text: "All statuses" }), ...STATUSES.map((s) => h("option", { attrs: { value: s }, text: STATUS_LABEL[s] })));
-      filter.addEventListener("change", () => ctx.go(spec.id, filter.value ? { status: filter.value } : {}));
-      const bar = h("div", { class: "dl__bar" }, h("label", { class: "dl__label", attrs: { for: `dl-status-${spec.id}` }, text: "Status" }), filter, h("span", { class: "dl__gap" }));
       if (spec.newAction && ctx.can(spec.newAction)) {
         const add = h("button", { class: "btn btn--primary dl__new", attrs: { type: "button" } }, plusIcon(), h("span", { text: "New" }));
         add.addEventListener("click", () => ctx.go(spec.form, { kind: spec.kind }));
-        bar.append(add);
+        actions.append(add);
       }
-      root.append(bar);
-      const tableHost = h("div", { class: "dl__table" });
-      root.append(tableHost);
-      table = mountTable<DocRow>(tableHost, {
+      filter = h("select", { class: "input dl__filter", attrs: { id: `dl-status-${spec.id}` } }, h("option", { attrs: { value: "" }, text: "All statuses" }), ...STATUSES.map((s) => h("option", { attrs: { value: s }, text: STATUS_LABEL[s] })));
+      filter.addEventListener("change", () => ctx.go(spec.id, filter.value ? { status: filter.value } : {}));
+      count = h("span", { class: "dl__count", attrs: { "aria-live": "polite" } });
+      const bar = h("div", { class: "bar dl__bar" }, h("label", { class: "dl__label", attrs: { for: `dl-status-${spec.id}` }, text: "Status" }), filter, h("span", { class: "bar__grow" }), count);
+      more = h("button", { class: "btn btn--quiet dl__more", attrs: { type: "button", disabled: "" }, text: "Load more" });
+      more.addEventListener("click", () => void run(true));
+      if (spec.paged) bar.append(more);
+      const root = h("div", { class: "page page--fill dl" }, bar);
+      table = mountTable<DocRow>(root, {
         label: spec.title,
         rowKey: (r) => r.id,
-        empty: `No ${spec.title.toLowerCase()} yet.`,
+        empty: spec.empty,
+        grow: true,
         onOpen: (r) => ctx.go(spec.form, { id: r.id }),
         columns: [
-          { key: "number", label: "Number", width: "var(--dl-col-number)", text: (r) => r.number || "Draft", tone: (r) => (r.number ? "" : "muted") },
+          { key: "number", label: "Number", width: "var(--dl-col-number)", mono: true, text: (r) => r.number || "Draft", tone: (r) => (r.number ? "" : "muted") },
           { key: "date", label: "Date", width: "var(--dl-col-date)", text: (r) => r.date },
           { key: "party", label: spec.party === "customer" ? "Customer" : "Supplier", width: "auto", text: (r) => r.party },
           { key: "status", label: "Status", width: "var(--dl-col-status)", text: (r) => STATUS_LABEL[r.status] ?? r.status, tone: (r) => r.status },
-          { key: "total", label: spec.totalLabel, width: "var(--dl-col-total)", align: "end", text: (r) => (r.currency ? `${money(r.total)} ${r.currency}` : money(r.total)) },
+          { key: "currency", label: "Cur", width: "var(--dl-col-cur)", mono: true, text: (r) => r.currency, tone: () => "muted" },
+          { key: "total", label: spec.totalLabel, width: "var(--dl-col-total)", align: "end", text: (r) => money(r.total) },
         ],
       });
-      count = h("span", { class: "dl__count", attrs: { "aria-live": "polite" } });
-      more = h("button", { class: "btn btn--quiet dl__more", attrs: { type: "button", disabled: "" }, text: "Load more" });
-      more.addEventListener("click", () => void run(true));
-      bar.insertBefore(count, bar.querySelector(".dl__gap"));
-      if (spec.paged) bar.insertBefore(more, bar.querySelector(".dl__gap"));
       host.append(root);
     },
     show(params) {
