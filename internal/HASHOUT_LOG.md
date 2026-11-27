@@ -83,7 +83,8 @@ internal/reports/                (v0.4.0)
 internal/receivables/            (v0.5.0) read-only receivables over the selling tables
 ├── sql.go                       baseCTE and liveCTE: which invoices, payments and allocations count as of a day
 ├── module.go                    module, reports.read guard, dates in US Eastern, findCustomer
-└── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
+├── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
+└── statement.go                 GET /api/receivables/statement: opening, dated movements with a running balance, closing
 internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
 internal/journal/                (v0.4.0)
 ├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
@@ -793,6 +794,13 @@ Same shape as internal/reports: every route is wrapped in auth.Require(reports.r
 - logged: v0.5.0 · 2026-11-27
 
 The position takes every posted document (allTime), and counts days past due against today in US Eastern: MAX(0, julianday(today) - julianday(due date)), a whole number of days. An invoice without a due date is due on its own date. Outstanding, unallocated and the balance are summed in SQL; Go only scans.
+
+### internal/receivables/statement.go · eventsCTE, customerStatement
+- refers-to: internal/receivables/statement.go :: eventsCTE, statementTotalsSQL, statementLinesSQL, customerStatement
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+One event stream per customer over all time: invoice (debit its total, on its date), payment (credit its amount), invoice_cancelled (credit, on the reversal date), payment_cancelled (debit, on the reversal date). Opening is the sum of events before from, closing the sum up to to, both in one query; the running balance is a window sum seeded with opening, in the order date, kind (invoice, payment, invoice cancel, payment cancel), number, id. Allocations move nothing on a statement, since they do not change what the customer owes. from defaults to the start of time, to to today in US Eastern; from after to is 400 bad_range.
 
 ## internal/posting {#posting}
 
