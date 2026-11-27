@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nodemode-ai/formledger/internal/config"
+	"github.com/nodemode-ai/formledger/internal/crypt"
 	"github.com/nodemode-ai/formledger/internal/startup"
 	"github.com/nodemode-ai/formledger/internal/store"
 )
@@ -53,7 +54,12 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	}
 	defer release()
 	ctx := context.Background()
-	st, err := store.Open(ctx, cfg.DataDir)
+	key, err := crypt.Load(cfg.DataDir, crypt.KeyPath(cfg.KeyFile), true)
+	if err != nil {
+		fmt.Fprintln(stderr, "formledger: encryption:", err)
+		return 2
+	}
+	st, err := store.Open(ctx, cfg.DataDir, key)
 	if err != nil {
 		fmt.Fprintln(stderr, "formledger: storage:", err)
 		return 1

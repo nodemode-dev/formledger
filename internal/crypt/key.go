@@ -111,7 +111,7 @@ func Load(dataDir, keyFile string, hasData bool) (*Key, error) {
 		return k, nil
 	}
 	if hasData {
-		return nil, errors.New("a key is set but this FormLedger data directory is not encrypted: start with an empty data directory or unset FORMLEDGER_KEY_FILE")
+		return nil, errors.New("a key is set but this FormLedger data directory is not encrypted: stop FormLedger and run formledger encrypt first")
 	}
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return nil, err
