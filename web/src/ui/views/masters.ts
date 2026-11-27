@@ -1,4 +1,4 @@
-import { boolValue, buildBody, cell, create, fieldText, listAll, MASTERS, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
+import { boolValue, buildBody, cell, create, depthOf, fieldText, listAll, MASTERS, title, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
@@ -8,46 +8,68 @@ import type { ViewContext, ViewDef } from "../views";
 const ICONS: Record<string, IconName> = { customers: "user", suppliers: "user" };
 
 function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): void } {
-  const root = h("div", { class: "masters" });
+  host.parentElement?.classList.add("page--fill");
+  const root = h("div", { class: m.id === "accounts" ? "masters masters--tree" : "masters" });
   const listHost = h("div", { class: "masters__list" });
   root.append(listHost);
   host.append(root);
 
+  let depth = new Map<string, number>();
+  const tree = m.id === "accounts";
   const table: TableHandle<Row> = mountTable<Row>(listHost, {
     label: m.title,
-    columns: m.columns.map((c) => ({ key: c.key, label: c.label, width: c.width, align: c.end ? "end" : "start", text: (r: Row) => cell(r, c.key) })),
+    columns: m.columns.map((c) => ({
+      key: c.key,
+      label: c.label,
+      width: c.width,
+      align: c.end ? "end" : "start",
+      mono: c.mono === true,
+      text: (r: Row) => cell(r, c.key),
+      tone: (r: Row) => (!c.badge ? "" : c.key === "active" ? (r.active ? "ok" : "inactive") : cell(r, c.key) ? "inactive" : ""),
+    })),
     rowKey: (r) => String(r.id),
-    empty: `No ${m.title.toLowerCase()} yet.`,
+    empty: `No ${m.title.toLowerCase()} yet. Fill in the form at the right and press Save to add the first one.`,
+    grow: true,
     onOpen: (r) => fill(r),
   });
 
-  const mode = h("p", { class: "masters__mode" });
+  const decorate = (tr: Element | null | undefined) => {
+    if (!tree || !(tr instanceof HTMLElement)) return;
+    const code = tr.firstElementChild?.textContent ?? "";
+    const d = Math.min(depth.get(code) ?? 0, 4);
+    setAttr(tr, "data-depth", d ? String(d) : null);
+  };
+  const rowEl = (id: string) => listHost.querySelector<HTMLElement>(`tr[data-key="${CSS.escape(id)}"]`);
+
+  const heading = h("h2", { class: "masters__title" });
   const fieldsBox = h("div", { class: "masters__fields" });
   const error = h("p", { class: "form__error", attrs: { role: "alert" } });
   const save = h("button", { class: "btn btn--primary", text: "Save", attrs: { type: "button" } });
-  const fresh = h("button", { class: "btn", text: "New", attrs: { type: "button" } });
+  const fresh = h("button", { class: "btn btn--quiet", text: "New", attrs: { type: "button", title: `Clear the form to add a new ${m.singular}` } });
   const panel = h(
-    "div",
-    { class: "panel masters__form" },
-    mode,
-    fieldsBox,
-    error,
-    h("div", { class: "masters__actions" }, h("span"), h("span", {}, fresh, " ", save)),
+    "section",
+    { class: "panel masters__form", attrs: { "aria-label": `${m.title} form` } },
+    heading,
+    h("div", { class: "masters__scroll" }, fieldsBox, error),
+    h("div", { class: "form__actions masters__actions" }, fresh, save),
   );
   root.append(panel);
 
   const inputs = new Map<string, { field: Field; input: HTMLInputElement | HTMLSelectElement; wrap: HTMLElement }>();
   for (const f of m.fields) {
     const boolean = f.kind === "bool";
+    const id = `${m.id}-${f.key}`;
     let input: HTMLInputElement | HTMLSelectElement;
     if (f.kind === "select") {
-      input = h("select", { class: "input", attrs: { id: `${m.id}-${f.key}` } });
+      input = h("select", { class: "input", attrs: { id } });
       for (const o of f.options ?? []) input.append(h("option", { text: o, attrs: { value: o } }));
     } else {
-      input = h("input", { class: boolean ? "" : "input", attrs: { id: `${m.id}-${f.key}`, type: boolean ? "checkbox" : "text", autocomplete: "off" } });
+      input = h("input", { class: boolean ? "" : "input", attrs: { id, type: boolean ? "checkbox" : "text", autocomplete: "off", spellcheck: "false" } });
     }
-    const label = h("label", { class: "field__label", text: f.label, attrs: { for: `${m.id}-${f.key}` } });
-    const wrap = h("div", { class: boolean ? "masters__field masters__field--bool" : "masters__field" }, ...(boolean ? [input, label] : [label, input]));
+    if (f.required) setAttr(input, "aria-required", "true");
+    const label = h("label", { class: "field__label", text: f.label, attrs: { for: id } });
+    if (f.required) label.append(h("span", { class: "masters__req", text: " *", attrs: { "aria-hidden": "true" } }));
+    const wrap = h("div", { class: boolean ? "masters__field masters__field--bool" : "field masters__field", attrs: { "data-span": String(f.span ?? 4) } }, ...(boolean ? [input, label] : [label, input]));
     inputs.set(f.key, { field: f, input, wrap });
     fieldsBox.append(wrap);
   }
@@ -65,11 +87,13 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       const locked = Boolean(row) && field.createOnly === true;
       if (input.disabled !== locked) input.disabled = locked;
     }
-    setText(mode, row ? `Editing ${String(row.code ?? row.name ?? "")}` : `New ${m.singular}`);
+    setText(heading, title(m, row));
     setText(error, "");
-    for (const tr of listHost.querySelectorAll<HTMLElement>("tr[data-selected]")) setAttr(tr, "data-selected", null);
+    for (const tr of listHost.querySelectorAll<HTMLElement>("tr[data-selected]")) {
+      if (!row || tr.dataset.key !== String(row.id)) setAttr(tr, "data-selected", null);
+    }
     if (row) {
-      const tr = listHost.querySelector<HTMLElement>(`tr[data-key="${CSS.escape(String(row.id))}"]`);
+      const tr = rowEl(String(row.id));
       if (tr) setAttr(tr, "data-selected", "true");
     }
   };
@@ -117,7 +141,9 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
     try {
       const isNew = !current;
       const row = current ? await update(ctx.api, m, String(current.id), built.body) : await create(ctx.api, m, built.body);
+      if (tree && isNew) depth.set(String(row.code ?? ""), row.parentCode ? (depth.get(String(row.parentCode)) ?? 0) + 1 : 0);
       table.patchRow(row);
+      decorate(rowEl(String(row.id)));
       if (isNew) place(row);
       fill(row);
     } catch (e) {
@@ -139,7 +165,10 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   const load = async () => {
     table.setBusy(true);
     try {
-      table.setRows(await listAll(ctx.api, m));
+      const rows = await listAll(ctx.api, m);
+      if (tree) depth = depthOf(rows);
+      table.setRows(rows);
+      for (const tr of listHost.querySelectorAll("tbody tr[data-key]")) decorate(tr);
       table.setError("");
       loaded = true;
     } catch (e) {

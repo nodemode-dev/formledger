@@ -165,8 +165,8 @@ export const MASTERS: Master[] = [
     fields: [
       CODE,
       NAME,
-      { key: "type", label: "Type", kind: "select", options: ["asset", "liability", "equity", "income", "expense"], required: true, createOnly: true, span: 2 },
-      { key: "parent", label: "Parent account", kind: "text", from: "parentCode", createOnly: true, span: 1 },
+      { key: "type", label: "Type", kind: "select", options: ["asset", "liability", "equity", "income", "expense"], required: true, createOnly: true, fallback: "asset", span: 2 },
+      { key: "parent", label: "Parent", kind: "text", from: "parentCode", createOnly: true, span: 1 },
       CURRENCY,
       { key: "isGroup", label: "Group account", kind: "bool", createOnly: true, span: 4 },
       ACTIVE,
