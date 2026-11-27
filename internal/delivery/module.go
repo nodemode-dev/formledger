@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/nodemode-ai/formledger/internal/app"
 	"github.com/nodemode-ai/formledger/internal/auth"
@@ -42,23 +43,57 @@ func optional(r *http.Request) (body, error) {
 	return b, nil
 }
 
-func (s *Service) List(ctx context.Context, status, order string, limit int) ([]Note, error) {
+func (s *Service) List(ctx context.Context, status, order string, limit int, after httpx.Cursor) ([]Note, string, error) {
 	rows, err := s.st.R.QueryContext(ctx, `SELECT `+noteColumns+` FROM delivery_notes
-		WHERE (? = '' OR status = ?) AND (? = '' OR sales_order_id = ?) ORDER BY doc_date DESC, created_at DESC LIMIT ?`,
-		status, status, order, order, limit)
+		WHERE (? = '' OR status = ?) AND (? = '' OR sales_order_id = ?)
+		AND (? = '' OR (doc_date, created_at, id) < (?, ?, ?))
+		ORDER BY doc_date DESC, created_at DESC, id DESC LIMIT ?`,
+		status, status, order, order, after.ID, afterDate(after), after.At, afterID(after), limit+1)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer rows.Close()
 	out := []Note{}
 	for rows.Next() {
 		var n Note
 		if err := scanNote(rows, &n); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		out = append(out, n)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+	next := ""
+	if len(out) > limit {
+		out = out[:limit]
+		last := out[len(out)-1]
+		next = httpx.EncodeCursor(httpx.Cursor{At: last.CreatedAt, ID: last.Date + "|" + last.ID})
+	}
+	return out, next, nil
+}
+
+func afterDate(c httpx.Cursor) string {
+	d, _, _ := strings.Cut(c.ID, "|")
+	return d
+}
+
+func afterID(c httpx.Cursor) string {
+	_, id, _ := strings.Cut(c.ID, "|")
+	return id
+}
+
+func parseCursor(s string) (httpx.Cursor, error) {
+	c, err := httpx.DecodeCursor(s)
+	if err != nil {
+		return c, err
+	}
+	if c.ID != "" {
+		if d, _, ok := strings.Cut(c.ID, "|"); !ok || len(d) != 10 {
+			return c, httpx.Fail(http.StatusBadRequest, "bad_cursor", "the cursor is not one this server gave out")
+		}
+	}
+	return c, nil
 }
 
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
@@ -72,11 +107,15 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 			}
 			limit = n
 		}
-		list, err := m.svc.List(r.Context(), q.Get("status"), q.Get("order"), limit)
+		after, err := parseCursor(q.Get("cursor"))
 		if err != nil {
 			return err
 		}
-		httpx.JSON(w, http.StatusOK, map[string]any{"notes": list})
+		list, next, err := m.svc.List(r.Context(), q.Get("status"), q.Get("order"), limit, after)
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, http.StatusOK, map[string]any{"notes": list, "nextCursor": next})
 		return nil
 	}))
 	r.HandleFunc("GET /api/delivery/notes/{id}", m.auth.Require(policy.ReportsRead, func(w http.ResponseWriter, r *http.Request, _ *policy.Principal) error {

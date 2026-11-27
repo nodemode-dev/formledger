@@ -4,6 +4,7 @@ import { qty, today } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import type { ViewContext, ViewDef, ViewGroup } from "../views";
 import { mountTable, type Column, type TableHandle } from "../parts/table";
+import { mountExport } from "../parts/exportbtn";
 
 interface Control {
   el: HTMLInputElement | HTMLSelectElement;
@@ -87,8 +88,9 @@ function trialScreen(): ViewDef {
     title: "Trial balance",
     group: "Ledger",
     nav: true,
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
       const asOf = date(today());
+      mountExport(actions, { name: "trial-balance", params: () => ({ asOf: asOf.read() }), can: () => ctx.can("reports.read") });
       const { status, badge, tableHost } = shell(host, [{ label: "As of", control: asOf }], () => reload());
       const cols: Column<TrialRow>[] = [
         { key: "code", label: "Code", width: "110px", mono: true, text: (r) => r.code },
@@ -121,10 +123,11 @@ function ledgerScreen(): ViewDef {
     title: "General ledger",
     group: "Ledger",
     nav: true,
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
       const account = choose([["", "Choose an account"]]);
       const from = date("");
       const to = date(today());
+      mountExport(actions, { name: "general-ledger", params: () => ({ account: account.read(), from: from.read(), to: to.read() }), can: () => ctx.can("reports.read") });
       const { status, tableHost } = shell(
         host,
         [
@@ -176,7 +179,7 @@ function ageingScreen(id: string, title: string, group: ViewGroup, side: "receiv
     title,
     group,
     nav: true,
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
       const asOf = date(today());
       const by = choose([
         ["due", "Due date"],
@@ -191,6 +194,7 @@ function ageingScreen(id: string, title: string, group: ViewGroup, side: "receiv
         () => reload(),
       );
       tableHost.dataset.ageing = "true";
+      mountExport(actions, { name: id, params: () => ({ asOf: asOf.read(), by: by.read() }), can: () => ctx.can("reports.read") });
       const cols: Column<AgeingRow>[] = [
         { key: "code", label: "Code", width: "100px", mono: true, text: (r) => r.code },
         { key: "name", label: party, width: "auto", text: (r) => r.name },
@@ -231,8 +235,9 @@ function stockScreen(): ViewDef {
     title: "Stock balance and valuation",
     group: "Stock",
     nav: true,
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
       const asOf = date(today());
+      mountExport(actions, { name: "stock-balance", params: () => ({ asOf: asOf.read() }), can: () => ctx.can("reports.read") });
       const { status, badge, tableHost } = shell(host, [{ label: "As of", control: asOf }], () => reload());
       const cols: Column<StockRow>[] = [
         { key: "code", label: "Item", width: "120px", mono: true, text: (r) => r.code },

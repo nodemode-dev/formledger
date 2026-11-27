@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.9.0
+Current build version: v0.10.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1798,3 +1798,24 @@ The live side is one `ReadOnly` transaction on a single connection of the store'
 - logged: v0.9.0 · 2026-11-27
 
 Most list and report functions are unexported, so the export does not call them directly: it runs the JSON route itself through `rt.Handler()` with a clone of the caller's request (cookies or bearer token kept, `Accept-Encoding` dropped) into an `httptest.ResponseRecorder`. That keeps the parameters, the permission and the SQL exactly the route's, and a refusal passes through with the route's own status and body. The JSON is read with a token decoder so columns keep the struct's field order; the header is the union of fields in first-seen order. Money is found by field name (`isMoney`) because the JSON carries plain integers; a new money field with another name must be added to `moneyKeys`. Delivery notes have no cursor, so that export asks for the route's maximum `limit` of 500. No byte order mark: spreadsheets that need one to read UTF-8 are a window concern, and a BOM breaks `cut`, `csvkit` and most CSV parsers' first header. The CLI verb writes the HTTP body unchanged, so its bytes equal the route's.
+
+### internal/reports/cash.go · cashOf
+- refers-to: internal/reports/cash.go :: cashPreference, cashOf, namedCash, mountCash; internal/reports/balances.go :: balances; internal/coa/account.go :: checkCash; internal/store/migrations/0018_account_cash.sql
+- kind: rationale
+- logged: v0.9.0 · 2026-11-27
+
+The preference `cash.accounts` lives in the `settings` table but is not a `settings.Defs` entry, because internal/settings was outside this slice and there is no general settings route; reports reads and writes the row directly, so the settings service's in-memory cache never sees it. If `cash.accounts` is later added to `Defs` as an Enum, the cash-rule route should move to the settings service so both agree. An unknown stored value reads as `auto`. The named rule skips group accounts, matching the flag's own limit. The migration marks nothing on an existing company: `auto` then resolves to the name rule, so an upgraded company's figure is unchanged until someone flags an account.
+
+### internal/export/module.go · specs
+- refers-to: internal/export/module.go :: specs, build; internal/export/writer.go :: declare, kind, table.add; internal/delivery/module.go :: Service.List, parseCursor
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Supersedes the note on `build` about `isMoney`, `moneyKeys` and the header taken from first-seen fields. Each export now declares its columns as a string of names with a one-character kind suffix (`*` money, `@` date or time stamp, `#` integer or flag, `%` quantity, none text), parsed by `declare`. A JSON field that is not declared is dropped, so a new money field has to be added to the string with `*` or it never reaches the file, and it can never be written as a raw integer by name accident. The formula guard runs on text columns only. A `currency` column that the row lacks is filled from the route's currency. Delivery notes now page like the sales documents, ordered by date, created time and id descending, with the cursor holding the last row's created time and `date|id`; the export keeps asking for 500 per page and follows `nextCursor`.
+
+### internal/printout/plain.go · plain.Render
+- refers-to: internal/printout/document.go :: Renderer, Render, renderers, Document.Stamp; internal/printout/plain.go :: plain.Render, PageSize; internal/printout/text.go :: printable, wrap; internal/printout/module.go :: Mount, fetch; internal/printout/command.go :: Command; internal/server/server.go :: Build (the printout line); internal/cli/cli.go :: groups (the print line)
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported in approach from form.md internal/transfer/pdf.go (fpdf setup, margins, `AliasNbPages`, footer page counter). form.md embeds the Go fonts from golang.org/x/image as UTF-8 fonts; that module is not a FormLedger dependency, so this uses core Helvetica through fpdf's cp1252 translator and `printable` writes any rune outside cp1252 as `[U+XXXX]`. fpdf's `SplitText` reads the translated bytes as runes and index past the 256-entry width table (a panic on the first non-ASCII byte), so every wrapped text goes through `wrap`, which splits bytes and measures with `GetStringWidth`, and is drawn one `CellFormat` per line. Auto page break is off; the table breaks itself so the header repeats. The route finds the id by number with a direct query, then reads the document through its JSON route with `rt.Handler()` as internal/export does, so the permission and any refusal are that route's. Creation and modification dates are `Stamp` (latest of created, posted, cancelled, in milliseconds), which with `SetCatalogSort` makes reruns byte-identical. A FormTxt renderer goes first in `renderers` and returns `ErrUnavailable` when it cannot run.

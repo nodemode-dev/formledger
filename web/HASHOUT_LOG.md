@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.9.0
+Current build version: v0.10.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -656,3 +656,31 @@ Home replaces the index.html placeholder once at start with three tiles and two 
 - logged: v0.8.0 · 2026-11-27
 
 The six setup screens add `.page--fill` to their page and lay a list that takes the window beside a form panel `--space-14` times 7 wide; the panel is a three-row grid (title, a scroll box holding the fields and the reserved error line, `.form__actions`) so the actions never clip. Fields sit on four columns and carry a span: code, currency and terms take one, names and addresses four. Status and account type are badges through the table's tone, codes are mono through its `mono` column option, and the chart of accounts is indented by a `data-depth` written on each row from the parent chain, since the table has no indent option. A saved row is patched in place, placed by code when new, and stays selected; the title reads `Edit CODE · Name`. Payment lists fill the window with a `.bar` (status, grow, count, one primary); payment and stock forms show status as a `.badge` and order actions quiet first, primary last. Measured in a built copy at CPU 4x, 400 ms and 50 kB/s after a hard reload: shift 0 without input on Customers, the chart, tax rates, payments-in and the payment form; 0.00072 without input when a new tax rate row is placed above an existing one about a second after Enter.
+
+### src/ui/views.ts · family page head on every screen
+- refers-to: src/ui/views.ts :: mountViews; src/ui/view-about.ts :: VIEW_ABOUT; src/styles/parts.css :: --page-head, .page__head, .page__heading, .page__eyebrow, .page__title, .page__lead
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/src/styles/home.css` (`.home__head`, `.home__eyebrow`, `.home__title`, `.home__lead`). The head is a fixed `--page-head` high (eyebrow `--text-xs` times 1.4, title `--text-title` times 1.2, line `--text-md` times `--leading`, two `--space-1` gaps: 79.4 px with the current tokens) and each of its three lines is one line with an ellipsis, so a long document number written into `h1.page__title` by the document form cannot change the height. The eyebrow is the view's group, the line is `VIEW_ABOUT[id]`, empty for an id not in the map. `--df-chrome` in docform.css still counts the old head as `max(--control, --text-lg * --leading)`; it should count `var(--page-head)`. Measured in a built copy at committed state, CPU 4x, 400 ms and 50 kB/s, 1400 by 900, after a hard reload in light and dark: head 79.39 px, layout shift 0 without and 0 with input on the trial balance, customers and sales invoices, trial balance totals row bottom 875 inside a table box ending at 876.
+
+### src/ui/parts/exportbtn.ts · export csv in the page head, and the cash flag
+- refers-to: src/ui/parts/exportbtn.ts :: mountExport, exportUrl; src/ui/views/doclists.ts; src/ui/views/payments.ts :: mountList; src/ui/views/masters.ts :: syncCash; src/ui/views/ledger-screens.ts; src/ui/views/statements.ts; src/engine/masters.ts :: cashAllowed, buildBody, cell
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+The button fetches `/api/export/NAME.csv` with the screen's current controls (`connect-src 'self'` allows it), then saves the blob through a hidden `a[download]` named from `Content-Disposition`, so a 400, 401 or 403 becomes a danger toast instead of a JSON tab. It is prepended to `.page__actions`, so it sits before the primary, and it is hidden without `reports.read`, the permission every export route checks. Busy is `disabled` plus `aria-busy` with an unchanged label, so its width never moves. It sets an inline flex row because the shared `.btn` stacked its icon over its label in the head; a `.exportbtn` rule in parts.css should replace that. A document list exports every row of the filter, not only the pages loaded; the general ledger file has no opening balance row. The chart form shows `isCash` only for leaf asset accounts by `visibility`, so the Active field below it never moves, sends it only when it differs from the row (missing reads as false), and the list shows a muted Cash badge. Measured in a built copy at CPU 4x, 400 ms and 50 kB/s after a hard reload: layout shift 0 without input and 0.00007 with input (the top bar crumbs on navigation), 0 on each export click; head 79.39 px and button width 114.5 px before and during the request.
+
+### src/ui/app.ts · family shell, theme menu and Home head
+- refers-to: index.html :: pre-paint script, .sidebar__head, .sidebar__foot, .menu, .topbar__nav, .crumbs, .home__head; src/ui/app.ts :: applyTheme, bindUserMenu, bindHistory; src/ui/account.ts :: bindPasswordToggles; src/styles/shell.css :: .ws-switch, .user-chip, .avatar, .sidebar__version, .live-dot, .crumbs, .home__eyebrow; src/styles/overlays.css :: .menu; src/styles/account.css :: .card, .auth__brand, .auth__pw
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Ported from form.md `web/index.html`, `web/src/styles/shell.css`, `auth.css`, `home.css`, `panels.css`, `forms.css`, `pages.css`, `controls.css`, `web/src/ui/auth.ts` (password toggle) and `web/src/ui/icons.ts` (sun, moon, monitor, chevron, more, logout, arrows, eye). The pre-paint script defaults to `auto` and also writes `data-daypart`, so the greeting is three spans chosen by CSS and never swapped after paint. The theme choice lives in the user chip menu (System theme, Light, Dark) and is stored under `formledger.theme`; under auto a system change is followed live. The window has no company name endpoint, so the sidebar tile is the app icon and the name and Home eyebrow read FormLedger. Back and forward keep a depth in `history.state` per hash entry; the crumb group is read from the active view's `.page__eyebrow`, so it is empty on Home and Account. Index.html icon names must be lowercase letters and hyphens for the vite inliner, hence `back`, `forward`, `chevron`. Measured in a built copy at CPU 4x, 400 ms and 50 kB/s, 1400 by 900, after a hard reload in light and dark: layout shift 0 without input on sign-in, Home and the switch to the trial balance, 0.0001 to 0.0002 with input; first paint takes the scheme's theme; a stored dark choice survives a reload under a light system.
+
+### src/styles/views/docform.css, payments.css · forms that fit the window at any size
+- refers-to: src/styles/views/docform.css :: .df-actions, .df-chrome, .page__heading:has(> .df-title); src/styles/views/payments.css :: .pay--stock, .pay--form, .pay__actions
+- kind: rationale
+- logged: v0.10.0 · 2026-11-27
+
+Checked in light at 1100 by 800, 1400 by 700 and 1400 by 900. The document action row used to scroll sideways, so Post sat off screen at 1100; it now wraps and trails with the primary last. The goods receipt, delivery note and payment forms had no height, so their actions fell below 800; they now take the window height minus `--page-head`, the table gives way and the payment actions are sticky on `--sheet`. The document title row reuses the page head grid: number in the sans face at title size, status badge beside it. At CPU 4x, 400 ms and 50 kB/s, layout shift without input is 0 on payments received, goods receipt and a new purchase invoice and 0.00007 on the trial balance.

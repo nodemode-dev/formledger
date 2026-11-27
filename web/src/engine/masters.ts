@@ -160,6 +160,7 @@ export const MASTERS: Master[] = [
       { key: "name", label: "Name", width: "auto" },
       { key: "type", label: "Type", width: "12ch", badge: true },
       { key: "parentCode", label: "Parent", width: "9ch", mono: true },
+      { key: "isCash", label: "Cash", width: "10ch", badge: true },
       ACTIVE_COL,
     ],
     fields: [
@@ -169,6 +170,7 @@ export const MASTERS: Master[] = [
       { key: "parent", label: "Parent", kind: "text", from: "parentCode", createOnly: true, span: 1 },
       CURRENCY,
       { key: "isGroup", label: "Group account", kind: "bool", createOnly: true, span: 4 },
+      { key: "isCash", label: "Cash or bank account", kind: "bool", span: 4 },
       ACTIVE,
     ],
   },
@@ -177,6 +179,7 @@ export const MASTERS: Master[] = [
 export function cell(row: Row, key: string): string {
   const v = row[key];
   if (key === "active") return v ? "Active" : "Inactive";
+  if (key === "isCash") return v === true ? "Cash" : "";
   if (key === "salePrice" && typeof v === "number") return money(v);
   if (key === "rateBp" && typeof v === "number") return percent(v);
   return v === undefined || v === null ? "" : String(v);
@@ -220,6 +223,10 @@ export function boolValue(f: Field, row: Row | null): boolean {
 
 export type Raw = Record<string, string | boolean>;
 
+export function cashAllowed(type: string, isGroup: boolean): boolean {
+  return type === "asset" && !isGroup;
+}
+
 function convert(f: Field, text: string): { ok: true; value: unknown } | { ok: false; error: string } {
   if (f.kind === "money") {
     const n = parseMoney(text);
@@ -237,6 +244,11 @@ export function buildBody(m: Master, raw: Raw, current: Row | null): { body: Row
   for (const f of m.fields) {
     if (current && f.createOnly) continue;
     if (f.key === "active" && !current) continue;
+    if (f.key === "isCash") {
+      const next = cashAllowed(String(raw.type ?? ""), Boolean(raw.isGroup)) && Boolean(raw.isCash);
+      if (next !== (current?.isCash === true)) body.isCash = next;
+      continue;
+    }
     if (f.kind === "bool") {
       const next = Boolean(raw[f.key]);
       if (!current || next !== Boolean(current[f.key])) body[f.key] = next;

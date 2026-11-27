@@ -1,6 +1,7 @@
 import type { Api, Engine } from "../engine";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode, type IconName } from "./icons";
+import { VIEW_ABOUT } from "./view-about";
 import { VIEW_ICONS } from "./view-icons";
 import { ALL_VIEWS } from "./views/index";
 
@@ -72,7 +73,23 @@ export function mountViews(engine: Engine): void {
       const section = h(
         "section",
         { class: "view view--page", attrs: { "data-view": def.id, "aria-label": def.title } },
-        h("div", { class: "page" }, h("header", { class: "page__head" }, h("h1", { class: "page__title", text: def.title }), actions), body),
+        h(
+          "div",
+          { class: "page" },
+          h(
+            "header",
+            { class: "page__head" },
+            h(
+              "div",
+              { class: "page__heading" },
+              h("p", { class: "page__eyebrow", text: def.group }),
+              h("h1", { class: "page__title", text: def.title }),
+              h("p", { class: "page__lead", text: VIEW_ABOUT[def.id] ?? "" }),
+            ),
+            actions,
+          ),
+          body,
+        ),
       );
       scroller.append(section);
       let link: HTMLAnchorElement | null = null;

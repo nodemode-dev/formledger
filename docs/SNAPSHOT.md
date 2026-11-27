@@ -74,6 +74,7 @@ Key and value pairs, both TEXT.
 | is_group | INTEGER | 1 for a group account that takes no postings |
 | currency | TEXT | account currency |
 | active | INTEGER | 1 when active |
+| is_cash | INTEGER | 1 when the account is flagged as a cash or bank account, see `docs/ledger/cash-accounts.md` |
 
 ### fiscal_periods
 

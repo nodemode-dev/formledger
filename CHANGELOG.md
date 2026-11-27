@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0
+
+FormLedger now looks and behaves like a member of the Form family: its shell, sign-in, page heads and fields were brought over from form.md and checked against form.md running beside it.
+
+### New
+- The splash shows FormLedger's app icon, as form.md's splash shows its own.
+- The window follows your system's light or dark theme, with a choice of System, Light or Dark in the menu at the foot of the sidebar.
+- Sign-in, first set-up, unlock and invitations are one card on the dotted ground, with a show-password control.
+- The sidebar is headed by the app icon, name, a live dot and the version, and ends in a chip with your name that opens a menu for your account, the theme and signing out.
+- The top bar has back and forward and shows where you are as group and screen.
+- Every screen opens with its group, a large title and one line saying what it is for.
+- "Export CSV" on every list, ledger screen and statement, with the filters you have on.
+- PDFs: invoices, quotes, orders, purchase documents and customer statements, by `./formledger cli print KIND NUMBER` or from the server. `docs/PRINT.md` says how.
+- A "Cash or bank account" tick on asset accounts, and a company choice of how Home counts cash: ticked accounts, accounts named cash or bank, or automatic (ticked ones if any are ticked). `docs/ledger/cash-accounts.md` explains it.
+- Home greets you and offers "New invoice" and "Record payment".
+
+### Changed
+- Fields, selects and tick boxes look and focus as they do in form.md.
+- The delivery note list is read in pages like the other lists, so its export is no longer cut off at 500.
+- An export of an empty list now has its real column header.
+- The snapshot's accounts table has a new last column, `is_cash`.
+
+### Fixed
+- In narrower windows the document form's buttons, and the payment, goods receipt and delivery note forms' buttons, could fall outside the window.
+- A grey band behind the payment form's buttons in the light theme.
+
+### Known issues
+- Buttons still differ a little from form.md's (hover, the danger style, height); the list is in the pull request.
+- The window has no place yet to change how Home counts cash; it can be set through the server only.
+- PDFs print letters outside Western European alphabets as codes such as `[U+0141]`, not as the letters.
+- PDFs through FormTxt are not built. The window has no print button yet.
+- The sidebar and Home show "FormLedger" where your company's name should be.
+- Tables' empty messages do not yet have form.md's icon and title.
+- The desktop app has not been built yet, so the splash has been checked as a page, not in the running app.
+
 ## 0.9.0
 
 The window has had its first design pass, and two ways to take your figures out have arrived.

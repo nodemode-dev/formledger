@@ -8,7 +8,7 @@
     <title>FormLedger</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta name="theme-color" content="#08080a" />
-    <script>(function(){var d=document.documentElement,p="dark",t;try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
+    <script>(function(){var d=document.documentElement,p="auto",t,hr=new Date().getHours();d.setAttribute("data-daypart",hr<12?"morning":hr<18?"afternoon":"evening");try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
     <link rel="preload" href="/src/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles/main.css" />
     <script type="module" src="/src/main.ts"></script>
@@ -16,20 +16,21 @@
   <body>
     <main class="gate gate--setup" aria-labelledby="setup-title">
       <form class="card" data-form="setup" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="setup-title">Set up FormLedger</h1>
-        <p class="card__lead">Create the owner of this copy. The owner manages people and settings.</p>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="setup-title">Create your account</h1>
+        <p class="card__lead">Welcome! You will be the owner of these books and can invite others later.</p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
-        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /><span class="field__hint">At least 8 characters.</span></label>
         <p class="form__error" data-error role="alert"></p>
-        <button class="btn btn--primary" type="submit">Create the owner</button>
+        <button class="btn btn--primary" type="submit">Create account</button>
       </form>
     </main>
     <main class="gate gate--signin" aria-labelledby="signin-title">
       <form class="card" data-form="signin" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="signin-title">Sign in to FormLedger</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="signin-title">Sign in</h1>
+        <p class="card__lead">Welcome back. Sign in to open your books.</p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
         <p class="form__error" data-error role="alert"></p>
@@ -38,8 +39,8 @@
     </main>
     <main class="gate gate--unlock" aria-labelledby="unlock-title">
       <form class="card" data-form="unlock" novalidate>
-        <span class="brand__mark"><i data-icon="lock"></i></span>
-        <h1 class="card__title" id="unlock-title">FormLedger is locked</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="unlock-title">Locked</h1>
         <p class="card__lead">Enter the owner's password to open this window.</p>
         <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
         <p class="form__error" data-error role="alert"></p>
@@ -48,12 +49,12 @@
     </main>
     <main class="gate gate--invite" aria-labelledby="invite-title">
       <form class="card" data-form="invite" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="invite-title">Join FormLedger</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="invite-title">Join these books</h1>
         <p class="card__lead" data-ref="invite-lead"></p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
-        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /><span class="field__hint">At least 8 characters.</span></label>
         <p class="form__error" data-error role="alert"></p>
         <button class="btn btn--primary" type="submit">Create my account</button>
       </form>
@@ -62,38 +63,62 @@
       <aside class="sidebar" aria-label="Sidebar">
         <div class="sidebar__inner">
           <header class="sidebar__head">
-            <span class="brand__mark"><i data-icon="logo"></i></span>
-            <span class="brand__name">FormLedger</span>
+            <span class="ws-switch">
+              <img class="ws-tile" src="/favicon.png" alt="" width="24" height="24" />
+              <span class="ws-switch__name">FormLedger</span>
+            </span>
+            <span class="sidebar__version" data-ref="status" data-phase="idle" role="status" aria-live="polite">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span class="sidebar__version-text" data-ref="status-version"></span>
+              <span class="visually-hidden" data-ref="status-text"></span>
+            </span>
           </header>
-          <nav class="sidebar__nav" aria-label="Main">
+          <div class="sidebar__top">
             <a class="sb-item" href="/" data-ref="nav-home" aria-current="page">
               <span class="sb-icon"><i data-icon="home"></i></span><span class="sb-label">Home</span>
             </a>
-            <a class="sb-item" href="/" data-ref="nav-account">
-              <span class="sb-icon"><i data-icon="user"></i></span><span class="sb-label">Account</span>
-            </a>
+          </div>
+          <nav class="sidebar__nav" aria-label="Main">
             <div class="sb-views" data-ref="nav-views"></div>
           </nav>
+          <footer class="sidebar__foot">
+            <button class="user-chip" type="button" data-ref="user-chip" aria-haspopup="menu" aria-expanded="false">
+              <span class="avatar" data-ref="user-avatar"></span>
+              <span class="user-chip__name" data-ref="who-name"></span>
+              <i data-icon="more" class="user-chip__more"></i>
+            </button>
+          </footer>
         </div>
       </aside>
       <main class="sheet">
         <header class="topbar">
-          <span class="topbar__title" data-ref="topbar-title">Home</span>
-          <span class="who"><span class="who__role" data-ref="who-role"></span><span class="who__name" data-ref="who-name"></span></span>
-          <button class="btn btn--quiet" type="button" data-ref="signout">Sign out</button>
+          <span class="topbar__nav">
+            <button class="icon-btn" type="button" data-ref="nav-back" aria-label="Back" disabled><i data-icon="back"></i></button>
+            <button class="icon-btn" type="button" data-ref="nav-forward" aria-label="Forward" disabled><i data-icon="forward"></i></button>
+          </span>
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <span class="crumbs__group" data-ref="topbar-group"></span>
+            <span class="crumbs__tile" aria-hidden="true"></span>
+            <span class="topbar__title" data-ref="topbar-title">Home</span>
+          </nav>
         </header>
         <div class="scroller" data-ref="views">
           <section class="view view--home" aria-labelledby="home-title">
             <div class="home">
-              <h1 class="home__title" id="home-title">Home</h1>
+              <header class="home__head">
+                <div class="home__intro">
+                  <p class="home__eyebrow">FormLedger</p>
+                  <h1 class="home__title" id="home-title"><span data-daypart="morning">Good morning</span><span data-daypart="afternoon">Good afternoon</span><span data-daypart="evening">Good evening</span></h1>
+                  <p class="home__lead">What customers owe you, what you owe suppliers, your cash, and the last invoices on each side.</p>
+                </div>
+                <div class="home__actions">
+                  <a class="btn btn--primary" href="#/sales-doc?kind=invoice">New invoice</a>
+                  <a class="btn btn--quiet" href="#/payment-in?new=1">Record payment</a>
+                </div>
+              </header>
               <div class="empty">
                 <p class="empty__title">Nothing here yet</p>
               </div>
-              <p class="status" data-ref="status" data-phase="idle" role="status" aria-live="polite">
-                <span class="status__dot" aria-hidden="true"></span>
-                <span class="status__text" data-ref="status-text"></span>
-                <span class="status__version" data-ref="status-version"></span>
-              </p>
             </div>
           </section>
           <section class="view view--account" aria-labelledby="account-title">
@@ -140,6 +165,15 @@
           </section>
         </div>
       </main>
+    </div>
+    <div class="menu" role="menu" data-ref="user-menu" data-side="top" hidden>
+      <a class="menu__item" role="menuitem" href="/" data-ref="nav-account"><i data-icon="user"></i><span class="menu__label">Account</span><span class="menu__hint" data-ref="who-role"></span></a>
+      <div class="menu__sep" role="separator"></div>
+      <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="auto"><i data-icon="monitor"></i><span class="menu__label">System theme</span><span class="menu__check">&#10003;</span></button>
+      <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="light"><i data-icon="sun"></i><span class="menu__label">Light</span><span class="menu__check">&#10003;</span></button>
+      <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="dark"><i data-icon="moon"></i><span class="menu__label">Dark</span><span class="menu__check">&#10003;</span></button>
+      <div class="menu__sep" role="separator"></div>
+      <button class="menu__item" role="menuitem" type="button" data-ref="signout"><i data-icon="logout"></i><span class="menu__label">Sign out</span></button>
     </div>
     <div id="toast-root" aria-live="polite"></div>
   </body>

@@ -1,6 +1,7 @@
 import { DOC_LISTS, STATUSES, isStatus, loadPage, type DocListSpec, type DocRow, type DocStatus } from "../../engine/doclists";
 import { money } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
+import { mountExport } from "../parts/exportbtn";
 import { mountTable, type TableHandle } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
@@ -63,6 +64,7 @@ function listView(spec: DocListSpec): ViewDef {
     nav: true,
     mount(host, c, actions) {
       ctx = c;
+      mountExport(actions, { name: spec.id, params: () => (status ? { status } : {}), can: () => ctx.can("reports.read") });
       if (spec.newAction && ctx.can(spec.newAction)) {
         const add = h("button", { class: "btn btn--primary dl__new", attrs: { type: "button" } }, plusIcon(), h("span", { text: "New" }));
         add.addEventListener("click", () => ctx.go(spec.form, { kind: spec.kind }));

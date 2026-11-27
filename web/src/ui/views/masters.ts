@@ -1,7 +1,8 @@
-import { boolValue, buildBody, cell, create, depthOf, fieldText, listAll, MASTERS, title, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
+import { boolValue, buildBody, cashAllowed, cell, create, depthOf, fieldText, listAll, MASTERS, title, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
+import { mountExport } from "../parts/exportbtn";
 import { mountTable, type TableHandle } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
@@ -74,6 +75,19 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
     fieldsBox.append(wrap);
   }
 
+  const cash = inputs.get("isCash");
+  const syncCash = () => {
+    if (!cash) return;
+    const type = inputs.get("type")?.input.value ?? "";
+    const group = inputs.get("isGroup")?.input;
+    const show = cashAllowed(type, group instanceof HTMLInputElement && group.checked);
+    const want = show ? "" : "hidden";
+    if (cash.wrap.style.visibility !== want) cash.wrap.style.visibility = want;
+    setAttr(cash.wrap, "aria-hidden", show ? null : "true");
+  };
+  inputs.get("type")?.input.addEventListener("change", syncCash);
+  inputs.get("isGroup")?.input.addEventListener("change", syncCash);
+
   let current: Row | null = null;
   const fill = (row: Row | null) => {
     current = row;
@@ -87,6 +101,7 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       const locked = Boolean(row) && field.createOnly === true;
       if (input.disabled !== locked) input.disabled = locked;
     }
+    syncCash();
     setText(heading, title(m, row));
     setText(error, "");
     for (const tr of listHost.querySelectorAll<HTMLElement>("tr[data-selected]")) {
@@ -194,7 +209,8 @@ export const views: ViewDef[] = MASTERS.map((m) => {
     group: "Setup",
     nav: true,
     icon: ICONS[m.id] ?? "logo",
-    mount(host, ctx) {
+    mount(host, ctx, actions) {
+      mountExport(actions, { name: m.id, can: () => ctx.can("reports.read") });
       mounted = mountMaster(m, host, ctx);
     },
     show() {

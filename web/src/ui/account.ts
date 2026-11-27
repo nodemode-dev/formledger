@@ -1,5 +1,6 @@
 import { ApiError, type Engine, type Invite } from "../engine";
 import { h, ref, setAttr, setText } from "./dom";
+import { iconNode } from "./icons";
 
 function formOf(name: string): HTMLFormElement {
   const el = document.querySelector<HTMLFormElement>(`form[data-form="${name}"]`);
@@ -83,8 +84,6 @@ function bindGates(engine: Engine): void {
 function bindFrame(engine: Engine): void {
   const name = ref("who-name");
   const role = ref("who-role");
-  role.classList.add("badge");
-  setAttr(role, "data-tone", "muted");
   const signout = ref<HTMLButtonElement>("signout");
   const title = ref("topbar-title");
   const navAccount = ref<HTMLAnchorElement>("nav-account");
@@ -215,7 +214,24 @@ function bindAccountForms(engine: Engine): void {
   });
 }
 
+function bindPasswordToggles(): void {
+  for (const pw of document.querySelectorAll<HTMLInputElement>('form[data-form] input[type="password"]')) {
+    const shown = h("button", { class: "auth__pw-toggle", attrs: { type: "button", "aria-pressed": "false", "aria-label": "Show password" } }, iconNode("eye"));
+    const wrap = h("span", { class: "auth__pw" });
+    pw.before(wrap);
+    wrap.append(pw, shown);
+    shown.addEventListener("click", () => {
+      const on = pw.type === "password";
+      pw.type = on ? "text" : "password";
+      setAttr(shown, "aria-pressed", on ? "true" : "false");
+      setAttr(shown, "aria-label", on ? "Hide password" : "Show password");
+      shown.replaceChildren(iconNode(on ? "eyeOff" : "eye"));
+    });
+  }
+}
+
 export function mountAccount(engine: Engine): void {
+  bindPasswordToggles();
   bindGates(engine);
   bindFrame(engine);
   bindAccountForms(engine);

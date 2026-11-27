@@ -3,6 +3,7 @@ module github.com/nodemode-ai/formledger
 go 1.26.9
 
 require (
+	github.com/go-pdf/fpdf v0.9.0
 	golang.org/x/crypto v0.58.0
 	modernc.org/libc v1.77.1
 	modernc.org/sqlite v1.60.1

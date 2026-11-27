@@ -22,6 +22,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/payments"
 	"github.com/nodemode-ai/formledger/internal/paymentsmade"
 	"github.com/nodemode-ai/formledger/internal/posting"
+	"github.com/nodemode-ai/formledger/internal/printout"
 	"github.com/nodemode-ai/formledger/internal/purchase"
 	"github.com/nodemode-ai/formledger/internal/purchaseflow"
 	"github.com/nodemode-ai/formledger/internal/receivables"
@@ -57,6 +58,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		customers.Module(st, accounts),
 		delivery.Module(st, accounts),
 		export.Module(),
+		printout.Module(),
 		fiscal.Module(accounts),
 		invoicing.Module(st, accounts),
 		items.Module(accounts),

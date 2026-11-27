@@ -104,6 +104,67 @@ kbd {
   white-space: nowrap;
 }
 
+input.input,
+select.input,
+textarea.input {
+  padding-inline: var(--space-3);
+  font-size: var(--text-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+input.input:hover:not(:disabled, :focus),
+select.input:hover:not(:disabled, :focus),
+textarea.input:hover:not(:disabled, :focus) {
+  border-color: var(--border-strong);
+}
+
+input.input:focus,
+select.input:focus,
+textarea.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+input.input:disabled,
+select.input:disabled,
+textarea.input:disabled {
+  color: var(--text-muted);
+  background-color: var(--surface-2);
+  cursor: not-allowed;
+}
+
+input.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+input.input::placeholder,
+textarea.input::placeholder {
+  color: var(--text-faint);
+}
+
+select.input {
+  padding-inline-end: var(--space-8);
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+input[type="date"].input::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

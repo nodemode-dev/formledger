@@ -11,7 +11,7 @@ import (
 )
 
 const selectAccount = `SELECT a.id, a.code, a.name, a.type, COALESCE(a.parent_id, ''), COALESCE(p.code, ''),
-	a.is_group, a.currency, a.active, a.created_at, a.updated_at
+	a.is_group, a.is_cash, a.currency, a.active, a.created_at, a.updated_at
 	FROM accounts a LEFT JOIN accounts p ON p.id = a.parent_id`
 
 type scanner interface {
@@ -20,9 +20,9 @@ type scanner interface {
 
 func scan(row scanner) (Account, error) {
 	var a Account
-	var group, active int
-	err := row.Scan(&a.ID, &a.Code, &a.Name, &a.Type, &a.ParentID, &a.ParentCode, &group, &a.Currency, &active, &a.CreatedAt, &a.UpdatedAt)
-	a.IsGroup, a.Active = group == 1, active == 1
+	var group, cash, active int
+	err := row.Scan(&a.ID, &a.Code, &a.Name, &a.Type, &a.ParentID, &a.ParentCode, &group, &cash, &a.Currency, &active, &a.CreatedAt, &a.UpdatedAt)
+	a.IsGroup, a.IsCash, a.Active = group == 1, cash == 1, active == 1
 	return a, err
 }
 
