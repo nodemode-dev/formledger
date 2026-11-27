@@ -75,6 +75,7 @@ internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
 internal/reports/                (v0.4.0)
 ├── reports.go                   module, reports.read guard, date and account-code parameters
+├── balances.go                  GET /api/reports/balances, every account in one query
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
 └── trial.go                     GET /api/reports/trial-balance
 internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
@@ -82,12 +83,18 @@ internal/posting/                (v0.4.0)
 ├── refusal.go                   refuse (422 with a code), IsRefusal
 ├── number.go                    nextNumber: JE-YYYY-000001 per fiscal year, inside the posting tx
 ├── load.go                      Entry, Line, Period, loadEntry, periodFor, periodByID
-└── checks.go                    one function per posting check, checkEntry runs them in order
+├── checks.go                    entry-shape checks: draft, line count, sides, balance, zero total
+├── accounts.go                  account checks: exists, active, not a group, currency
+└── periods.go                   period checks and checkEntry, which runs every check in order
 internal/money/                  (v0.4.0)
 ├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
 ├── parse.go                     Parse: decimal string to minor units, no floats
 ├── format.go                    Format and FormatGrouped: minor units to text
-└── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
+├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, AddMinor, SubMinor
+└── allocate.go                  Allocate: split by weights, largest remainder
+internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
+├── client.go                    base address, app token, Do, plain error sentences
+└── output.go                    JSON and table printing, loose decoding of answers
 ```
 
 ---
@@ -112,6 +119,7 @@ internal/money/                  (v0.4.0)
 - [internal/audit and internal/auditapi](#audit)
 - [internal/reports](#reports)
 - [internal/money](#money)
+- [internal/cli](#cli)
 - [internal/posting](#posting)
 
 ---
@@ -567,6 +575,13 @@ The magnitude of a negative is taken as `uint64(-(minor+1)) + 1` so MinInt64 doe
 
 Every method that combines two amounts checks the code first and answers ErrCurrencyMismatch, never a converted or mixed sum. Overflow is detected by the sign of the result (Go integers wrap silently) and answers ErrOverflow instead of a wrong number; Neg refuses MinInt64 for the same reason. Cmp returns an error with the order so a mismatched comparison cannot be read as equal. AddMinor and SubMinor are exported for ledgers that sum bare INTEGER columns.
 
+### internal/money/allocate.go · Allocate
+- refers-to: internal/money/allocate.go :: Allocate
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed with a 128-bit product (math/bits Mul64 and Div64) so no step overflows or uses a float; the units left over go one each to the largest remainders, ties to the earlier index (stable sort). A negative total is split by magnitude and every share negated, so shares of a refund mirror the sale. Zero weights are allowed and get zero; all-zero, negative or overflowing weights are errors. The shares always sum to the total exactly.
+
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)
 - kind: rationale
@@ -580,6 +595,13 @@ Every method that combines two amounts checks the code first and answers ErrCurr
 - logged: v0.4.0 · 2026-11-27
 
 Balances are debit minus credit (debit-positive) for every account type; a credit-normal account shows a negative balance. One totals query gives the opening (counted lines before from), the closing (all counted lines up to to) and the line count in range. The lines query computes the running balance with a window SUM over the whole range in a subquery, then applies LIMIT and OFFSET outside it, so a later page continues the balance exactly. Order: entry_date, posted_at, entry id, line_no; the same order in the window and the page. The cursor is the opaque httpx cursor holding the offset; nextCursor is empty on the last page. A line's own memo wins over its entry's memo. from absent means from the beginning; to absent means today; from after to is 400 bad_range; limit 1 to 1000, default 200.
+
+### internal/reports/balances.go · balancesSQL
+- refers-to: internal/reports/balances.go :: balancesSQL, balances
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Every account, groups and inactive ones included, LEFT JOINed to one grouped sum of counted lines on or before asOf, in a single query for later screens. Group accounts show only lines posted to them directly (normally none); the trial balance with groups=1 is the rolled-up view.
 
 ## internal/posting {#posting}
 
