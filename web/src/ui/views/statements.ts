@@ -41,7 +41,7 @@ interface Section {
   title: string;
 }
 
-function mountSection(host: HTMLElement, title: string): Section {
+function mountSection(host: HTMLElement, title: string, span = "in this range"): Section {
   const wrap = h("div", { class: "st__section" }, h("h2", { class: "st__heading", text: title }));
   host.append(wrap);
   const table = mountTable<StatementLine>(wrap, {
@@ -52,7 +52,7 @@ function mountSection(host: HTMLElement, title: string): Section {
       { key: "amount", label: "Amount", width: "var(--st-amount)", align: "end", text: (r) => money(r.amount), tone: (r) => (r.amount < 0 ? "danger" : "") },
     ],
     rowKey: (r) => r.accountId,
-    empty: `No ${title.toLowerCase()} in this range.`,
+    empty: `No ${title.toLowerCase()} ${span}.`,
     foot: true,
   });
   table.setFoot({ name: `Total ${title.toLowerCase()}`, amount: money(0) });
@@ -185,9 +185,9 @@ function balanceSheetView(): ViewDef {
     mount(host, c) {
       ctx = c;
       const shell = mountShell(host, [dateField("As of", asOf)]);
-      const assets = mountSection(shell.sections, "Assets");
-      const liabilities = mountSection(shell.sections, "Liabilities");
-      const equity = mountSection(shell.sections, "Equity");
+      const assets = mountSection(shell.sections, "Assets", "on this day");
+      const liabilities = mountSection(shell.sections, "Liabilities", "on this day");
+      const equity = mountSection(shell.sections, "Equity", "on this day");
       const result = summaryLine(shell.summary, "Unclosed result in equity");
       const totalEquity = summaryLine(shell.summary, "Total equity");
       const both = summaryLine(shell.summary, "Total liabilities and equity");
