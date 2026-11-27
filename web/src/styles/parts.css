@@ -89,6 +89,38 @@
   border-block-end: 0;
 }
 
+.tbl[data-foot] {
+  block-size: var(--tbl-block, calc(var(--row) * 14));
+  overflow: auto;
+}
+
+.tbl[data-foot] .tbl__table {
+  block-size: 100%;
+}
+
+.tbl[data-foot] .tbl__table thead th {
+  position: sticky;
+  inset-block-start: 0;
+}
+
+.tbl[data-foot] .tbl__table tfoot td {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--surface);
+}
+
+.tbl__fill td {
+  block-size: auto;
+  padding: 0;
+  border: 0;
+}
+
+.tbl[data-open] tbody.tbl__fill tr,
+.tbl[data-open] tbody.tbl__fill tr:hover {
+  cursor: default;
+  background: none;
+}
+
 .tbl[data-open] tbody tr {
   cursor: pointer;
 }

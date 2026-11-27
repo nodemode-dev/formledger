@@ -48,9 +48,10 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
       footCells.set(c.key, cell);
       row.append(cell);
     }
-    table.append(h("tfoot", {}, row));
+    const fill = h("td", { attrs: { colspan: String(o.columns.length), "aria-hidden": "true" } });
+    table.append(h("tbody", { class: "tbl__fill" }, h("tr", {}, fill)), h("tfoot", {}, row));
   }
-  const root = h("div", { class: "tbl", attrs: { "data-empty": "true" } }, table, empty, error);
+  const root = h("div", { class: "tbl", attrs: o.foot ? { "data-empty": "true", "data-foot": "true" } : { "data-empty": "true" } }, table, empty, error);
   host.append(root);
 
   const rows = new Map<string, { el: HTMLTableRowElement; row: T }>();
