@@ -168,3 +168,14 @@ func Update(ctx context.Context, q store.Querier, id string, in DraftInput) erro
 	}
 	return writeLines(ctx, q, id, lines)
 }
+
+func Delete(ctx context.Context, q store.Querier, id string) error {
+	if err := draftStatus(ctx, q, id); err != nil {
+		return err
+	}
+	if _, err := q.ExecContext(ctx, "DELETE FROM journal_lines WHERE entry_id = ?", id); err != nil {
+		return err
+	}
+	_, err := q.ExecContext(ctx, "DELETE FROM journal_entries WHERE id = ? AND status = 'draft'", id)
+	return err
+}
