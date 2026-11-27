@@ -158,6 +158,11 @@
 }
 
 .btn {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-2);
   block-size: var(--control);
   padding: 0 var(--space-3);
   font: inherit;
@@ -167,14 +172,42 @@
   color: var(--text);
   cursor: pointer;
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.btn:hover {
+  background: var(--active);
+}
+
+.btn:focus-visible {
+  outline-offset: 2px;
+}
+
+.btn .icon {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
 .btn--primary {
   color: var(--on-accent);
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: transparent;
+}
+
+.btn--primary:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--text));
+}
+
+.btn--danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 .btn--quiet {
@@ -186,9 +219,10 @@
   background: var(--hover);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-busy="true"] {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
 .menu__hint[data-ref="who-role"] {

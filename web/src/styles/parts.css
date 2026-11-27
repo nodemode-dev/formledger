@@ -368,6 +368,10 @@
   color: var(--danger);
 }
 
+.exportbtn {
+  flex: none;
+}
+
 .tbl__empty,
 .tbl__error {
   position: absolute;
