@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0
+
+Selling arrives. You can quote a customer, turn the quote into an order and the order into an invoice, take payment, and see who owes what, from the command line or over the server's routes. FormLedger now has its official icon.
+
+### New
+- Customers, with payment terms and the account their invoices are owed in.
+- Items with a price, and tax rates. Prices and tax are whole minor units and basis points, so nothing is ever rounded twice.
+- Quotes, orders and invoices share one shape. Each starts as a draft whose totals the server works out, and gets a number with no gaps when it is confirmed or posted: `SQ-2026-000001`, `SO-...`, `SI-...`.
+- Make an order from a quote and an invoice from an order in one step; the chain between them can be read back.
+- Posting an invoice writes its journal entry in the same step: what the customer owes, the income, and the tax. If the ledger refuses it, for example for a locked period, nothing changes and no number is used.
+- Payments received, numbered `PR-...`, can pay an invoice in full or in part, cover several invoices, or stay on account.
+- Cancelling an invoice or a payment posts a reversal. An invoice with payments against it must have those cancelled first.
+- Amend a quote or an order: a new draft replaces it when confirmed.
+- Receivables: a customer's balance and open invoices, a statement with a running balance, and ageing by days overdue, each as of any day. A check ties what customers owe to the ledger.
+- `./formledger cli` gains customers, items, tax, sales, invoice, payment and receivables commands.
+- The official FormLedger icon, in the browser tab and in the desktop icon set.
+
+### Changed
+- Once a quote, order, invoice or payment is confirmed or posted, the database itself refuses any edit to it or its lines.
+
+### Known issues
+- The web client has no selling or ledger screens yet.
+- Prices exclude tax; tax is rounded half-up on each line. These are defaults that have not been reviewed.
+- An order can be invoiced once, in full. There is no part-invoicing yet.
+- A posted payment's allocations cannot be removed; cancel the payment and enter it again.
+- One currency per document, which must be the customer's.
+- A document's number comes from the fiscal year of its date, so a date outside every fiscal year is refused, for quotes too.
+- An amended order keeps pointing at the original quote, and amending is refused while anything was made from the document.
+- Data is still not encrypted on disk, and the desktop app has its icons now but has still not been compiled.
+
+### Under the hood
+- `docs/selling/` describes each part and walks from a quote to a paid invoice and back.
+- Two functions in the posting package let a document post or reverse its journal entry inside its own transaction.
+
 ## 0.4.0
 
 The ledger arrives. You can keep a chart of accounts, open a fiscal year, write journal entries, post them and read a trial balance, from the command line or over the server's routes. The web client does not show the ledger yet.
