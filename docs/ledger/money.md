@@ -38,7 +38,7 @@ Adding 0.1 and 0.2 USD gives exactly `30`, written `0.30`.
 
 ## The `Amount` type
 
-`Amount{Minor, Currency}` with `Add`, `Sub`, `Neg`, `Cmp` and `IsZero`. `Add`, `Sub` and `Cmp` refuse two different codes; `Add`, `Sub` and `Neg` refuse overflow. `AddMinor` and `SubMinor` do the same checked arithmetic on bare integers.
+`Amount{Minor, Currency}` with `Add`, `Sub`, `Neg`, `Cmp` and `IsZero`. `Add`, `Sub` and `Cmp` refuse two different codes; `Add`, `Sub` and `Neg` refuse overflow. `AddMinor` and `SubMinor` do the same checked arithmetic on bare integers. `Sum(code, amounts...)` totals a list in one expected currency and refuses any other code. `Amount.Allocate(weights)` and `Amount.MulRate(numerator, denominator, mode)` do what `Allocate` and `MulRate` below do and keep the currency on the result.
 
 In JSON an amount is `{"minor": 1050, "currency": "USD"}`. Reading JSON refuses a `minor` that is not an integer: `1050.5`, `1050.0`, `1e3`, `"1050"` and `null` are all errors, and so is a missing key or an unknown code. `MinorFromJSON` applies the same check to a single integer field.
 
