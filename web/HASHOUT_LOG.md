@@ -621,3 +621,10 @@ Each invoice load takes its own number and only the latest may write rows, and a
 - logged: v0.8.0 · 2026-11-27
 
 The count beside Load more went from empty to "114 shown, more to load", and the button after it moved sideways on every page (0.00063 then 0.00035 per load, sources the button, 0.0011 to 0.0013 over a list). The count now has a fixed 24ch box, right aligned, so the button stays put: 0.0 on quotes, sales orders and purchase orders afterwards, 0.0001 on the invoice lists from the form's buttons, not from the list. The 0.09 seen on delivery notes and goods receipts is the filler row on their forms, not on the lists.
+
+### src/ui/parts/table.ts · badges, grow and the fill page
+- refers-to: src/ui/parts/table.ts :: statusTone, writeCell, grow, mono; src/styles/parts.css :: .page--fill, .page__head, .bar, .badge, .tbl--grow, .tbl__empty; src/ui/views/doclists.ts :: listView
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+A column tone of `muted` or `danger` still colours the cell as before (ledger screens and statements use them); any other tone value renders a `span.badge` whose `data-tone` is `statusTone(value)`, written in place on patch, so payments' status column turned into badges with no change there. The shell mounts each view into `.page > h1 + .page__body`, so a `.page--fill` mounted into the body makes the page, body and section fill the sheet through `:has`, and a `.page__head` without its own title is lifted into the title row by one control height plus the gap: the New button sits beside the shell's title without a second heading. The lists show "N shown" because the list API returns no total. Rows can differ in currency (each document has its own), so the code stays per row, in a muted mono `Cur` column, and the amount column holds digits only. Measured on a 130 invoice copy at 1400 by 900, CPU 4x, 400 ms and 50 kB/s: table box 720px tall with 100 rows of 30px scrolling inside, load more added exactly 30 rows, filter to cancelled showed 14, layout shift 0 without input and 0 with input on first paint, load more and filter; the trial balance kept 30px rows and its totals at the foot.
