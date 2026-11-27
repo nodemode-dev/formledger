@@ -953,6 +953,13 @@ Code and name rules copied from internal/coa/account.go so customers and account
 
 Resolve(ctx, q, codeOrID) is the seam for the later selling slices: code first, then id; an unknown one is 422 unknown_customer (a bad reference in a body), while Get and ByCode answer 404 customer_not_found. q nil reads from Store.R; pass the tx to read inside a transaction. List orders by code, which is unique, so the keyset cursor is just the last code (httpx.Cursor.ID). `q` matches code or name with LIKE, % and _ escaped; SQLite LIKE is case-insensitive for ASCII only.
 
+### internal/customers/receivable.go · receivable, checkReceivable
+- refers-to: internal/customers/receivable.go :: accountByCode, checkReceivable, receivable
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A receivable account must be asset, not a group, active, and in the customer's currency (posting refuses a line whose account has another currency, so a mismatch would only fail later at invoice time). The default, when no code is given: the active, non-group asset account in the customer's currency whose name contains "receivable" (case-insensitive), lowest code first. In the starter chart that is 1200 Accounts receivable. None found is 422 receivable_required. The account is read by SQL rather than through coa so the check can run inside the caller's tx with the currency rule in one place.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
