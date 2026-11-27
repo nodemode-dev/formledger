@@ -1,0 +1,26 @@
+import type { IconName } from "./icons";
+
+export const VIEW_ICONS: Record<string, IconName> = {
+  quotes: "quote",
+  "sales-orders": "clipboardCheck",
+  "sales-invoices": "document",
+  "payments-in": "trayIn",
+  "receivables-ageing": "clock",
+  "purchase-orders": "clipboardList",
+  "goods-receipts": "box",
+  "purchase-invoices": "receipt",
+  "payments-out": "trayOut",
+  "payables-ageing": "clock",
+  "delivery-notes": "truck",
+  "stock-balance": "layers",
+  "trial-balance": "scales",
+  "general-ledger": "table",
+  "profit-and-loss": "trend",
+  "balance-sheet": "bars",
+  customers: "user",
+  suppliers: "building",
+  items: "tag",
+  "tax-rates": "percent",
+  warehouses: "warehouse",
+  accounts: "tree",
+};

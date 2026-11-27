@@ -82,8 +82,9 @@
 }
 
 .grid__scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: auto;
+  block-size: calc(var(--grid-row) + 8 * (var(--grid-row) + var(--grid-err)) + 2px);
+  overscroll-behavior: contain;
 }
 
 .grid__table {
@@ -178,7 +179,7 @@
 
 .grid__totals {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) 16ch;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
   inline-size: var(--grid-totals-w);

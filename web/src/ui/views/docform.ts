@@ -172,6 +172,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
 
   const fill = async (d: Doc) => {
     doc = d;
+    grid.setCurrency(d.currency);
     setValue(kindSelect, d.kind);
     setValue(dateInput, d.date);
     setValue(dueInput, d.dueDate);

@@ -27,6 +27,7 @@ import {
   type PaymentDraft,
 } from "../../engine/payments";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { mountPicker } from "../parts/picker";
 import { mountTable } from "../parts/table";
 import type { ViewContext, ViewDef } from "../views";
 
@@ -120,8 +121,7 @@ function field(label: string, control: HTMLElement): HTMLElement {
 function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
   const f: PayFamily = FAMILIES[dir];
   const formId = dir === "in" ? "payment-in" : "payment-out";
-  const party = h("select", { class: "input" });
-  party.append(h("option", { attrs: { value: "" }, text: "Choose" }));
+  const partyHost = h("div", { class: "pay__picker" });
   const date = h("input", { class: "input", attrs: { type: "date" } });
   const amount = h("input", { class: "input pay__num", attrs: { inputmode: "decimal", autocomplete: "off" } });
   const account = h("select", { class: "input" });
@@ -133,7 +133,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   const grid = h(
     "div",
     { class: "pay__grid" },
-    field(dir === "in" ? "Customer" : "Supplier", party),
+    h("div", { class: "field pay__field" }, h("span", { class: "field__label", text: dir === "in" ? "Customer" : "Supplier" }), partyHost),
     field("Date", date),
     field("Amount", amount),
     field(dir === "in" ? "Deposit to" : "Paid from", account),
@@ -182,6 +182,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
   const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
   const root = h("div", { class: "pay pay--form panel", attrs: { "data-status": "new" } }, head, grid, h("h2", { class: "panel__title pay__sub", text: "Allocation" }), allocBox, error, actions);
   host.append(root);
+  const party = mountPicker(partyHost, ctx, {
+    kind: f.partyKey,
+    label: dir === "in" ? "Customer" : "Supplier",
+    required: true,
+    onPick: () => onParty(),
+  });
+  const partyCode = (): string => party.get()?.code ?? "";
 
   const rows = new Map<string, AllocRow>();
   const parties = new Map<string, Party>();
@@ -274,23 +281,28 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
       r.el.remove();
       rows.delete(id);
     }
-    setText(allocEmpty, list.length ? "" : party.value ? "No open invoices for this party." : "Choose a party to see open invoices.");
+    setText(allocEmpty, list.length ? "" : partyCode() ? "No open invoices for this party." : "Choose a party to see open invoices.");
     setAttr(allocBox, "data-empty", list.length ? null : "true");
     writeRemainder();
   };
 
+  let loadSeq = 0;
+  let loadedFor: string | null = null;
   const loadInvoices = async (p: Payment | null) => {
-    const who = parties.get(party.value);
+    const mine = ++loadSeq;
+    const who = parties.get(partyCode());
     if (!who) {
+      loadedFor = "";
       setAllocRows([], p);
       return;
     }
-    const mine = seq;
     try {
       const inv = await openInvoices(ctx.api, f, who.id);
-      if (mine === seq) setAllocRows(inv, p);
+      if (mine !== loadSeq) return;
+      loadedFor = who.code;
+      setAllocRows(inv, p);
     } catch (e) {
-      if (mine === seq) fail(e);
+      if (mine === loadSeq) fail(e);
     }
   };
 
@@ -306,14 +318,16 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     cancel.disabled = st !== "posted" || !canPost;
     save.hidden = !canDraft;
     post.hidden = allocate.hidden = cancel.hidden = !canPost;
-    for (const c of [party, date, amount, account, memo]) c.disabled = !draft || !canDraft;
+    party.setDisabled(!draft || !canDraft);
+    for (const c of [date, amount, account, memo]) c.disabled = !draft || !canDraft;
     setText(number, current?.number ?? (current ? "Draft" : "New payment"));
     setText(status, st === "new" ? "" : st);
   };
 
   const fill = (p: Payment | null) => {
     current = p;
-    party.value = p ? (parties.has(p.party) ? p.party : "") : "";
+    const pp = p ? parties.get(p.party) : undefined;
+    if (partyCode() !== (pp?.code ?? "")) party.set(pp ? { id: pp.id, code: pp.code, name: pp.name, record: {} } : null);
     date.value = p?.date ?? today();
     amount.value = p ? money(p.amount) : "";
     account.value = p?.account ?? "";
@@ -329,7 +343,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
       setText(error, "Enter an amount greater than zero.");
       return null;
     }
-    return { party: party.value, date: date.value, amount: amt, account: account.value, memo: memo.value.trim() };
+    return { party: partyCode(), date: date.value, amount: amt, account: account.value, memo: memo.value.trim() };
   };
 
   const allocList = (): AllocationInput[] => [...entered()].map(([invoice, amt]) => ({ invoice, amount: amt }));
@@ -389,18 +403,20 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     }),
   );
   amount.addEventListener("input", writeRemainder);
-  party.addEventListener("change", () => {
-    seq++;
+  function onParty(): void {
+    const code = partyCode();
+    if (code && !parties.has(code)) {
+      const g = party.get();
+      if (g) parties.set(code, { id: g.id, code, name: g.name, currency: "" });
+    }
+    if (loadedFor === code) return;
     for (const r of rows.values()) r.input.value = "";
     void loadInvoices(current);
-  });
+  }
 
   const ready = (async () => {
     const [ps, accts] = await Promise.all([listParties(ctx.api, f), listAssetAccounts(ctx.api)]);
-    for (const p of ps) {
-      parties.set(p.code, p);
-      party.append(h("option", { attrs: { value: p.code }, text: `${p.code} ${p.name}` }));
-    }
+    for (const p of ps) parties.set(p.code, p);
     for (const a of accts) account.append(h("option", { attrs: { value: a.code }, text: `${a.code} ${a.name}` }));
   })().catch(fail);
 

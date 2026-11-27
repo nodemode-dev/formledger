@@ -1,6 +1,7 @@
 import type { Api, Engine } from "../engine";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode, type IconName } from "./icons";
+import { VIEW_ICONS } from "./view-icons";
 import { ALL_VIEWS } from "./views/index";
 
 export type ViewGroup = "Selling" | "Buying" | "Stock" | "Ledger" | "Setup";
@@ -75,7 +76,8 @@ export function mountViews(engine: Engine): void {
       let link: HTMLAnchorElement | null = null;
       if (def.nav) {
         const mark = h("span", { class: "sb-icon" });
-        if (def.icon) mark.append(iconNode(def.icon));
+        const icon = def.icon ?? VIEW_ICONS[def.id];
+        if (icon) mark.append(iconNode(icon));
         link = h("a", { class: "sb-item", attrs: { href: hashFor(def.id) } }, mark, h("span", { class: "sb-label", text: def.title }));
         nav.append(link);
       }

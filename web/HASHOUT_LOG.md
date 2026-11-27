@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.7.0
+Current build version: v0.8.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -577,3 +577,47 @@ One form per family (`sales-doc`, `purchase-doc`) is built on first show from `S
 - logged: v0.7.0 · 2026-11-27
 
 Six setup views come from one table of specs. Each view builds its table and a fixed-size form once; opening a row rewrites the field values and locks the fields the server refuses to change after create (code, type, currency, linked account codes). Edit sends only the fields that changed. Account, tax rate and item links are typed as codes, not picked, because the picker slice may not land; the server's own sentence shows when a code is unknown. Accounts have no cursor, so the whole chart is read once.
+
+## masters new row placement
+
+- refers-to: src/ui/views/masters.ts :: mountMaster
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The shared table appends a row it has not seen. After a create, the one new row is moved to its place among the siblings by comparing first-column text with a numeric collation, so a new account lands in code order. Only that row moves; saving an edit rewrites the row in place.
+
+## statements layout shift and fiscal start
+
+- refers-to: src/ui/views/statements.ts, src/styles/views/statements.css :: .st .tbl__fill
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Under CPU 4x and 400 ms latency, the only node that shifted on a hard reload was the empty filler body inside each totals table (0.061 on profit and loss, 0.060 on the balance sheet); it shrinks as rows arrive and holds nothing, so it is hidden and the tables take their height from the shared block variable. Profit and loss leaves From empty (same size) until the fiscal years answer, then fills it and loads once; an address with a from skips the wait. A stale answer is dropped by a counter.
+
+### src/styles/views/ledger-screens.css · table height
+- refers-to: src/styles/views/ledger-screens.css :: .ls
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The five screens set `--tbl-block` to the window height less `--ls-above` (250px: the shell header, title, filter bar and status line plus a bottom margin), never under eight rows, so a long trial balance or ledger scrolls inside a box that ends near the bottom of the window. The shared table now sizes its hidden filler from the row count and sticks the whole totals row, so these screens carry no rules of their own for it. Before that, the filler and the totals row moved when rows arrived and Chrome reported it: 0.18 on the trial balance, 0.30 on the ledger, 0.096 on the other three. Re-measured on the fixed table under CPU 4x and 400 ms latency: 0 on all five screens, with the general ledger's account picked by keyboard, every body row 30px, the header cells at y 218 and the totals cells at y 736 whether the body is short or scrolled.
+
+### src/styles/views/grid.css · totals column
+- refers-to: src/styles/views/grid.css :: .grid__totals; src/ui/views/docform.ts :: fill
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The amounts column of the totals list is a fixed 16ch, not `auto`: with `auto` it widened as the total grew and the three amounts moved sideways on post (0.00003, sources the three `dd`). The form passes the loaded document's currency to `grid.setCurrency`, which returns early when it has not changed, so the label is written once per document.
+
+### src/ui/views/payments.ts · one invoice load per party
+- refers-to: src/ui/views/payments.ts :: loadInvoices; src/styles/views/payments.css :: .pay__alloc-box, .pay .tbl__fill
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+Each invoice load takes its own number and only the latest may write rows, and a pick of the party already loaded does nothing, so `open()` and a party pick no longer race to add, remove and re-add a row. The party is the shared picker; a picked party outside the first 200 is added to the local map so its invoices still load. The allocation box is a fixed eight rows with the unallocated line sticky at its foot: before, rows arriving pushed the error line and buttons (0.008 on the received form, 0.0023 on the made form). The shared filler row is hidden under `.pay`: it moved from y 281 to 633 and shrank from 358 to 6px as rows arrived, 0.082 on a goods receipt and 0.085 on the received list.
+
+### src/styles/views/doclists.css · count width
+- refers-to: src/styles/views/doclists.css :: .dl__count, --dl-count-width; src/ui/views/doclists.ts :: countText
+- kind: rationale
+- logged: v0.8.0 · 2026-11-27
+
+The count beside Load more went from empty to "114 shown, more to load", and the button after it moved sideways on every page (0.00063 then 0.00035 per load, sources the button, 0.0011 to 0.0013 over a list). The count now has a fixed 24ch box, right aligned, so the button stays put: 0.0 on quotes, sales orders and purchase orders afterwards, 0.0001 on the invoice lists from the form's buttons, not from the list. The 0.09 seen on delivery notes and goods receipts is the filler row on their forms, not on the lists.

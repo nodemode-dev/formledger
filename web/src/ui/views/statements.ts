@@ -2,9 +2,9 @@ import { ApiError } from "../../engine";
 import { money, today } from "../../engine/format";
 import {
   balanceSheet,
+  fiscalStart,
   profitAndLoss,
   resultLabel,
-  yearStart,
   type StatementLine,
   type StatementSection,
 } from "../../engine/statements";
@@ -138,6 +138,7 @@ function profitAndLossView(): ViewDef {
   let refresh: () => void = () => undefined;
   const from = dateInput("from");
   const to = dateInput("to");
+  let startSeq = 0;
   return {
     id: "profit-and-loss",
     title: "Profit and loss",
@@ -167,8 +168,21 @@ function profitAndLossView(): ViewDef {
     show(params) {
       const day = params.get("to") || today();
       to.value = day;
-      from.value = params.get("from") || yearStart(day);
-      refresh();
+      const given = params.get("from");
+      if (given) {
+        from.value = given;
+        refresh();
+        return;
+      }
+      const mine = ++startSeq;
+      from.value = "";
+      const api = ctx?.api;
+      if (!api) return;
+      void fiscalStart(api, day).then((start) => {
+        if (mine !== startSeq) return;
+        from.value = start;
+        refresh();
+      });
     },
   };
 }

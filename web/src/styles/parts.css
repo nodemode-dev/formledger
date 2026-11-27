@@ -89,6 +89,42 @@
   border-block-end: 0;
 }
 
+.tbl[data-foot] {
+  --tbl-box: var(--tbl-block, calc(var(--row) * 14));
+  block-size: var(--tbl-box);
+  overflow: auto;
+}
+
+.tbl[data-foot] .tbl__table thead th {
+  position: sticky;
+  inset-block-start: 0;
+}
+
+.tbl[data-foot] .tbl__table tfoot {
+  position: sticky;
+  inset-block-end: 0;
+}
+
+.tbl[data-foot] .tbl__table tfoot td {
+  background: var(--surface);
+}
+
+.tbl__fill {
+  visibility: hidden;
+}
+
+.tbl__fill td {
+  block-size: max(0px, calc(var(--tbl-box) - var(--row) * (var(--tbl-rows, 0) + 2) - 2px));
+  padding: 0;
+  border: 0;
+}
+
+.tbl[data-open] tbody.tbl__fill tr,
+.tbl[data-open] tbody.tbl__fill tr:hover {
+  cursor: default;
+  background: none;
+}
+
 .tbl[data-open] tbody tr {
   cursor: pointer;
 }

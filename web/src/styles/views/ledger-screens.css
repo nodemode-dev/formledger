@@ -2,6 +2,8 @@
   --ls-field: 36px;
   --ls-label: 20px;
   --ls-status: 24px;
+  --ls-above: 250px;
+  --tbl-block: max(calc(var(--row) * 8), calc(100dvh - var(--ls-above)));
   display: flex;
   flex-direction: column;
   row-gap: var(--space-3);

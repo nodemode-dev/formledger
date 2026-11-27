@@ -98,7 +98,8 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     if (!list) return;
     const r = input.getBoundingClientRect();
     list.style.left = `${Math.round(r.left)}px`;
-    const room = list.offsetHeight || 9 * 32;
+    const room = Math.max(list.offsetHeight, 320);
+    list.style.minHeight = `${room}px`;
     const below = r.bottom + room <= window.innerHeight || r.top < room;
     list.style.top = `${Math.round(below ? r.bottom : r.top - room)}px`;
     list.style.width = `${Math.max(Math.round(r.width), 240)}px`;

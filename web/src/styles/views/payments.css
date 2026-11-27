@@ -66,6 +66,13 @@
   min-inline-size: 0;
 }
 
+.pay__picker {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--row);
+  min-inline-size: 0;
+}
+
 .pay__value {
   display: block;
   block-size: var(--row);
@@ -91,6 +98,20 @@
 
 .pay__num[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.pay__alloc-box {
+  display: flex;
+  flex-direction: column;
+  block-size: calc(var(--row) * 8);
+  overflow-y: auto;
+}
+
+.pay__alloc-box .pay__remain {
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: auto;
+  background: var(--surface);
 }
 
 .pay__remain {
