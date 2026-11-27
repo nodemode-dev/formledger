@@ -100,6 +100,10 @@
   border-color: var(--danger);
 }
 
+.pay .tbl__fill {
+  display: none;
+}
+
 .pay__alloc-box {
   display: flex;
   flex-direction: column;
