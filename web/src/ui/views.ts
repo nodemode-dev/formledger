@@ -112,7 +112,10 @@ export function mountViews(engine: Engine): void {
       active = next;
       engine.state.set("route", id);
       setAttr(next.section, "data-active", "true");
-      if (next.link) setAttr(next.link, "aria-current", "page");
+      if (next.link) {
+        setAttr(next.link, "aria-current", "page");
+        next.link.scrollIntoView({ block: "nearest" });
+      }
       setText(title, next.def.title);
     }
     next.def.show?.(params);
