@@ -20,6 +20,7 @@ type Config struct {
 	TLSKey  string
 
 	KeyFile string
+	KeyHome string
 
 	ACMEDomains   []string
 	ACMEEmail     string
@@ -41,6 +42,7 @@ var Vars = []Var{
 	{"TLS_CERT", "", "path to a TLS certificate; set together with FORMLEDGER_TLS_KEY"},
 	{"TLS_KEY", "", "path to the TLS private key; set together with FORMLEDGER_TLS_CERT"},
 	{"KEY_FILE", "", "path to the at-rest encryption key (formledger keygen makes one); keep it outside the data directory. A systemd credential named formledger.key is used when this is unset"},
+	{"KEY_HOME", "", "set by the desktop app to its own data folder: with no key file given, the server makes a key there once (owner-only) and encrypts the ledger with it. Leave unset"},
 	{"ACME_DOMAINS", "", "comma-separated host names to get certificates for automatically (Let's Encrypt by default); needs ports 443 and 80 reachable"},
 	{"ACME_EMAIL", "", "contact address given to the certificate authority"},
 	{"ACME_DIRECTORY", "https://acme-v02.api.letsencrypt.org/directory", "ACME directory URL; point it at a staging or private CA to test"},
@@ -55,6 +57,7 @@ func Load() (Config, error) {
 		TLSCert: get("TLS_CERT"),
 		TLSKey:  get("TLS_KEY"),
 		KeyFile: get("KEY_FILE"),
+		KeyHome: get("KEY_HOME"),
 
 		ACMEEmail:     get("ACME_EMAIL"),
 		ACMEDirectory: get("ACME_DIRECTORY"),

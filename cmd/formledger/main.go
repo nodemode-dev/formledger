@@ -126,7 +126,29 @@ func serve() int {
 	if replaced > 0 {
 		log.Info("an engine left running by an earlier start was stopped", "pid", replaced)
 	}
-	key, err := crypt.Load(cfg.DataDir, crypt.KeyPath(cfg.KeyFile), store.HasData(cfg.DataDir))
+	keyPath := crypt.KeyPath(cfg.KeyFile)
+	if keyPath == "" && cfg.KeyHome != "" {
+		path, made, err := crypt.EnsureHome(cfg.KeyHome)
+		if err != nil {
+			log.Error("encryption", "err", fmt.Errorf("making the desktop key: %w", err))
+			return 2
+		}
+		keyPath = path
+		if made {
+			log.Warn("made this computer's FormLedger key", "key", path)
+			log.Warn(crypt.LossWarning)
+		}
+		if store.HasData(cfg.DataDir) && !crypt.Encrypted(cfg.DataDir) {
+			copyPath, err := store.Encrypt(ctx, cfg.DataDir, path)
+			if err != nil {
+				log.Error("encryption", "err", err)
+				return 1
+			}
+			log.Warn("encrypted the existing ledger; the old plain database was kept", "copy", copyPath)
+			log.Warn(store.PlainCopyNote)
+		}
+	}
+	key, err := crypt.Load(cfg.DataDir, keyPath, store.HasData(cfg.DataDir))
 	if err != nil {
 		log.Error("encryption", "err", err)
 		return 2
