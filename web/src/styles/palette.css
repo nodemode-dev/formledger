@@ -150,7 +150,7 @@
   color: var(--text-muted);
   background: transparent;
   border: 0;
-  text-align: end;
+  justify-self: end;
 }
 
 .cpal__none {
