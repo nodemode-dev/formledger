@@ -38,6 +38,7 @@ func groups() []group {
 		{"cancel", "cancel a posted entry with a reversal", []verb{cancelVerb()}},
 		{"sales", "sales document drafts: quotes, orders, invoices", append(salesVerbs(), salesFlowVerbs()...)},
 		{"invoice", "sales invoices: make from an order, post, cancel, show", invoiceVerbs()},
+		{"bill", "purchase invoices: make from a purchase order, post, cancel, show", billVerbs()},
 		{"payment", "payments received and their allocation to invoices", paymentVerbs()},
 		{"receivables", "customer balances, statements, ageing and the tie to the ledger", receivablesVerbs()},
 		{"delivery", "delivery notes: stock out of a warehouse against a confirmed sales order", deliveryVerbs()},
