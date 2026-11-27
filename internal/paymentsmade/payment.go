@@ -32,9 +32,9 @@ type Allocation struct {
 }
 
 type Payment struct {
-	ID               string       `json:"id"`
-	Number           *string      `json:"number"`
-	Date             string       `json:"date"`
+	ID                string       `json:"id"`
+	Number            *string      `json:"number"`
+	Date              string       `json:"date"`
 	SupplierID        string       `json:"supplierId"`
 	Supplier          string       `json:"supplier"`
 	Currency          string       `json:"currency"`
