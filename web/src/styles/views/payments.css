@@ -55,7 +55,7 @@
 .pay--form .pay__actions {
   position: sticky;
   inset-block-end: 0;
-  background: var(--surface);
+  background: var(--sheet);
 }
 
 .pay--list > .pay__table {
