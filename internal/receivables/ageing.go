@@ -56,6 +56,7 @@ aged AS (
 		COALESCE(SUM(aged.outstanding), 0) AS outstanding,
 		-COALESCE((SELECT u FROM un WHERE un.customer_id = c.id), 0) AS ua
 	FROM customers c LEFT JOIN aged ON aged.customer_id = c.id
+	WHERE ?4 = '' OR c.id = ?4
 	GROUP BY c.id
 )
 SELECT id, code, name, currency, b0, b1, b2, b3, b4, ua, outstanding + ua,
@@ -77,7 +78,15 @@ func receivablesAgeing(ctx context.Context, db *sql.DB, r *http.Request) (any, e
 	default:
 		return nil, httpx.Fail(http.StatusBadRequest, "bad_by", "by must be due (age from the due date) or date (age from the invoice date)")
 	}
-	rows, err := db.QueryContext(ctx, ageingSQL, asOf, endOfDayMS(asOf), by)
+	only := ""
+	if key := r.URL.Query().Get("customer"); key != "" {
+		c, err := findCustomer(ctx, db, key)
+		if err != nil {
+			return nil, err
+		}
+		only = c.ID
+	}
+	rows, err := db.QueryContext(ctx, ageingSQL, asOf, endOfDayMS(asOf), by, only)
 	if err != nil {
 		return nil, err
 	}

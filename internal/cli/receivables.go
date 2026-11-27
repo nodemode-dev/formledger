@@ -13,7 +13,7 @@ func receivablesVerbs() []verb {
 	return []verb{
 		{"customer", "CODE [--as-of D]", "a customer's balance, open invoices and unallocated payments", receivablesCustomer},
 		{"statement", "CODE [--from D] [--to D]", "a customer's statement with a running balance", receivablesStatement},
-		{"ageing", "[--as-of D] [--by due|date]", "open amounts per customer by days past due", receivablesAgeing},
+		{"ageing", "[--as-of D] [--by due|date] [--customer CODE]", "open amounts per customer by days past due", receivablesAgeing},
 		{"reconcile", "[--as-of D]", "customer balances against the receivable accounts", receivablesReconcile},
 	}
 }
@@ -106,10 +106,14 @@ func receivablesAgeing(e *env, args []string) error {
 	fs := e.flags("receivables ageing")
 	asOf := fs.String("as-of", "", "date, YYYY-MM-DD (default: today on the server)")
 	by := fs.String("by", "", "due (default) or date: age from the due date or from the invoice date")
+	only := fs.String("customer", "", "one customer, by code or id")
 	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
 	q := url.Values{}
+	if *only != "" {
+		q.Set("customer", *only)
+	}
 	if *asOf != "" {
 		q.Set("asOf", *asOf)
 	}

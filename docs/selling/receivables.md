@@ -19,7 +19,7 @@ Package `internal/receivables`. It reads; it never writes. Every route needs `re
 | --- | --- | --- |
 | `GET /api/receivables/customers/{id}` | `{id}` is the customer id or code; `asOf` | `{customer, asOf, currency, outstanding, unallocated, balance, invoices:[{id, number, date, dueDate, total, allocated, outstanding, daysPastDue}], payments:[{id, number, date, amount, allocated, unallocated}]}` |
 | `GET /api/receivables/statement` | `customer` (id or code, required), `from`, `to` | `{customer, currency, from, to, opening, lines:[{date, kind, id, number, debit, credit, balance}], closing}` |
-| `GET /api/receivables/ageing` | `asOf`, `by=due` (default) or `by=date` | `{asOf, by, rows:[{customerId, code, name, currency, current, days1to30, days31to60, days61to90, over90, unallocated, total}], totals:[{currency, ...the same columns}]}` |
+| `GET /api/receivables/ageing` | `asOf`, `by=due` (default) or `by=date`, `customer` (id or code) for one customer | `{asOf, by, rows:[{customerId, code, name, currency, current, days1to30, days31to60, days61to90, over90, unallocated, total}], totals:[{currency, ...the same columns}]}` |
 | `GET /api/receivables/reconcile` | `asOf` | `{asOf, accounts:[{accountId, code, name, currency, customers, ledger, difference}], customers, ledger, difference, agrees}` |
 
 Errors are `{"error":{"code","message"}}`: `bad_asOf`, `bad_from`, `bad_to` (400, not a date), `bad_range` (400, from after to), `bad_by` (400), `missing_customer` (400), `unknown_customer` (404).
@@ -47,7 +47,7 @@ For each account that is some customer's receivable account: the customer side (
 ```
 formledger cli receivables customer CODE [--as-of D]
 formledger cli receivables statement CODE [--from D] [--to D]
-formledger cli receivables ageing [--as-of D] [--by due|date]
+formledger cli receivables ageing [--as-of D] [--by due|date] [--customer CODE]
 formledger cli receivables reconcile [--as-of D] [--currency XXX]
 ```
 
