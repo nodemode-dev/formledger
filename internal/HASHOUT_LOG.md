@@ -619,7 +619,7 @@ A line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT` (`dr`, `cr`, `d`, `c` also
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is; only a bare 404 means the route is not mounted ("the server does not know this command yet").
+One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is. A route that is not mounted answers 404 `not_found` with the message `no such endpoint` from the router, or a bare 404 or 405, and those print "the server does not know this command yet". A 2xx that is not JSON is the web client's page served for an unknown path (a wrong `FORMLEDGER_URL` prefix) and prints the same sentence instead of the HTML.
 
 ### internal/cli/output.go · listOf, str, minor
 - refers-to: internal/cli/output.go :: listOf, str, minor

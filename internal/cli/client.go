@@ -82,6 +82,9 @@ func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessag
 		return nil, plain("the server's answer was cut off: %v", err)
 	}
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		if ct := resp.Header.Get("Content-Type"); len(bytes.TrimSpace(raw)) > 0 && !strings.Contains(ct, "json") {
+			return nil, plain("the server does not know this command yet (%s %s answered %s, not JSON); check %s", method, path, orText(ct, "no content type"), URLEnv)
+		}
 		if len(bytes.TrimSpace(raw)) == 0 {
 			raw = []byte("{}")
 		}
@@ -108,7 +111,7 @@ func apiFailure(status int, method, path string, raw []byte) error {
 		return plain("this needs a signed-in browser session; an app token may not do it")
 	case status == http.StatusForbidden:
 		return plain("your role may not do this: %s", orText(msg, "not allowed"))
-	case (status == http.StatusNotFound || status == http.StatusMethodNotAllowed) && code == "":
+	case (status == http.StatusNotFound || status == http.StatusMethodNotAllowed) && (code == "" || msg == "no such endpoint"):
 		return plain("the server does not know this command yet (%s %s answered %d); it may be older than this command line", method, path, status)
 	case msg != "":
 		return plain("%s (%s)", msg, code)
