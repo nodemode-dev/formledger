@@ -248,6 +248,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     for (const [id, amt] of done) {
       if (!invoices.some((i) => i.id === id)) list.push({ id, number: names.get(id) ?? id, date: "", dueDate: "", total: amt, outstanding: 0 });
     }
+    list.sort((a, b) => a.number.localeCompare(b.number));
     const seen = new Set<string>();
     let at: ChildNode | null = body.firstChild;
     const editable = !p || p.status === "draft" || (p.status === "posted" && p.unallocated > 0);
