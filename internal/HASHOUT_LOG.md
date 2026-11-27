@@ -80,6 +80,13 @@ internal/reports/                (v0.4.0)
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
 ├── trial.go                     GET /api/reports/trial-balance
 └── verify.go                    GET /api/reports/verify, ledger integrity checks
+internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
+internal/journal/                (v0.4.0)
+├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
+├── read.go                      Get: one entry with lines and totals
+├── draft.go                     Create, Update, Delete of drafts; 409 not_draft otherwise
+├── list.go                      ParseFilter, List: newest first, keyset cursor
+└── module.go                    GET/POST /api/journal, GET/PATCH/DELETE /api/journal/{id}
 internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
 internal/posting/                (v0.4.0)
 ├── refusal.go                   refuse (422 with a code), IsRefusal
@@ -150,6 +157,7 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 - [internal/money](#money)
 - [internal/cli](#cli)
 - [internal/posting](#posting)
+- [internal/journal](#journal)
 - [internal/coa](#coa)
 - [internal/fiscal](#fiscal)
 
@@ -567,7 +575,7 @@ Require no longer wraps Signed: it decides 401, 403 read_only and 403 forbidden 
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-Read-only module in the shape of internal/auditapi. Every route goes through `route`, which wraps `auth.Require(reports.read)` and runs on the reader pool `Store.R` (query_only). The ledger tables (0005, 0006, 0007) are read with SQL in this package against the Phase 4 contract; no other ledger package is imported. `counted` is the one place that says which entries count: posted and cancelled (a cancelled entry and its posted reversal net to zero); drafts never count (B-DOC-02). A date parameter must be a real calendar date written YYYY-MM-DD, compared as text against `entry_date`; a missing date falls back to today on the server clock. An account is named by its code; an unknown code answers 404 unknown_account.
+Read-only module in the shape of internal/auditapi. Every route goes through `route`, which wraps `auth.Require(reports.read)` and runs on the reader pool `Store.R` (query_only). The ledger tables (0005, 0006, 0007) are read with SQL in this package against the Phase 4 contract; no other ledger package is imported. `counted` is the one place that says which entries count: posted and cancelled (a cancelled entry and its posted reversal net to zero); drafts never count (B-DOC-02). A date parameter must be a real calendar date written YYYY-MM-DD, compared as text against `entry_date`; a missing date falls back to today in US Eastern (America/New_York, the server's local zone if tzdata is missing), the same day the posting slice stamps on a reversal, so a reversal made today is inside a default report. An account is named by its code; an unknown code answers 404 unknown_account.
 
 ### internal/reports/trial.go · trialLeafSQL
 - refers-to: internal/reports/trial.go :: trialLeafSQL, trial
