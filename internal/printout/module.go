@@ -33,8 +33,37 @@ func (module) ID() string { return "printout" }
 func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 	db := d.Store.R
 	rt.HandleFunc("GET /api/print/{kind}/{file}", func(w http.ResponseWriter, r *http.Request) {
-		ks, ok := kinds[r.PathValue("kind")]
 		ref, isPDF := strings.CutSuffix(r.PathValue("file"), ".pdf")
+		if r.PathValue("kind") == "statement" && isPDF && ref != "" {
+			q := r.URL.Query()
+			q.Set("customer", ref)
+			raw, status := fetchQ(rt.Handler(), r, "/api/receivables/statement", q)
+			if status != http.StatusOK {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(status)
+				_, _ = w.Write(raw)
+				return
+			}
+			company := "FormLedger"
+			var v string
+			if err := db.QueryRowContext(r.Context(), `SELECT value FROM settings WHERE key = 'instance.name'`).Scan(&v); err == nil && strings.TrimSpace(v) != "" {
+				company = v
+			}
+			st, err := DecodeStatement(raw, company)
+			var body []byte
+			if err == nil {
+				body, err = RenderStatement(st)
+			}
+			if err != nil {
+				httpx.Error(w, http.StatusInternalServerError, "internal", "the PDF could not be drawn")
+				return
+			}
+			w.Header().Set("Content-Type", "application/pdf")
+			w.Header().Set("Content-Disposition", `attachment; filename="statement-`+safeName(st.Customer.Code)+`-`+safeName(st.To)+`.pdf"`)
+			_, _ = w.Write(body)
+			return
+		}
+		ks, ok := kinds[r.PathValue("kind")]
 		if !ok || !isPDF || ref == "" {
 			httpx.Error(w, http.StatusNotFound, "not_found", "print kind is one of quote, order, invoice, purchase-order, purchase-invoice, goods-receipt, and the file ends in .pdf")
 			return
@@ -93,8 +122,12 @@ func safeName(s string) string {
 }
 
 func fetch(next http.Handler, outer *http.Request, path string) ([]byte, int) {
+	return fetchQ(next, outer, path, nil)
+}
+
+func fetchQ(next http.Handler, outer *http.Request, path string, q url.Values) ([]byte, int) {
 	req := outer.Clone(outer.Context())
-	req.URL = &url.URL{Path: path}
+	req.URL = &url.URL{Path: path, RawQuery: q.Encode()}
 	req.RequestURI = req.URL.RequestURI()
 	req.Header.Del("Accept-Encoding")
 	rec := httptest.NewRecorder()
