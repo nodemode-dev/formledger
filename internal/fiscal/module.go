@@ -1,9 +1,11 @@
 package fiscal
 
 import (
+	"database/sql"
 	"net/http"
 
 	"github.com/nodemode-ai/formledger/internal/app"
+	"github.com/nodemode-ai/formledger/internal/audit"
 	"github.com/nodemode-ai/formledger/internal/auth"
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/policy"
@@ -25,6 +27,34 @@ func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	m.st = d.Store
 	r.HandleFunc("GET /api/fiscal-years", m.auth.Require(policy.ReportsRead, m.listYears))
 	r.HandleFunc("GET /api/periods", m.auth.Require(policy.ReportsRead, m.listPeriods))
+	r.HandleFunc("POST /api/fiscal-years", m.auth.Require(policy.LedgerPost, m.createYear))
+	return nil
+}
+
+func (m *module) createYear(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var in struct {
+		Name      string `json:"name"`
+		StartDate string `json:"startDate"`
+		EndDate   string `json:"endDate"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	var y Year
+	var ps []Period
+	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		var err error
+		if y, ps, err = CreateYear(r.Context(), tx, in.Name, in.StartDate, in.EndDate); err != nil {
+			return err
+		}
+		return m.auth.Record(r, tx, m.auth.Actor(r, p), "fiscal.year_create", "fiscal_year", y.ID, audit.OK, map[string]any{
+			"name": y.Name, "startDate": y.StartDate, "endDate": y.EndDate, "periods": len(ps),
+		})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"year": y, "periods": ps})
 	return nil
 }
 
