@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0
+
+The ledger arrives. You can keep a chart of accounts, open a fiscal year, write journal entries, post them and read a trial balance, from the command line or over the server's routes. The web client does not show the ledger yet.
+
+### New
+- A chart of accounts with five account types, groups and sub-accounts. A starter chart of 33 accounts for a small trading company can be loaded into an empty company.
+- Fiscal years with monthly periods. A period can be locked, and nothing can be posted into a locked period.
+- Journal entries start as drafts that you can change or delete. Posting a draft gives it a number such as `JE-2026-000001`, with no gaps.
+- Posting is refused, with a reason, when an entry does not balance, has fewer than two lines, uses an inactive or group account, or falls in a locked period or outside every fiscal year.
+- A posted entry cannot be edited or deleted, by anyone, the database included. Cancelling it posts a reversal and marks the original as cancelled.
+- Reports: a trial balance as of a date, a general ledger for one account with a running balance, balances for every account, activity for one period, and a check that the whole ledger balances.
+- `./formledger cli` works with the running server through an app token: accounts, years and periods, journal entries, post, cancel and reports. `./formledger cli --help` lists the commands, and `docs/ledger/cli.md` walks from an empty company to a trial balance.
+- Money is kept as whole minor units with a currency code, never as a fraction, for the 165 currencies of ISO 4217 that have minor units.
+- Every change to accounts, periods and journal entries is written to the audit trail, refusals included.
+
+### Known issues
+- The web client has no ledger screens yet.
+- One currency per entry, `USD` unless you say otherwise; an account's currency cannot differ from its entry's. Whether a company keeps one currency or several is still open.
+- The starter chart is a default that has not been reviewed.
+- Periods must be locked in order within a year, and unlocked from the latest back.
+- The answers of post and cancel leave empty fields as `null` and show account ids, while reading an entry shows empty text and account codes.
+- Two fiscal years that start in the same calendar year cannot both number their entries.
+- There is no year-end closing yet.
+- Data is still not encrypted on disk.
+
+### Under the hood
+- `docs/ledger/` describes each part: money, accounts, periods, journal, posting, reports and the command line.
+
 ## 0.3.0
 
 Accounts arrive. People can sign in, each with a role, and the app keeps a record of who did what. There are still no ledgers or documents.
