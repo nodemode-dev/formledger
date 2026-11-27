@@ -59,9 +59,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.df-status {
+.badge.df-status {
   flex: none;
   display: inline-flex;
+  box-sizing: border-box;
   inline-size: var(--df-busy-w);
   justify-content: center;
 }
