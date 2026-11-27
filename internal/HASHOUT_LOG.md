@@ -912,3 +912,14 @@ Decision (to confirm with the owner): the lock runs through a year in order. Loc
 - logged: v0.4.0 · 2026-11-27
 
 Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post (owner, accountant). Each change and its audit row (fiscal.year_create, period.lock, period.unlock) share one store.Tx on the writer. Mounted by one line in internal/server/server.go: `fiscal.Module(accounts)`.
+
+---
+
+## internal/payments {#payments}
+
+### internal/store/migrations/0012_payments.sql · tables
+- refers-to: internal/store/migrations/0012_payments.sql :: payments, payment_allocations
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The two tables exactly as the Phase 5 contract gives them, plus indexes by customer, by status and by invoice. An invoice's outstanding amount is its total minus the allocations whose payment is posted; allocations of a cancelled payment stay as history and stop counting.
