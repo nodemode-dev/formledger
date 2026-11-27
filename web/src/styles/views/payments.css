@@ -66,6 +66,13 @@
   min-inline-size: 0;
 }
 
+.pay__picker {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--row);
+  min-inline-size: 0;
+}
+
 .pay__value {
   display: block;
   block-size: var(--row);
