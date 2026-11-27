@@ -4,9 +4,10 @@
 
 .gate {
   display: none;
-  place-items: center;
+  place-items: start center;
   min-block-size: 100dvh;
-  padding: var(--space-6);
+  overflow: auto;
+  padding: var(--space-8) var(--space-4);
 }
 
 :root[data-screen="setup"] .gate--setup,
@@ -19,22 +20,90 @@
 .card {
   display: grid;
   row-gap: var(--space-3);
-  inline-size: min(calc(var(--doc-w) / 2), 100%);
-  padding: var(--space-6);
-  background: var(--surface);
+  inline-size: min(400px, 100%);
+  margin-block-start: 8vh;
+  padding: var(--space-8);
+  background: var(--sheet);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sheet);
+  box-shadow: inset 0 1px 0 var(--sheet-highlight), var(--shadow-sheet);
+}
+
+.auth__brand {
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.auth__mark {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--radius-sm);
 }
 
 .card__title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
 }
 
 .card__lead {
+  margin-block-end: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+.card .input,
+.card .btn--primary {
+  block-size: calc(var(--control) + var(--space-1));
+}
+
+.card .btn--primary {
+  inline-size: 100%;
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.auth__pw {
+  position: relative;
+  display: grid;
+}
+
+.auth__pw > .input {
+  padding-inline-end: var(--space-10);
+}
+
+.auth__pw-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-10);
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.auth__pw-toggle:hover {
+  color: var(--text);
+}
+
+.auth__pw-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .form {
@@ -122,40 +191,8 @@
   opacity: 0.55;
 }
 
-.topbar {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: var(--space-3);
-}
-
-.topbar [data-ref="signout"][data-off] {
-  visibility: hidden;
-}
-
-.who {
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  max-inline-size: var(--sidebar-w);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.who__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text);
-}
-
-.who__role {
-  order: 1;
-  flex: none;
+.menu__hint[data-ref="who-role"] {
   text-transform: capitalize;
-}
-
-.who__role:empty {
-  display: none;
 }
 
 :root[data-route="account"] .view--account {

@@ -16,20 +16,21 @@
   <body>
     <main class="gate gate--setup" aria-labelledby="setup-title">
       <form class="card" data-form="setup" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="setup-title">Set up FormLedger</h1>
-        <p class="card__lead">Create the owner of this copy. The owner manages people and settings.</p>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="setup-title">Create your account</h1>
+        <p class="card__lead">Welcome! You will be the owner of these books and can invite others later.</p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
-        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /><span class="field__hint">At least 8 characters.</span></label>
         <p class="form__error" data-error role="alert"></p>
-        <button class="btn btn--primary" type="submit">Create the owner</button>
+        <button class="btn btn--primary" type="submit">Create account</button>
       </form>
     </main>
     <main class="gate gate--signin" aria-labelledby="signin-title">
       <form class="card" data-form="signin" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="signin-title">Sign in to FormLedger</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="signin-title">Sign in</h1>
+        <p class="card__lead">Welcome back. Sign in to open your books.</p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
         <p class="form__error" data-error role="alert"></p>
@@ -38,8 +39,8 @@
     </main>
     <main class="gate gate--unlock" aria-labelledby="unlock-title">
       <form class="card" data-form="unlock" novalidate>
-        <span class="brand__mark"><i data-icon="lock"></i></span>
-        <h1 class="card__title" id="unlock-title">FormLedger is locked</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="unlock-title">Locked</h1>
         <p class="card__lead">Enter the owner's password to open this window.</p>
         <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
         <p class="form__error" data-error role="alert"></p>
@@ -48,12 +49,12 @@
     </main>
     <main class="gate gate--invite" aria-labelledby="invite-title">
       <form class="card" data-form="invite" novalidate>
-        <span class="brand__mark"><i data-icon="logo"></i></span>
-        <h1 class="card__title" id="invite-title">Join FormLedger</h1>
+        <span class="auth__brand"><img class="auth__mark" src="/favicon.png" alt="" width="20" height="20" /><span>FormLedger</span></span>
+        <h1 class="card__title" id="invite-title">Join these books</h1>
         <p class="card__lead" data-ref="invite-lead"></p>
         <label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
         <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="name" required /></label>
-        <label class="field"><span class="field__label">Password, 8 characters or more</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="field"><span class="field__label">Password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required /><span class="field__hint">At least 8 characters.</span></label>
         <p class="form__error" data-error role="alert"></p>
         <button class="btn btn--primary" type="submit">Create my account</button>
       </form>
