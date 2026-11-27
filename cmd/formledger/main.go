@@ -18,6 +18,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/nowindow"
 	"github.com/nodemode-ai/formledger/internal/server"
+	"github.com/nodemode-ai/formledger/internal/snapshot"
 	"github.com/nodemode-ai/formledger/internal/startup"
 	"github.com/nodemode-ai/formledger/internal/store"
 )
@@ -36,6 +37,8 @@ func run(args []string) int {
 		return serve()
 	case "cli":
 		return cli.Run(args[1:], os.Stdout, os.Stderr)
+	case "report":
+		return snapshot.Main(args[1:], os.Stdout, os.Stderr)
 	case "version", "--version", "-v":
 		fmt.Println(app.Version)
 		return 0
