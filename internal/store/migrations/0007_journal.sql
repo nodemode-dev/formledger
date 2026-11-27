@@ -37,3 +37,9 @@ WHEN (SELECT status FROM journal_entries WHERE id = OLD.entry_id) <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'journal: a line of a posted or cancelled entry cannot be changed');
 END;
+
+CREATE TRIGGER journal_lines_no_delete BEFORE DELETE ON journal_lines
+WHEN (SELECT status FROM journal_entries WHERE id = OLD.entry_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'journal: a line of a posted or cancelled entry cannot be deleted');
+END;
