@@ -1216,6 +1216,13 @@ An allocation names the invoice by id or number. Order of checks, first refusal 
 
 Each runs inside the caller's transaction. Post: draft only (not_draft), allocations checked, then series.Next("PR") so a refused check spends no number, then posting.PostNew (debit deposit, credit the customer's receivable account, memo "Payment PR-... from CODE"), then allocations are inserted while the payment is still a draft, then the posting step. Allocate: posted only (not_posted), same checks against the existing allocations. Cancel: posting.ReverseIn on the payment's entry (default date today US Eastern), then status cancelled; the allocations stay and stop counting because Outstanding reads posted payments only. A draft is deleted, not cancelled.
 
+### internal/payments/module.go · routes
+- refers-to: internal/payments/module.go :: Module, Mount, change, refused
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Reads behind reports.read on Store.R; drafts behind sales.draft; post, allocate and cancel behind sales.post. Each change and its audit row (payment.draft_create, payment.draft_update, payment.draft_delete, payment.post, payment.allocate, payment.cancel) share one store.Tx on the writer; a 422 refusal of post, allocate or cancel writes a refused audit row outside the rolled-back transaction, as posting does. GET /api/sales/invoices/{id}/allocations is an addition to the contract: outstanding and every allocation of one invoice. Mounted by one line in internal/server/server.go: `payments.Module(accounts)`.
+
 ---
 
 ## internal/taxrates and internal/items {#items}
