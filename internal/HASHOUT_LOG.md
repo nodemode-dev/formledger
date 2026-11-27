@@ -930,6 +930,29 @@ Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post
 
 Columns exactly as the Phase 5 contract; five other slices read this table by SQL. SQLite can express the receivable rule at insert time, so the database enforces it: a BEFORE INSERT trigger and a BEFORE UPDATE OF receivable_account_id twin RAISE(ABORT) unless the account exists, is type asset and is_group 0. The service checks the same first so a person gets a named 422; the triggers are the backstop. Indexes: name for the search, (active, code) for the filtered list, receivable_account_id for later ledger joins.
 
+## internal/salesflow {#salesflow}
+
+### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
+- refers-to: internal/salesflow/doc.go :: loadDoc
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The life of quotes and orders (L4). `sales_docs` and `sales_lines` belong to internal/sales (L3); this package reads and writes them by SQL against the Phase 5 contract and never imports internal/sales, so the two slices could be built at once. The JSON shape follows the contract's column names in camelCase. `loadHead` reads only the header row, for chain walks and dependency checks.
+
+### internal/salesflow/refusal.go · codes, refuse
+- refers-to: internal/salesflow/refusal.go :: Code* constants
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Every business refusal is a 422 with its own code, listed as constants so the doc page and the command line read one list. IsRefusal is the same test internal/posting uses: only a 422 earns a refused audit row.
+
+### internal/salesflow/service.go · Service.run
+- refers-to: internal/salesflow/service.go :: run, refused
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Each action is one `store.Tx` on the single writer connection; the success audit row is written inside it, so a failed audit write undoes the action. A refusal rolls everything back and then writes a `refused` audit row outside the transaction, as internal/posting does. Audit object kind is `sales_doc`.
+
 ---
 
 ## internal/payments {#payments}
