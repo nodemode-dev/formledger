@@ -97,3 +97,9 @@ WHEN OLD.status = 'posted' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'payments: a posted payment can only change to cancelled');
 END;
+
+CREATE TRIGGER payments_cancelled_frozen BEFORE UPDATE ON payments
+WHEN OLD.status = 'cancelled'
+BEGIN
+	SELECT RAISE(ABORT, 'payments: a cancelled payment cannot be changed');
+END;
