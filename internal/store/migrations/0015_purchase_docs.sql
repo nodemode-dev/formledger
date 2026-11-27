@@ -69,3 +69,40 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'purchase: a posted or cancelled document cannot be deleted');
 END;
+
+CREATE TRIGGER purchase_docs_draft_step BEFORE UPDATE ON purchase_docs
+WHEN OLD.status = 'draft' AND NOT (
+	(NEW.status = 'draft'
+		AND NEW.number IS NULL
+		AND NEW.posted_by IS NULL
+		AND NEW.posted_at IS NULL
+		AND NEW.journal_entry_id IS NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL)
+	OR (NEW.status = 'posted'
+		AND NEW.number IS NOT NULL
+		AND NEW.posted_by IS NOT NULL
+		AND NEW.posted_at IS NOT NULL
+		AND NEW.cancelled_by IS NULL
+		AND NEW.cancelled_at IS NULL
+		AND (NEW.kind IN ('receipt', 'invoice') OR NEW.journal_entry_id IS NULL)
+		AND NEW.id IS OLD.id
+		AND NEW.kind IS OLD.kind
+		AND NEW.doc_date IS OLD.doc_date
+		AND NEW.due_date IS OLD.due_date
+		AND NEW.supplier_id IS OLD.supplier_id
+		AND NEW.currency IS OLD.currency
+		AND NEW.source_id IS OLD.source_id
+		AND NEW.amends_id IS OLD.amends_id
+		AND NEW.warehouse_id IS OLD.warehouse_id
+		AND NEW.supplier_ref IS OLD.supplier_ref
+		AND NEW.subtotal IS OLD.subtotal
+		AND NEW.tax_total IS OLD.tax_total
+		AND NEW.total IS OLD.total
+		AND NEW.memo IS OLD.memo
+		AND NEW.created_by IS OLD.created_by
+		AND NEW.created_at IS OLD.created_at)
+)
+BEGIN
+	SELECT RAISE(ABORT, 'purchase: a draft only changes as a draft or posts with its number, poster and time, and a receipt or invoice with its journal entry');
+END;
