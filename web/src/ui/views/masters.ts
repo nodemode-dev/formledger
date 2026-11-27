@@ -1,4 +1,4 @@
-import { boolValue, cell, fieldText, listAll, MASTERS, type Field, type Master, type Row } from "../../engine/masters";
+import { boolValue, buildBody, cell, create, fieldText, listAll, MASTERS, update, type Field, type Master, type Raw, type Row } from "../../engine/masters";
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
@@ -76,6 +76,48 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   fresh.addEventListener("click", () => fill(null));
   fill(null);
 
+  const WRITE: Record<string, string> = { customers: "sales.draft", suppliers: "purchase.draft", items: "sales.post", "tax-rates": "sales.post", warehouses: "stock.post", accounts: "ledger.post" };
+  const allowed = () => ctx.can(WRITE[m.id] ?? "");
+  const gate = () => {
+    const ok = allowed();
+    if (save.disabled === ok) save.disabled = !ok;
+    if (fresh.disabled === ok) fresh.disabled = !ok;
+  };
+
+  let saving = false;
+  const submit = async () => {
+    if (saving || !allowed()) return;
+    const raw: Raw = {};
+    for (const { field, input } of inputs.values()) {
+      raw[field.key] = input instanceof HTMLInputElement && input.type === "checkbox" ? input.checked : input.value;
+    }
+    const built = buildBody(m, raw, current);
+    if ("error" in built) {
+      setText(error, built.error);
+      return;
+    }
+    saving = true;
+    save.disabled = true;
+    setText(error, "");
+    try {
+      const row = current ? await update(ctx.api, m, String(current.id), built.body) : await create(ctx.api, m, built.body);
+      table.patchRow(row);
+      fill(row);
+    } catch (e) {
+      setText(error, e instanceof ApiError ? e.message : "The change could not be saved.");
+    } finally {
+      saving = false;
+      gate();
+    }
+  };
+  save.addEventListener("click", () => void submit());
+  fieldsBox.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type === "text") {
+      e.preventDefault();
+      void submit();
+    }
+  });
+
   let loaded = false;
   const load = async () => {
     table.setBusy(true);
@@ -92,6 +134,7 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
 
   return {
     show() {
+      gate();
       if (!loaded) void load();
     },
   };
