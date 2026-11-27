@@ -300,6 +300,7 @@
 
 .tplcard__text {
   display: grid;
+  grid-template-rows: var(--control) minmax(0, 1fr);
   gap: 2px;
   block-size: calc(var(--control) + var(--text-xs) * var(--leading));
   padding: 0 var(--space-2);
