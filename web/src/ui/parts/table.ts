@@ -85,7 +85,10 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
     });
   }
 
-  const mark = () => setAttr(root, "data-empty", rows.size ? null : "true");
+  const mark = () => {
+    setAttr(root, "data-empty", rows.size ? null : "true");
+    if (o.foot) root.style.setProperty("--tbl-rows", String(rows.size));
+  };
   let endBusy: (() => void) | null = null;
 
   return {

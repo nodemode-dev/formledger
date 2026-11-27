@@ -90,12 +90,9 @@
 }
 
 .tbl[data-foot] {
-  block-size: var(--tbl-block, calc(var(--row) * 14));
+  --tbl-box: var(--tbl-block, calc(var(--row) * 14));
+  block-size: var(--tbl-box);
   overflow: auto;
-}
-
-.tbl[data-foot] .tbl__table {
-  block-size: 100%;
 }
 
 .tbl[data-foot] .tbl__table thead th {
@@ -117,7 +114,7 @@
 }
 
 .tbl__fill td {
-  block-size: auto;
+  block-size: max(0px, calc(var(--tbl-box) - var(--row) * (var(--tbl-rows, 0) + 2) - 2px));
   padding: 0;
   border: 0;
 }
