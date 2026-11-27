@@ -137,7 +137,7 @@ export function kindLabel(spec: FamilySpec, kind: string): string {
 
 export function statusLabel(kind: string, status: DocStatus): string {
   if (status === "draft") return "Draft";
-  if (status === "cancelled") return "Cancelled";
+  if (status === "cancelled") return "Canceled";
   return kind === "invoice" ? "Posted" : "Confirmed";
 }
 
