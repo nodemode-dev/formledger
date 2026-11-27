@@ -28,6 +28,25 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	r.HandleFunc("GET /api/accounts", m.auth.Require(policy.ReportsRead, m.list))
 	r.HandleFunc("POST /api/accounts", m.auth.Require(policy.LedgerPost, m.create))
 	r.HandleFunc("PATCH /api/accounts/{id}", m.auth.Require(policy.LedgerPost, m.update))
+	r.HandleFunc("POST /api/accounts/starter", m.auth.Require(policy.LedgerPost, m.starter))
+	return nil
+}
+
+func (m module) starter(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var created int
+	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		n, err := m.svc.LoadStarter(r.Context(), tx)
+		if err != nil || n == 0 {
+			return err
+		}
+		created = n
+		return m.auth.Record(r, tx, m.auth.Actor(r, p), "account.starter", "account", "", audit.OK,
+			map[string]any{"created": n})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"created": created})
 	return nil
 }
 
