@@ -38,6 +38,21 @@ export function yearStart(day: string): string {
   return `${day.slice(0, 4)}-01-01`;
 }
 
+interface FiscalYear {
+  startDate: string;
+  endDate: string;
+}
+
+export async function fiscalStart(api: Api, day: string): Promise<string> {
+  try {
+    const r = await api.call<{ years: FiscalYear[] }>("GET", "/api/fiscal-years");
+    const hit = r.years.find((y) => y.startDate <= day && day <= y.endDate);
+    return hit ? hit.startDate : yearStart(day);
+  } catch {
+    return yearStart(day);
+  }
+}
+
 export function profitAndLoss(api: Api, from: string, to: string): Promise<ProfitAndLoss> {
   const q = new URLSearchParams({ from, to });
   return api.call<ProfitAndLoss>("GET", `/api/reports/profit-and-loss?${q}`);
