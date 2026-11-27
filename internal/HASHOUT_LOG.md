@@ -997,6 +997,20 @@ Every business refusal is a 422 with its own code, listed as constants so the do
 
 Each action is one `store.Tx` on the single writer connection; the success audit row is written inside it, so a failed audit write undoes the action. A refusal rolls everything back and then writes a `refused` audit row outside the transaction, as internal/posting does. Audit object kind is `sales_doc`.
 
+### internal/salesflow/depend.go · liveMadeFrom, checkNoLiveDependent
+- refers-to: internal/salesflow/depend.go :: liveMadeFrom
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+B-DOC-09. What depends on a quote is an order whose source_id is the quote; on an order, an invoice whose source_id is the order. A dependent counts while it is not cancelled, drafts included, so a draft invoice also blocks cancelling its order: delete the draft or cancel it first. The message names the dependent.
+
+### internal/salesflow/cancel.go · Cancel, cancelInTx
+- refers-to: internal/salesflow/cancel.go :: cancelInTx
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Only a confirmed (posted) quote or order; the UPDATE is the one the 0011 triggers allow (status to cancelled with cancelled_by and cancelled_at). Quotes and orders carry no ledger lines, so nothing is reversed. cancelInTx is shared with confirming an amendment.
+
 ---
 
 ## internal/payments {#payments}
