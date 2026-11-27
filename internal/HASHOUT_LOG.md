@@ -1565,6 +1565,13 @@ When the item's quantity on hand covers the issue, the value is quantity issued 
 
 A reversal writes the opposite quantity and the opposite value of the original move, not a recomputed value, so a document and its cancel net to zero on the item. It keeps the original's source kind and id, links by reverses_id, and is refused for a move already reversed (`already_reversed`) or a move that is itself a reversal (`is_reversal`). Reversing a receipt takes stock out, so it runs the same per-warehouse negative check (B-STOCK-08). An empty date keeps the original's date. It still reverses when the item has since been marked not stocked or the warehouse deactivated, since the goal is to undo. IsStocked answers false with no error for an item that has no item_stock row.
 
+### internal/stock/warehouses.go · CreateWarehouse, UpdateWarehouse
+- refers-to: internal/stock/warehouses.go :: warehouseHolds
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Code rules copied from internal/items cleanCode. There is no delete: deactivate is `active false`, refused with `warehouse_holds_stock` while any item's summed quantity in the warehouse is not zero (negative counts as holding, so a short warehouse is settled first). A duplicate code is 409 `code_taken`. ResolveWarehouse takes a code or an id, so routes and the CLI accept either.
+
 ### internal/paymentsmade/draft.go · Create, Replace, Delete
 - refers-to: internal/paymentsmade/draft.go :: DraftInput, supplierByCode, paidFromAccount, checkDraft, Create, Replace, Delete
 - kind: rationale
