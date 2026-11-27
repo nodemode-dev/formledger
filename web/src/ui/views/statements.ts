@@ -9,7 +9,6 @@ import {
   type StatementSection,
 } from "../../engine/statements";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
-import { mountTable, type TableHandle } from "../parts/table";
 import { hashFor, type ViewContext, type ViewDef } from "../views";
 
 function goOrRefresh(ctx: ViewContext | null, id: string, params: Record<string, string>, refresh: () => void): void {
@@ -37,40 +36,44 @@ function runIcon(): SVGSVGElement {
 }
 
 interface Section {
-  table: TableHandle<StatementLine>;
-  title: string;
+  list: HTMLElement;
+  none: HTMLElement;
+  total: HTMLElement;
 }
 
 function mountSection(host: HTMLElement, title: string, span = "in this range"): Section {
-  const wrap = h("div", { class: "st__section" }, h("h2", { class: "st__heading", text: title }));
-  host.append(wrap);
-  const table = mountTable<StatementLine>(wrap, {
-    label: title,
-    columns: [
-      { key: "code", label: "Code", width: "var(--st-code)", text: (r) => r.code },
-      { key: "name", label: "Account", width: "auto", text: (r) => r.name },
-      { key: "amount", label: "Amount", width: "var(--st-amount)", align: "end", text: (r) => money(r.amount), tone: (r) => (r.amount < 0 ? "danger" : "") },
-    ],
-    rowKey: (r) => r.accountId,
-    empty: `No ${title.toLowerCase()} ${span}.`,
-    foot: true,
-  });
-  table.setFoot({ name: `Total ${title.toLowerCase()}`, amount: money(0) });
-  return { table, title };
+  const list = h("div", { class: "st__lines" });
+  const none = h("p", { class: "st__none", text: `No ${title.toLowerCase()} ${span}.` });
+  const total = h("span", { class: "num", text: money(0) });
+  const sub = h("p", { class: "st__sub" }, h("span", { text: `Total ${title.toLowerCase()}` }), total);
+  host.append(h("section", { class: "st__section", attrs: { "aria-label": title } }, h("h2", { class: "st__heading", text: title }), list, none, sub));
+  return { list, none, total };
 }
 
-function fillSection(s: Section, data: StatementSection): void {
-  s.table.setRows(data.lines);
-  s.table.setFoot({ name: `Total ${s.title.toLowerCase()}`, amount: money(data.total) });
+function lineRow(l: StatementLine): HTMLElement {
+  return h(
+    "div",
+    { class: "st__line" },
+    h("span", { class: "st__code", text: l.code }),
+    h("span", { class: "st__name", text: l.name }),
+    h("span", { class: "st__amount num", text: money(l.amount) }),
+  );
+}
+
+function fillSection(s: Section, data: StatementSection, extra: StatementLine[] = [], total = data.total): void {
+  const all = [...data.lines, ...extra];
+  s.list.replaceChildren(...all.map(lineRow));
+  setAttr(s.none, "hidden", all.length ? "" : null);
+  setText(s.total, money(total));
 }
 
 interface Shell {
   root: HTMLElement;
   bar: HTMLFormElement;
   status: HTMLElement;
-  summary: HTMLElement;
-  sections: HTMLElement;
-  run: HTMLButtonElement;
+  badge: HTMLElement;
+  sheet: HTMLElement;
+  result: { label: HTMLElement; value: HTMLElement };
 }
 
 function dateField(label: string, input: HTMLInputElement): HTMLElement {
@@ -81,46 +84,36 @@ function dateInput(name: string): HTMLInputElement {
   return h("input", { class: "input st__date", attrs: { type: "date", name, required: "" } });
 }
 
-function mountShell(host: HTMLElement, fields: HTMLElement[]): Shell {
+function mountShell(host: HTMLElement, fields: HTMLElement[], resultLabelText: string): Shell {
   const run = h("button", { class: "btn btn--primary st__run", attrs: { type: "submit" } }, runIcon(), h("span", { text: "Show" }));
-  const bar = h("form", { class: "st__bar", attrs: { role: "search" } }, ...fields, run);
-  const status = h("p", { class: "st__status", attrs: { role: "status", "aria-live": "polite" } });
-  const sections = h("div", { class: "st__sections" });
-  const summary = h("div", { class: "st__summary" });
-  const root = h("div", { class: "st" }, bar, status, sections, summary);
+  const status = h("span", { class: "st__status", attrs: { role: "status", "aria-live": "polite" } });
+  const badge = h("span", { class: "badge st__badge", attrs: { "data-tone": "muted" } });
+  const bar = h("form", { class: "bar st__bar", attrs: { role: "search" } }, ...fields, run, h("span", { class: "bar__grow" }), status, badge);
+  const sheet = h("div", { class: "st__sheet", attrs: { "data-ready": "false" } });
+  const label = h("span", { class: "st__result-label", text: resultLabelText });
+  const value = h("span", { class: "st__result-value num", text: money(0) });
+  const body = h("div", { class: "st__body" }, sheet, h("div", { class: "st__result" }, label, value));
+  const root = h("div", { class: "page page--fill st" }, bar, body);
   host.append(root);
-  return { root, bar, status, summary, sections, run };
-}
-
-function summaryLine(host: HTMLElement, label: string): { label: HTMLElement; value: HTMLElement } {
-  const l = h("span", { class: "st__sum-label", text: label });
-  const v = h("span", { class: "st__sum-value", text: money(0) });
-  host.append(h("p", { class: "st__sum" }, l, v));
-  return { label: l, value: v };
+  return { root, bar, status, badge, sheet, result: { label, value } };
 }
 
 function failText(err: unknown): string {
   return err instanceof ApiError || err instanceof Error ? err.message : "The statement could not be loaded.";
 }
 
-function runner(shell: Shell, sections: Section[], load: () => Promise<string>): () => void {
+function runner(shell: Shell, load: () => Promise<string>): () => void {
   let seq = 0;
   return () => {
     const mine = ++seq;
     const stop = delayedIndicator(
-      () => {
-        setAttr(shell.root, "aria-busy", "true");
-        for (const s of sections) s.table.setBusy(true);
-      },
-      () => {
-        setAttr(shell.root, "aria-busy", null);
-        for (const s of sections) s.table.setBusy(false);
-      },
+      () => setAttr(shell.root, "aria-busy", "true"),
+      () => setAttr(shell.root, "aria-busy", null),
     );
     load()
       .then((line) => {
         if (mine !== seq) return;
-        for (const s of sections) s.table.setError("");
+        setAttr(shell.sheet, "data-ready", "true");
         setText(shell.status, line);
         setAttr(shell.status, "data-tone", null);
       })
@@ -146,19 +139,18 @@ function profitAndLossView(): ViewDef {
     nav: true,
     mount(host, c) {
       ctx = c;
-      const shell = mountShell(host, [dateField("From", from), dateField("To", to)]);
-      const income = mountSection(shell.sections, "Income");
-      const expenses = mountSection(shell.sections, "Expenses");
-      const net = summaryLine(shell.summary, "Net profit");
-      refresh = runner(shell, [income, expenses], async () => {
+      const shell = mountShell(host, [dateField("From", from), dateField("To", to)], "Net profit");
+      const income = mountSection(shell.sheet, "Income");
+      const expenses = mountSection(shell.sheet, "Expenses");
+      refresh = runner(shell, async () => {
         if (!ctx) return "";
         const p = await profitAndLoss(ctx.api, from.value, to.value);
         fillSection(income, p.income);
         fillSection(expenses, p.expenses);
-        setText(net.label, resultLabel(p.netProfit));
-        setText(net.value, money(p.netProfit));
-        setAttr(net.value, "data-tone", p.netProfit < 0 ? "danger" : null);
-        return `From ${p.from} to ${p.to}, posted entries and the reversals of cancelled ones.`;
+        setText(shell.result.label, resultLabel(p.netProfit));
+        setText(shell.result.value, money(p.netProfit));
+        setAttr(shell.result.value, "data-tone", p.netProfit < 0 ? "danger" : null);
+        return `${p.from} to ${p.to}`;
       });
       shell.bar.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -198,26 +190,21 @@ function balanceSheetView(): ViewDef {
     nav: true,
     mount(host, c) {
       ctx = c;
-      const shell = mountShell(host, [dateField("As of", asOf)]);
-      const assets = mountSection(shell.sections, "Assets", "on this day");
-      const liabilities = mountSection(shell.sections, "Liabilities", "on this day");
-      const equity = mountSection(shell.sections, "Equity", "on this day");
-      const result = summaryLine(shell.summary, "Unclosed result in equity");
-      const totalEquity = summaryLine(shell.summary, "Total equity");
-      const both = summaryLine(shell.summary, "Total liabilities and equity");
-      refresh = runner(shell, [assets, liabilities, equity], async () => {
+      const shell = mountShell(host, [dateField("As of", asOf)], "Total liabilities and equity");
+      const assets = mountSection(shell.sheet, "Assets", "on this day");
+      const liabilities = mountSection(shell.sheet, "Liabilities", "on this day");
+      const equity = mountSection(shell.sheet, "Equity", "on this day");
+      refresh = runner(shell, async () => {
         if (!ctx) return "";
         const b = await balanceSheet(ctx.api, asOf.value);
         fillSection(assets, b.assets);
         fillSection(liabilities, b.liabilities);
-        fillSection(equity, b.equity);
-        setText(result.value, money(b.unclosedResult));
-        setText(totalEquity.value, money(b.totalEquity));
-        setText(both.value, money(b.totalLiabilitiesAndEquity));
-        setAttr(both.value, "data-tone", b.balanced ? null : "danger");
-        return b.balanced
-          ? `As of ${b.asOf}: assets equal liabilities plus equity.`
-          : `As of ${b.asOf}: assets and liabilities plus equity differ by ${money(b.assets.total - b.totalLiabilitiesAndEquity)}.`;
+        const unclosed: StatementLine[] = b.unclosedResult ? [{ accountId: "", code: "", name: "Unclosed result", currency: "", amount: b.unclosedResult }] : [];
+        fillSection(equity, b.equity, unclosed, b.totalEquity);
+        setText(shell.result.value, money(b.totalLiabilitiesAndEquity));
+        setAttr(shell.badge, "data-tone", b.balanced ? "ok" : "bad");
+        setText(shell.badge, b.balanced ? "Balanced" : `Out by ${money(Math.abs(b.assets.total - b.totalLiabilitiesAndEquity))}`);
+        return `As of ${b.asOf}`;
       });
       shell.bar.addEventListener("submit", (e) => {
         e.preventDefault();

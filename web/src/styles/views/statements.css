@@ -1,55 +1,39 @@
 .st {
-  --st-field: 36px;
-  --st-label: 20px;
-  --st-status: 24px;
   --st-code: 6rem;
   --st-amount: 10rem;
-  --st-rows: 9;
-  --st-date: 11rem;
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-3);
-}
-
-.st__bar {
-  display: flex;
-  align-items: end;
-  gap: var(--space-3);
-  block-size: calc(var(--st-field) + var(--st-label) + var(--space-1));
-  overflow: hidden;
+  --st-date: 144px;
+  --st-status: 30ch;
+  --st-badge: 14ch;
+  --st-indent: var(--space-6);
 }
 
 .st__field {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .st__label {
-  block-size: var(--st-label);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
 .st__date {
   inline-size: var(--st-date);
-  block-size: var(--st-field);
 }
 
 .st__run {
   display: inline-flex;
   align-items: center;
   column-gap: var(--space-2);
-  block-size: var(--st-field);
 }
 
 .st__status {
-  block-size: var(--st-status);
-  line-height: var(--st-status);
-  margin: 0;
+  inline-size: var(--st-status);
   font-size: var(--text-sm);
   color: var(--text-muted);
-  white-space: nowrap;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -58,53 +42,115 @@
   color: var(--danger);
 }
 
-.st__sections {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-4);
+.st__badge {
+  inline-size: var(--st-badge);
+  justify-content: center;
 }
 
-.st__heading {
-  block-size: var(--st-label);
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.st .tbl {
-  --tbl-block: calc(var(--row) * var(--st-rows));
-  min-block-size: var(--tbl-block);
-}
-
-.st .tbl__fill {
+.st__badge:empty {
   visibility: hidden;
 }
 
-.st__summary {
+.st__body {
   display: flex;
   flex-direction: column;
-  row-gap: var(--space-1);
-  padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-2);
+  background: var(--surface);
+  overflow: hidden;
 }
 
-.st__sum {
+.st__sheet {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.st__sheet[data-ready="false"] > * {
+  visibility: hidden;
+}
+
+.st__section + .st__section {
+  margin-block-start: var(--space-6);
+}
+
+.st__heading {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   block-size: var(--row);
-  line-height: var(--row);
   margin: 0;
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+}
+
+.st__line,
+.st__sub {
+  display: grid;
+  grid-template-columns: var(--st-code) 1fr var(--st-amount);
+  align-items: center;
+  block-size: var(--row);
+  margin: 0;
+  padding-inline-start: var(--st-indent);
+  border-block-end: 1px solid var(--border);
+}
+
+.st__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.st__line .num,
+.st__sub .num {
   font-variant-numeric: tabular-nums;
 }
 
-.st__sum-value {
-  inline-size: var(--st-amount);
-  text-align: end;
+.st__sub {
+  grid-template-columns: 1fr var(--st-amount);
+  padding-inline-start: 0;
+  border-block-end: 0;
+  font-weight: var(--weight-medium);
+  border-block-start: 1px solid var(--border-strong);
 }
 
-.st__sum-value[data-tone="danger"] {
+.st__none {
+  display: flex;
+  align-items: center;
+  block-size: var(--row);
+  margin: 0;
+  padding-inline-start: var(--st-indent);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.st__none[hidden] {
+  display: none;
+}
+
+.st__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  block-size: calc(var(--row) * 2);
+  padding-inline: var(--space-4);
+  border-block-start: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.st__result-label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.st__result-value {
+  inline-size: 14ch;
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+
+.st__result-value[data-tone="danger"] {
   color: var(--danger);
 }
