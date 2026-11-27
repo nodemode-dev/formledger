@@ -15,7 +15,7 @@ import {
   type Family,
   type FamilySpec,
 } from "../../engine/docform";
-import { money, today } from "../../engine/format";
+import { today } from "../../engine/format";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
 import { mountPicker, type PickerHandle } from "../parts/picker";
@@ -47,6 +47,8 @@ const GLYPHS = {
   amend: "M10.5 2.5l3 3-8 8h-3v-3z",
   make: "M3 8h9 M9 4.5l3.5 3.5-3.5 3.5",
 };
+
+const TONES: Record<string, string> = { draft: "muted", confirmed: "info", open: "info", posted: "ok", paid: "ok", cancelled: "bad" };
 
 function button(label: string, d: string, primary = false): HTMLButtonElement {
   const b = h("button", { class: primary ? "btn btn--primary df-btn" : "btn df-btn", attrs: { type: "button" } });
@@ -82,10 +84,10 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
 
   const kindSelect = h("select", { class: "input df-kind", attrs: { "aria-label": "Kind" } });
   for (const k of spec.kinds) kindSelect.append(h("option", { attrs: { value: k.id }, text: k.label }));
-  const numberText = h("span", { class: "df-number", text: "New draft" });
-  const statusText = h("span", { class: "df-status", attrs: { "data-status": "draft" }, text: "Draft" });
+  const numberText = h("h2", { class: "df-number", text: "New draft" });
+  const statusText = h("span", { class: "badge df-status", attrs: { "data-status": "draft", "data-tone": "muted" }, text: "Draft" });
   const busyText = h("span", { class: "df-busy", attrs: { "aria-live": "polite" }, text: "Working" });
-  const head = h("div", { class: "df-head" }, kindSelect, numberText, statusText, busyText);
+  const head = h("div", { class: "page__head df-head" }, h("div", { class: "df-title" }, numberText, statusText, busyText), h("div", { class: "page__actions" }, kindSelect));
 
   const partyHost = h("div", { class: "df-picker" });
   const dateInput = h("input", { class: "input", attrs: { type: "date", required: "" } });
@@ -95,7 +97,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
   const memoInput = h("input", { class: "input", attrs: { type: "text", maxlength: "500", autocomplete: "off" } });
   const fields = h(
     "div",
-    { class: "df-fields" },
+    { class: spec.hasReference ? "df-fields df-fields--ref" : "df-fields" },
     h("div", { class: "field df-field df-field--party" }, partyHost),
     field("Date", dateInput),
     field("Due date", dueInput),
@@ -109,8 +111,11 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
 
   const saveBtn = button("Save draft", GLYPHS.save);
   const confirmBtn = button("Confirm", GLYPHS.confirm, true);
-  const cancelBtn = button("Cancel", GLYPHS.cancel);
+  const cancelBtn = button("Cancel document", GLYPHS.cancel);
   const amendBtn = button("Amend", GLYPHS.amend);
+  saveBtn.classList.add("df-btn--save");
+  cancelBtn.classList.add("df-btn--cancel");
+  amendBtn.classList.add("df-btn--amend");
   const makeBtns = new Map(spec.makes.map((m) => [m.key, button(m.label, GLYPHS.make)]));
   const actions = h("div", { class: "df-actions" }, saveBtn, confirmBtn, cancelBtn, amendBtn, h("span", { class: "df-actions__gap" }), ...makeBtns.values());
 
@@ -155,10 +160,12 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
     for (const input of [dateInput, dueInput, refInput, memoInput]) input.readOnly = !editable;
     party.setDisabled(!editable);
     warehouse.setDisabled(!editable && spec.family === "purchase");
-    setText(numberText, doc ? doc.number || "Draft, not numbered" : "New draft");
+    setText(numberText, `${kindLabel(spec, kind)} ${doc ? doc.number || "draft" : "new"}`);
     const status = doc?.status ?? "draft";
     setAttr(statusText, "data-status", status);
-    setText(statusText, `${kindLabel(spec, kind)} · ${statusLabel(kind, status)}${doc ? ` · ${doc.currency} ${money(doc.total)}` : ""}`);
+    setAttr(statusText, "data-tone", TONES[status] ?? "muted");
+    setText(statusText, statusLabel(kind, status));
+    setAttr(root, "data-readonly", editable ? null : "");
   };
 
   const writeTotals = (d: Doc) => {
