@@ -30,3 +30,10 @@ CREATE TABLE journal_lines (
 
 CREATE UNIQUE INDEX journal_lines_entry ON journal_lines (entry_id, line_no);
 CREATE INDEX journal_lines_account ON journal_lines (account_id);
+
+CREATE TRIGGER journal_lines_no_update BEFORE UPDATE ON journal_lines
+WHEN (SELECT status FROM journal_entries WHERE id = OLD.entry_id) <> 'draft'
+	OR (SELECT status FROM journal_entries WHERE id = NEW.entry_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'journal: a line of a posted or cancelled entry cannot be changed');
+END;
