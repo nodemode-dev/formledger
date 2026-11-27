@@ -1077,6 +1077,20 @@ Paying one bill twice is the commonest mistake on the buying side, so the same s
 
 Written after internal/invoicing/make.go. One Store.Tx: the source must be a purchase order with status posted (422 not_confirmed_order); an order that already has an invoice that is not cancelled is refused with 422 already_invoiced (no part-invoicing in this phase). The draft invoice carries source_id, the order's supplier, currency, warehouse, memo and stored totals, the trimmed supplier reference, and the order's lines copied row for row with their stored amounts. Date defaults to today in US Eastern; due_date is the date plus the supplier's payment_terms_days.
 
+### internal/billing/grni.go · grniCode, grniAccount
+- refers-to: internal/billing/grni.go :: GRNISetting, GRNIDefault, grniCode, grniAccount
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The goods received not invoiced account is found by code from the setting purchasing.grni_account, default 2140, read through internal/settings (a fresh settings.New per post, since no settings service is wired into the server yet, and the key is not secret so no box is needed). The same key and default as the goods receipt slice, without importing it. A code missing from the chart is refused with 422 grni_account_missing before anything is written.
+
+### internal/billing/post.go · Post, ledgerLines, checkPostable
+- refers-to: internal/billing/post.go :: InvoicePrefix, loadSupplier, sums, ledgerLines, checkPostable, Post
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Written after internal/invoicing/post.go with the sides swapped. Checks: draft (409 not_draft), at least one line (no_lines), total above zero (not_positive), active supplier (supplier_inactive), supplier's currency (currency_mismatch), and the supplier reference again. Number from series.Next with prefix PI. Lines: for a line whose item stock.IsStocked says is stocked, debit goods received not invoiced with its subtotal; for any other line, debit its expense_account_id with its subtotal; debit each tax rate's account (tax_rates.payable_account_id, the only account a tax rate has) with its summed tax; credit the supplier's payable_account_id with the total; sums of zero dropped. Memo names the number, the supplier and their reference. posting.PostNew runs every ledger check in the same tx, so a ledger refusal rolls back the PI number too. The status step is the one the purchase_docs_draft_step trigger allows: status, number, journal_entry_id, posted_by, posted_at.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
