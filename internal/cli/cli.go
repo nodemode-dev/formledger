@@ -29,6 +29,8 @@ type group struct {
 func groups() []group {
 	return []group{
 		{"accounts", "the chart of accounts", accountVerbs()},
+		{"year", "fiscal years", yearVerbs()},
+		{"period", "periods and their locks", periodVerbs()},
 	}
 }
 
