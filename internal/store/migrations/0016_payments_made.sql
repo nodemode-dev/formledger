@@ -60,3 +60,17 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'paymentsmade: a posted or cancelled payment cannot be deleted');
 END;
+
+CREATE TRIGGER payments_made_draft_step BEFORE UPDATE ON payments_made
+WHEN OLD.status = 'draft' AND NEW.status <> 'draft' AND NOT (
+	NEW.status = 'posted'
+	AND NEW.number IS NOT NULL
+	AND NEW.journal_entry_id IS NOT NULL
+	AND NEW.posted_by IS NOT NULL
+	AND NEW.posted_at IS NOT NULL
+	AND NEW.cancelled_by IS NULL
+	AND NEW.cancelled_at IS NULL
+)
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: a draft becomes posted only with its number, journal entry and poster');
+END;
