@@ -2,7 +2,7 @@
 
 A local-first business app from the FormAI family of apps: every sale, purchase, payment and stock movement is a numbered document that posts to shared ledgers for money and stock.
 
-**Status:** early. People can sign in with a role, the owner can invite others, and an audit trail records who did what ([`docs/ROLES.md`](docs/ROLES.md)). There are no ledgers or documents yet, and the desktop app in `src-tauri/` has not been compiled. [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md) lists what the app commits to do.
+**Status:** early. People can sign in with a role, the owner can invite others, and an audit trail records who did what ([`docs/ROLES.md`](docs/ROLES.md)). The ledger core works from the command line and over the server's routes: a chart of accounts, fiscal periods, journal entries that post and cancel, and a trial balance ([`docs/ledger/`](docs/ledger/)). There are no sales, purchase or stock documents yet, the web client has no ledger screens, and the desktop app in `src-tauri/` has not been compiled. [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md) lists what the app commits to do.
 
 ## Run it from source
 
@@ -12,7 +12,10 @@ A local-first business app from the FormAI family of apps: every sale, purchase,
 ./formledger_oc_install    # Go modules and the web client's packages
 ./formledger               # server at http://127.0.0.1:8340, web client dev server at http://127.0.0.1:5340
 ./build_app --server-only  # compiles bin/formledger with the web client inside
+./formledger cli --help    # the ledger from the command line, through the running server
 ```
+
+The command line needs an app token in `FORMLEDGER_TOKEN`; [`docs/ledger/cli.md`](docs/ledger/cli.md) shows how to make one and walks from an empty company to a trial balance.
 
 | Port | What listens | Change it with |
 | --- | --- | --- |
