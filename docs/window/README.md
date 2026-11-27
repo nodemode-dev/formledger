@@ -8,11 +8,13 @@ The sidebar groups the screens: Selling, Buying, Stock, Ledger and Setup, with a
 
 ## Lists
 
-There is one list for each kind of document: quotes, sales orders, sales invoices, delivery notes, payments received, purchase orders, goods receipts, purchase invoices and payments made. Each shows the number, date, party, status and total, can be narrowed by status, and loads more rows on request, 100 at a time. The count beside the Load more button has a fixed width, so the button does not move when rows arrive. A draft that has no number yet reads "Draft". Open a row with a click or with Enter.
+There is one list for each kind of document: quotes, sales orders, sales invoices, delivery notes, payments received, purchase orders, goods receipts, purchase invoices and payments made. Each shows the number, date, party, status and total, can be narrowed by status, and loads more rows on request, 100 at a time. The count beside the Load more button has a fixed width, so the button does not move when rows arrive. A draft that has no number yet reads "Draft". Open a row with a click or with Enter. A table that has a totals row has a fixed height and scrolls inside it; its rows keep their height and the totals row stays at the foot.
 
 ## The document form
 
-Quotes, sales orders, sales invoices, purchase orders and purchase invoices share one form: who it is for, the dates, and a grid of lines. A line is an item, a description, a quantity, a unit price and a tax rate. Pick the party and each item by typing part of its code or name.
+Quotes, sales orders, sales invoices, purchase orders and purchase invoices share one form: who it is for, the dates, and a grid of lines. A line is an item, a description, a quantity, a unit price and a tax rate. Pick the party and each item by typing part of its code or name; the list of matches keeps a minimum height of 320 pixels while it filters, so it does not jump between sides of the field.
+
+The grid of lines has a fixed height of eight lines and scrolls after that; the totals and the buttons stay under it.
 
 The server works out every amount. Line totals and the document total appear after a save, in space that was already there for them.
 
@@ -22,7 +24,7 @@ When the server refuses something, for example a locked period, its own sentence
 
 ## Payments
 
-A payment names the party (picked by typing part of its code or name, as on the document form), the date, the amount and the account, and lists that party's open invoices. Type an amount against each invoice the payment covers; what is left over is shown as you type and stays on account.
+A payment names the party (picked by typing part of its code or name, as on the document form), the date, the amount and the account, and lists that party's open invoices in a box of eight rows that scrolls. Type an amount against each invoice the payment covers; what is left over is shown as you type and stays on account.
 
 ## Goods receipts and delivery notes
 
