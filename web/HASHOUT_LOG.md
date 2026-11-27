@@ -492,3 +492,17 @@ Calls `mountAccount` after the nav and status bindings.
 - logged: v0.3.0 · 2026-11-26
 
 The dev server also proxies `/desktop` so `/desktop/enter?key=KEY` reaches the server and its redirect lands on the dev client.
+
+### src/engine/doclists.ts · DOC_LISTS
+- refers-to: src/engine/doclists.ts :: DOC_LISTS, loadPage
+- kind: explainer
+- logged: v0.7.0 · 2026-11-27
+
+One spec per document list: route, `kind` query, the list key in the answer (`docs` or `notes`), party side, the form view a row opens and the right needed for "New" (`null` where a document is only made from another: delivery notes and goods receipts). Delivery notes answer only `customerId` and a stock `value`, no total or currency, so the party name comes from one cached `GET /api/customers?limit=500` (read again once when a note names an id not in the cache) and the amount column is labelled "Stock value". Only the paged routes (`/api/sales/docs`, `/api/purchase/docs`) give `nextCursor`; delivery notes show the first 100.
+
+### src/ui/views/doclists.ts · listView
+- refers-to: src/ui/views/doclists.ts :: listView
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Built once on mount on `mountTable`. The status filter writes the address (`?status=`) and `show` reads it back, so the filter survives a reload; every `show` re-reads the first page and `setRows` patches by id. "Load more" appends with `patchRow`. A sequence number drops answers that arrive after a newer request. A draft has no number and shows "Draft" in the number cell. "New" goes to the form view with `{kind}` and is left out at mount when `ctx.can` refuses.
