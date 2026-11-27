@@ -6,5 +6,6 @@ import { views as ledgerScreens } from "./ledger-screens";
 import { views as masters } from "./masters";
 import { views as payments } from "./payments";
 import { views as statements } from "./statements";
+import { views as templates } from "./templates";
 
-export const ALL_VIEWS: ViewDef[] = [...dashboards, ...docLists, ...docForms, ...payments, ...ledgerScreens, ...statements, ...masters];
+export const ALL_VIEWS: ViewDef[] = [...dashboards, ...docLists, ...docForms, ...payments, ...ledgerScreens, ...statements, ...masters, ...templates];
