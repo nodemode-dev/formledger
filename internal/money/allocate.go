@@ -52,7 +52,7 @@ func Allocate(total int64, weights []int64) ([]int64, error) {
 	out := make([]int64, len(weights))
 	for i, p := range parts {
 		if neg {
-			out[i] = -int64(p - 1) - 1
+			out[i] = -int64(p-1) - 1
 		} else {
 			out[i] = int64(p)
 		}
