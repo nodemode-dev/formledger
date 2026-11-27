@@ -40,6 +40,9 @@
   --info: #7dd3fc;
 
   --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-sheet: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --sheet-highlight: rgba(255, 255, 255, 0.035);
+  --radius-sheet: 14px;
 
   --font-system-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-system-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
@@ -50,11 +53,13 @@
   --text-sm: 12.5px;
   --text-md: 14px;
   --text-lg: 16px;
+  --text-xl: 22px;
   --text-title: 28px;
   --leading: 1.55;
   --leading-tight: 1.15;
   --weight-medium: 500;
   --weight-semibold: 600;
+  --weight-bold: 700;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -62,6 +67,7 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
   --space-14: 56px;
 
   --radius-xs: 4px;
@@ -71,7 +77,7 @@
   --icon: 16px;
   --control: 28px;
   --row: 30px;
-  --sidebar-w: 240px;
+  --sidebar-w: 264px;
   --topbar-h: 44px;
   --text-nav: 13.5px;
   --doc-w: 720px;
@@ -112,4 +118,6 @@
   --info: #0369a1;
 
   --shadow-pop: 0 16px 40px rgba(40, 30, 10, 0.16), 0 0 0 1px var(--border-strong);
+  --shadow-sheet: 0 1px 2px rgba(40, 30, 10, 0.05), 0 10px 30px rgba(40, 30, 10, 0.06);
+  --sheet-highlight: rgba(255, 255, 255, 0.8);
 }
