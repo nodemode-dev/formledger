@@ -527,3 +527,24 @@ Amounts are shown with two places for every currency, because `format.money` tak
 - logged: v0.7.0 · 2026-11-27
 
 Each view builds its filter bar, status line, one `mountTable` per section and the summary block once on mount; every table is a fixed `--st-rows` rows high and scrolls inside, so a long section never pushes the next one down. The dates live in the address; Show navigates, or re-runs when the address would not change (no `hashchange` fires then). A sequence number drops answers older than the latest request, and the busy mark comes through `delayedIndicator`. The run icon is drawn here rather than in the shared `icons.ts`.
+
+### src/engine/lookups.ts · lookup
+- refers-to: src/engine/lookups.ts :: lookup, filterEntries, findById, forget
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One promise per kind, kept for the life of the page and dropped if it fails, so every picker of a kind shares one fetch. Paged routes are followed by `nextCursor` (items) or `next` (customers, suppliers) at 200 a page, up to 50 pages. Filtering puts code or name prefix matches before substring matches and skips inactive records. `forget(kind)` is there for a view that has just created a record.
+
+### src/ui/parts/picker.ts · mountPicker
+- refers-to: src/ui/parts/picker.ts :: mountPicker, overlayLayer
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The scaffold has no overlay root besides the toast root, so the picker makes one fixed layer on `body` at `--z-popover` and puts each list there, built on first open with eight rows that are rewritten in place and hidden when unused. The list is placed from the input's rectangle, follows it on scroll and resize while open, and opens upward when there is no room below. Enter on an open list is consumed so the grid does not also act on it. Blur with an empty input clears the value; otherwise the label of the current value is put back. `bare` drops the field label for use inside a grid cell; `input` is exposed for keyboard routing.
+
+### src/ui/parts/linegrid.ts · mountLineGrid
+- refers-to: src/ui/parts/linegrid.ts :: mountLineGrid
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Rows are CSS grid rows with fixed column widths and a reserved error strip; the totals block under the grid is a fixed width. Typing writes only the line model and calls `onChange`; subtotal, tax and total cells are written only by `setTotals`, which maps its `lines` to the rows `getLines` last returned (blank rows are left out of `getLines`). Picking an item fills an empty description, the sale price (sales family only, as items carry no purchase price) and the item's tax rate. Enter moves down a row in the same column and adds a row on the last; arrow keys move between rows outside the pickers; Ctrl+Delete or the button removes a row, and the last row is cleared rather than removed. Places come from a short list of zero-decimal currencies, else two, because the client has no exponent table; `setCurrency` was added for a form that learns the currency after mount.
