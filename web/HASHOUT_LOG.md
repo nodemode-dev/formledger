@@ -562,3 +562,18 @@ One family record per direction carries the route base, the party and account fi
 - logged: v0.7.0 · 2026-11-27
 
 The form is built once per direction. The party is a plain select filled once from the party list, not the shared picker. The allocation table is keyed by invoice id: the party's open invoices plus the invoices this payment already allocates to, ordered by number, rewritten cell by cell; typing an amount writes only the remainder. The remainder is the amount less the amounts typed for a draft, and the payment's own unallocated amount less those typed for a posted one. Post saves the draft first, then posts with the typed allocations; Allocate is for a posted payment with money left. Buttons are always present and only enabled or disabled; those the person may not use are hidden from mount. A refusal shows the server's sentence in the reserved error line.
+
+### src/ui/views/docform.ts · mountForm
+- refers-to: src/ui/views/docform.ts :: mountForm, formView; src/engine/docform.ts :: SPECS, draftBody, actionState
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One form per family (`sales-doc`, `purchase-doc`) is built on first show from `SPECS`; loading another document writes values in place, and the grid's lines are replaced only when they differ from what the server answered. A line naming an item sends only the fields the person filled, so the server fills description, price and tax from the item. Confirm or Post saves the draft first and then posts; every action re-reads the document so status, number and totals come from the server. Make steps for a delivery note or goods receipt need the warehouse picked in the header. Buttons stay in place: disabled when the status does not allow them, `visibility: hidden` when the person may not use them. Sales documents have no reference column, so the reference field is built only for purchase documents.
+
+## masters setup lists
+
+- refers-to: src/ui/views/masters.ts :: mountMaster, src/engine/masters.ts :: MASTERS, buildBody
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Six setup views come from one table of specs. Each view builds its table and a fixed-size form once; opening a row rewrites the field values and locks the fields the server refuses to change after create (code, type, currency, linked account codes). Edit sends only the fields that changed. Account, tax rate and item links are typed as codes, not picked, because the picker slice may not land; the server's own sentence shows when a code is unknown. Accounts have no cursor, so the whole chart is read once.
