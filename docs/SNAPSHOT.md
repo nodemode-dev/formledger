@@ -280,3 +280,18 @@ GROUP BY account_code HAVING net_minor <> 0 ORDER BY account_code;
 ```
 
 `ROUND(..., 2)` suits two digit currencies; for an exact total sum the `_minor` column and divide by `currencies.scale`.
+
+## Opening it in FormCel
+
+FormCel reads a SQLite file as a data source with one SELECT (its `README.md`, "SQLite as a data source"). In the window, a query's Source list has "SQLite database (SELECT)": give the snapshot's full path, paste one of the SELECTs above, leave "Allow saving to this database" off, then pivot the result (a pivot step on `month` with values `amount`, or a PivotTable on the loaded table). The window path was not run here; the engine path below was.
+
+The same thing without the window, through FormCel's own query engine (`backend/app/services/pquery.py`: `sqlite_table`, `run`, and the `pivot` step), from a FormCel checkout's `backend` folder:
+
+```python
+from app.services import pquery
+sql = "SELECT month, account_type, account_code, account_name, ROUND(SUM(credit - debit), 2) AS amount FROM ledger_lines WHERE account_type IN ('income', 'expense') GROUP BY month, account_code ORDER BY month, account_code"
+out = pquery.run({"source": {"kind": "sqlite", "path": "/path/formledger-snapshot-2026-11-27.sqlite", "sql": sql},
+                  "steps": [{"op": "pivot", "column": "month", "values": "amount", "agg": "sum"}]}, {})
+```
+
+On a company with twelve months of invoices and rent, the profit and loss SELECT returned 24 rows, and the pivot returned one row per account (`4100 Sales`, `6100 Rent`) with a column per month `2026-01` to `2026-12`. FormCel read the snapshot as written: no pragma, type, journal mode or column name had to change. FormCel's `run` marks text that looks like a number with a leading `'` (so `4100` stays text in a cell); that is FormCel's cell convention, not part of the file.
