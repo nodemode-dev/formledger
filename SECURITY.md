@@ -40,3 +40,16 @@ things that matter most are:
 
 Bugs that need someone to already control the computer, or to run a modified build of
 FormLedger, are ordinary bugs: please open an issue for those.
+
+## Data at rest
+
+With a key (`FORMLEDGER_KEY_FILE`, or a systemd credential named `formledger.key`),
+the ledger database, its WAL and its journal are encrypted with XTS-AES-256 through the
+`formledger-crypt` SQLite VFS, ported from form.md. Without a key the ledger is plain,
+and the server says so at start. A missing or wrong key stops the server before any
+database is opened. The key is never stored in the data directory; if it is lost, the
+ledger cannot be recovered by anyone. `formledger report snapshot` writes a plain copy
+by design and must be treated as sensitive. See [`docs/ENCRYPTION.md`](docs/ENCRYPTION.md).
+
+Reading the encrypted database without the key, or anything that leaves ledger data
+in the clear inside an encrypted data directory, counts as a vulnerability.
