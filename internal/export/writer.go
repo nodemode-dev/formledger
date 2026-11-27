@@ -57,7 +57,7 @@ func snake(s string) string {
 				b.WriteByte('_')
 			}
 			r = unicode.ToLower(r)
-		} else if unicode.IsDigit(r) && i > 0 && unicode.IsLetter(rs[i-1]) {
+		} else if i > 0 && unicode.IsDigit(r) != unicode.IsDigit(rs[i-1]) && unicode.IsLetter(rs[i-1]) != unicode.IsLetter(r) {
 			b.WriteByte('_')
 		}
 		b.WriteRune(r)
