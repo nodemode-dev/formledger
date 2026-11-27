@@ -41,3 +41,10 @@ WHEN (SELECT status FROM payments_made WHERE id = NEW.payment_id) IS NOT 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'paymentsmade: an allocation is added only to a draft, or to a posted payment within its unallocated remainder');
 END;
+
+CREATE TRIGGER payment_made_allocations_no_update BEFORE UPDATE ON payment_made_allocations
+WHEN (SELECT status FROM payments_made WHERE id = OLD.payment_id) IS NOT 'draft'
+	OR (SELECT status FROM payments_made WHERE id = NEW.payment_id) IS NOT 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'paymentsmade: an allocation of a posted or cancelled payment cannot be changed');
+END;
