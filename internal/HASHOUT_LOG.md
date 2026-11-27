@@ -84,7 +84,8 @@ internal/receivables/            (v0.5.0) read-only receivables over the selling
 ├── sql.go                       baseCTE and liveCTE: which invoices, payments and allocations count as of a day
 ├── module.go                    module, reports.read guard, dates in US Eastern, findCustomer
 ├── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
-└── statement.go                 GET /api/receivables/statement: opening, dated movements with a running balance, closing
+├── statement.go                 GET /api/receivables/statement: opening, dated movements with a running balance, closing
+└── ageing.go                    GET /api/receivables/ageing: five buckets, unallocated column, totals per currency
 internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
 internal/journal/                (v0.4.0)
 ├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
@@ -801,6 +802,13 @@ The position takes every posted document (allTime), and counts days past due aga
 - logged: v0.5.0 · 2026-11-27
 
 One event stream per customer over all time: invoice (debit its total, on its date), payment (credit its amount), invoice_cancelled (credit, on the reversal date), payment_cancelled (debit, on the reversal date). Opening is the sum of events before from, closing the sum up to to, both in one query; the running balance is a window sum seeded with opening, in the order date, kind (invoice, payment, invoice cancel, payment cancel), number, id. Allocations move nothing on a statement, since they do not change what the customer owes. from defaults to the start of time, to to today in US Eastern; from after to is 400 bad_range.
+
+### internal/receivables/ageing.go · ageingSQL, receivablesAgeing
+- refers-to: internal/receivables/ageing.go :: ageingSQL, receivablesAgeing
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Days = julianday(asOf) - julianday(due date, or invoice date with by=date, B-SELL-11), whole days. Buckets: current (0 or less, not yet due), 1-30, 31-60, 61-90, over 90. Unallocated payments are their own negative column and are not netted into any bucket: a payment allocated to nothing has no due date, and putting it against the oldest bucket would hide an overdue invoice the customer has not settled. The row total is outstanding plus that negative column, the customer's balance. Column totals are window sums partitioned by currency, so two currencies are never added; Go keeps the first totals row it sees per currency. Only customers with something outstanding or unallocated appear. Everything is the position as of asOf (liveCTE with ?1 = asOf).
 
 ## internal/posting {#posting}
 
