@@ -28,7 +28,7 @@ func postVerb() verb {
 }
 
 func cancelVerb() verb {
-	return verb{"cancel", "ID [--date D] [--memo M]", "cancel a posted entry; the server posts a reversal on D (default: the entry's date)", func(e *env, args []string) error {
+	return verb{"cancel", "ID [--date D] [--memo M]", "cancel a posted entry; the server posts a reversal on D (default: today, US Eastern)", func(e *env, args []string) error {
 		fs := e.flags("cancel")
 		date := fs.String("date", "", "date of the reversal, YYYY-MM-DD")
 		memo := fs.String("memo", "", "memo of the reversal")
