@@ -4,8 +4,25 @@ FormLedger. Copyright 2026 NodeAgentc, Inc. Licensed under the Apache License 2.
 
 ## Ported code
 
-Nothing yet. A file brought over from another Form repository gets a row here with its source, that source's licence and version, and what came over.
+A file brought over from another Form repository gets a row here with its source, that source's licence and version, and what came over. The source belongs to the same owner.
+
+| Source | Licence | What came over |
+| --- | --- | --- |
+| form.md v0.61.1 (`nodemode-dev/form.md`) | Apache-2.0 | `cmd/formledger/main.go`, `embed.go` and `internal/` (`app`, `config`, `httpx`, `i18n`, `ids`, `netguard`, `nowindow`, `secrets`, `settings`, `store` with its migration runner and the instance and settings tables, `server`, `static`, `startup`), reduced to a skeleton and renamed, with the encryption hooks cut for now. `web/`: the engine store and commands, `ui/dom`, `ui/icons`, `ui/toast`, the theme tokens and shell styles, the Vite and TypeScript configuration, `oc_install` and `boot_frontend`. `src-tauri/`: the whole shell, renamed, with the menus reduced. The root launcher, installer, `build_app` and `Makefile`. `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `BRANCHING.md`, `.github/` and `.claude/settings.json`, rewritten for this repository |
 
 ## Third-party software
 
-Nothing yet. Each component gets a row here with its licence and its use before it is added.
+Each component gets a row here with its licence and its use before it is added.
+
+| Component | Licence | Use |
+| --- | --- | --- |
+| modernc.org/sqlite v1.60.1 and modernc.org/libc v1.77.1 | BSD-3-Clause | server |
+| golang.org/x/crypto v0.58.0 | BSD-3-Clause | server |
+| The indirect Go modules in `go.sum` (go-humanize, google/uuid, go-isatty, go-strftime, bigfft, x/net, x/sys, x/text, mathutil, memory) | the same modules form.md uses; their licences have not been read for this repository yet | server |
+| Inter, the variable latin and latin-ext files from @fontsource-variable/inter 5.3.0, by way of form.md | SIL Open Font License 1.1, text in `web/src/fonts/Inter-OFL.txt` | interface font |
+| typescript 7.0.2 | Apache-2.0 | building the web client; not shipped |
+| vite 8.4.0 and what it pulls in (rolldown, postcss and others: MIT; lightningcss: MPL-2.0; picocolors: ISC; source-map-js: BSD-3-Clause), and @types/node | MIT | building the web client; not shipped |
+| Tauri 2 with the shell, dialog, opener and single-instance plugins | MIT OR Apache-2.0, per form.md's notices | desktop shell, which has not been compiled yet |
+| windows-sys, objc2, objc2-app-kit | the same crates form.md's shell uses; their licences have not been read for this repository yet | desktop shell |
+
+The web client has no runtime dependency.
