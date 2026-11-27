@@ -8,7 +8,7 @@
   --df-party-w: 280px;
   --df-error-h: calc(var(--text-sm) * var(--leading) * 2);
   --df-actions-h: calc(var(--control) + var(--space-4));
-  --df-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + max(var(--control), var(--text-lg) * var(--leading)));
+  --df-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + var(--page-head, max(var(--control), var(--text-lg) * var(--leading))));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   row-gap: var(--space-3);
@@ -137,12 +137,13 @@
 
 .df-actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   column-gap: var(--space-2);
-  block-size: var(--df-actions-h);
+  row-gap: var(--space-2);
+  min-block-size: var(--df-actions-h);
   padding: var(--space-2) 0;
-  overflow-x: auto;
   border-block-start: 1px solid var(--border);
 }
 
