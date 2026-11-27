@@ -577,3 +577,11 @@ One form per family (`sales-doc`, `purchase-doc`) is built on first show from `S
 - logged: v0.7.0 · 2026-11-27
 
 Six setup views come from one table of specs. Each view builds its table and a fixed-size form once; opening a row rewrites the field values and locks the fields the server refuses to change after create (code, type, currency, linked account codes). Edit sends only the fields that changed. Account, tax rate and item links are typed as codes, not picked, because the picker slice may not land; the server's own sentence shows when a code is unknown. Accounts have no cursor, so the whole chart is read once.
+
+## masters new row placement
+
+- refers-to: src/ui/views/masters.ts :: mountMaster
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The shared table appends a row it has not seen. After a create, the one new row is moved to its place among the siblings by comparing first-column text with a numeric collation, so a new account lands in code order. Only that row moves; saving an edit rewrites the row in place.
