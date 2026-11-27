@@ -19,6 +19,8 @@ type Config struct {
 	TLSCert string
 	TLSKey  string
 
+	KeyFile string
+
 	ACMEDomains   []string
 	ACMEEmail     string
 	ACMEDirectory string
@@ -38,6 +40,7 @@ var Vars = []Var{
 	{"DATA", "./data", "data directory holding the database"},
 	{"TLS_CERT", "", "path to a TLS certificate; set together with FORMLEDGER_TLS_KEY"},
 	{"TLS_KEY", "", "path to the TLS private key; set together with FORMLEDGER_TLS_CERT"},
+	{"KEY_FILE", "", "path to the at-rest encryption key (formledger keygen makes one); keep it outside the data directory. A systemd credential named formledger.key is used when this is unset"},
 	{"ACME_DOMAINS", "", "comma-separated host names to get certificates for automatically (Let's Encrypt by default); needs ports 443 and 80 reachable"},
 	{"ACME_EMAIL", "", "contact address given to the certificate authority"},
 	{"ACME_DIRECTORY", "https://acme-v02.api.letsencrypt.org/directory", "ACME directory URL; point it at a staging or private CA to test"},
@@ -51,6 +54,7 @@ func Load() (Config, error) {
 		DataDir: get("DATA"),
 		TLSCert: get("TLS_CERT"),
 		TLSKey:  get("TLS_KEY"),
+		KeyFile: get("KEY_FILE"),
 
 		ACMEEmail:     get("ACME_EMAIL"),
 		ACMEDirectory: get("ACME_DIRECTORY"),
