@@ -324,3 +324,10 @@ The owner supplied the official artwork on 2026-11-26; the six originals (1024 p
 - logged: v0.10.0 · 2026-11-27
 
 Ported from form.md `src-tauri/src/menu.rs` and its wiring in `src-tauri/src/main.rs` (`manage(menu::Zoom)`, `on_menu_event(menu::handle)`). An item id `cmd:[command]` evaluates `window.__formledgerRun(command)` in the main window, which runs the window command of that id; `zoom:`, `app:reload` and `app:notices` are handled here. The Go menu lists every screen by `cmd:go.[view id]`; the window registers those commands in `web/src/ui/views.ts`. The menubar is still built on macOS only, as before. It has not been compiled: this sandbox has no GTK, so `cargo check` cannot run here.
+
+### src/engine_start.rs · key_home
+- refers-to: src/engine_start.rs :: KEY_HOME_ENV, key_home; src/main.rs :: start (not yet wired)
+- kind: todo
+- logged: v0.12.0 · 2026-11-27
+
+`key_home` returns the pair `FORMLEDGER_KEY_HOME` = the app's own data folder, or nothing when `FORMLEDGER_KEY_FILE` is set in the shell's environment. The server makes the key there once and encrypts the ledger (see internal/HASHOUT_LOG.md, desktop key). main.rs, owned by another slice, must add one line to the sidecar chain in `start`: `.envs(engine_start::key_home(handle.path().app_data_dir().ok()))`. Until it does, the desktop stays plain. engine_start.rs compiled alone with `rustc --crate-type lib`; main.rs and the crate were not compiled (no GTK here).
