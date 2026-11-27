@@ -98,7 +98,7 @@ internal/money/                  (v0.4.0)
 ├── amount.go                    Amount, New, Add, Sub, Neg, Cmp, IsZero, Sum, AddMinor, SubMinor
 ├── allocate.go                  Allocate and Amount.Allocate: split by weights, largest remainder
 ├── json.go                      Amount JSON {"minor","currency"}, MinorFromJSON refuses non-integers
-└── rate.go                      MulRate with HalfEven or HalfUp rounding, integers only
+└── rate.go                      MulRate and Amount.MulRate with HalfEven or HalfUp rounding, integers only
 internal/cli/                    (v0.4.0) formledger cli: an HTTP client of the running server
 ├── accounts.go                  accounts list, add, starter, rename, deactivate; env.call
 ├── cli.go                       Run: groups, verbs, help at every level, mixed flag parsing
@@ -669,7 +669,7 @@ Largest remainder (Hamilton). Each share is floor(|total| x w / sum), computed w
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-minor x numerator / denominator, for a tax rate such as 825/10000 (8.25 percent). Works on magnitudes with a 128-bit product (math/bits), so the intermediate never overflows; only a final result outside int64 is ErrOverflow. Rounding looks at twice the remainder against the denominator: HalfUp rounds a half away from zero (a negative half goes down, mirroring the positive), HalfEven rounds a half to the even neighbour. The sign is applied after rounding, so -x rounds to exactly -(x rounded). The denominator must be positive; a negative rate goes in the numerator.
+minor x numerator / denominator, for a tax rate such as 825/10000 (8.25 percent). Works on magnitudes with a 128-bit product (math/bits), so the intermediate never overflows; only a final result outside int64 is ErrOverflow. Rounding looks at twice the remainder against the denominator: HalfUp rounds a half away from zero (a negative half goes down, mirroring the positive), HalfEven rounds a half to the even neighbour. The sign is applied after rounding, so -x rounds to exactly -(x rounded). The denominator must be positive; a negative rate goes in the numerator. Amount.MulRate wraps it and keeps the code; `magnitude` lives in this file and is shared by format and Allocate.
 
 ### internal/reports/trial.go · trialGroupSQL, groupRows
 - refers-to: internal/reports/trial.go :: trialGroupSQL, groupRows, trial (the groups branch)

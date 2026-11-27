@@ -47,6 +47,14 @@ func MulRate(minor int64, numerator, denominator int64, mode Rounding) (int64, e
 	return int64(q), nil
 }
 
+func (a Amount) MulRate(numerator, denominator int64, mode Rounding) (Amount, error) {
+	n, err := MulRate(a.Minor, numerator, denominator, mode)
+	if err != nil {
+		return Amount{}, err
+	}
+	return Amount{Minor: n, Currency: a.Currency}, nil
+}
+
 func magnitude(n int64) uint64 {
 	if n < 0 {
 		return uint64(-(n + 1)) + 1
