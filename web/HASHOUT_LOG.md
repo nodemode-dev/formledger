@@ -520,3 +520,10 @@ Five read-only views share one shell: a filter bar and a status line of fixed he
 - logged: v0.7.0 · 2026-11-27
 
 Amounts are shown with two places for every currency, because `format.money` takes the places as an argument and the engine does not hand the client a currency exponent. A currency with another exponent would be shown wrongly until that is added. The stock screen builds one row per item from the valuation and writes the warehouses and their quantities into one cell from the balances.
+
+### src/ui/views/statements.ts · profitAndLossView
+- refers-to: src/ui/views/statements.ts :: profitAndLossView, balanceSheetView, runner, goOrRefresh
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+Each view builds its filter bar, status line, one `mountTable` per section and the summary block once on mount; every table is a fixed `--st-rows` rows high and scrolls inside, so a long section never pushes the next one down. The dates live in the address; Show navigates, or re-runs when the address would not change (no `hashchange` fires then). A sequence number drops answers older than the latest request, and the busy mark comes through `delayedIndicator`. The run icon is drawn here rather than in the shared `icons.ts`.
