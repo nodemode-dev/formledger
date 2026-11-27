@@ -1,0 +1,106 @@
+#toast-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control);
+  block-size: var(--control);
+  flex: none;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.icon-btn:active {
+  background: var(--active);
+}
+
+.toast {
+  display: grid;
+  grid-template-rows: 1fr;
+  inline-size: min(var(--toast-w), 100%);
+  pointer-events: auto;
+  transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.toast.is-entering {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.toast.is-leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.toast__clip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.toast__inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+}
+
+.toast__icon {
+  display: grid;
+  color: var(--info);
+}
+
+.toast[data-tone="success"] .toast__icon {
+  color: var(--success);
+}
+
+.toast[data-tone="warning"] .toast__icon {
+  color: var(--warning);
+}
+
+.toast[data-tone="danger"] .toast__icon {
+  color: var(--danger);
+}
+
+.toast__msg {
+  font-size: var(--text-sm);
+}
+
+.toast__action {
+  block-size: var(--control);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  background: var(--accent-wash);
+}

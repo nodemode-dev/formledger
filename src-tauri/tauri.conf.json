@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FormLedger",
+  "mainBinaryName": "formledger-desktop",
+  "version": "0.2.0",
+  "identifier": "ai.nodemode.formledger",
+  "build": { "frontendDist": "splash" },
+  "app": {
+    "windows": [
+      {
+        "label": "splash",
+        "title": "FormLedger",
+        "url": "index.html",
+        "width": 360,
+        "height": 200,
+        "resizable": false,
+        "decorations": false,
+        "center": true,
+        "transparent": true,
+        "shadow": false,
+        "visible": false
+      }
+    ],
+    "macOSPrivateApi": true,
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "FormLedger desktop app",
+    "longDescription": "The FormLedger desktop app runs a private FormLedger server on this computer and keeps its data in the FormLedger folder in your home folder.",
+    "publisher": "NodeAgentc, Inc.",
+    "copyright": "Copyright 2026 NodeAgentc, Inc. Apache-2.0",
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "externalBin": ["binaries/formledger-server"],
+    "resources": { "../NOTICE.md": "NOTICE.md", "../LICENSE": "LICENSE" },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "12.0", "hardenedRuntime": true, "entitlements": "entitlements.plist" },
+    "linux": {
+      "deb": { "section": "office" }
+    }
+  }
+}

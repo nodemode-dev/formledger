@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: install web dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: web
+      - name: typecheck
+        run: npm run check
+        working-directory: web
+      - name: build
+        run: npm run build
+        working-directory: web
+  server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: build the web client
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: go build
+        run: go build ./...
+      - name: go vet
+        run: go vet ./...
+      - name: smoke
+        run: |
+          go build -o bin/formledger ./cmd/formledger
+          FORMLEDGER_DATA="$RUNNER_TEMP/data" ./bin/formledger &
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8340/api/health && exit 0
+            sleep 0.5
+          done
+          echo "the server did not answer /api/health within 30 seconds" >&2
+          exit 1

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-auto}"
+
+usage() {
+  printf 'FormLedger %s\n' "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' web/package.json 2>/dev/null)"
+  cat << 'EOF'
+
+usage: ./formledger [command] [options]
+
+  (none) | boot        boot the server (8340) and the web client dev server (5340) together
+  install              install the Go modules and the web client's packages
+  backend              boot the server only
+  frontend             boot the web client dev server only
+  build                build the web client, compile bin/formledger and bundle the desktop app (same as ./build_app)
+  desktop build|dev    build the desktop app, or run it from source with the server just compiled
+  check                gofmt, go vet and the web client's type check
+  clean [--all]        remove build output (--all also web/node_modules)
+  help                 this text
+EOF
+}
+
+cmd="${1:-boot}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  boot|dev) ;;
+  install) exec ./formledger_oc_install "$@" ;;
+  backend) exec go run ./cmd/formledger "$@" ;;
+  frontend) cd web && exec npm run dev -- "$@" ;;
+  build) exec ./build_app "$@" ;;
+  desktop)
+    sub="${1:-build}"
+    [ $# -gt 0 ] && shift
+    case "$sub" in
+      build) exec ./build_app "$@" ;;
+      dev)
+        ./build_app --server-only
+        [ -x "$HOME/.cargo/bin/rustc" ] && export PATH="$HOME/.cargo/bin:$PATH"
+        triple="$(rustc -vV | awk '/^host:/ {print $2}')"
+        mkdir -p src-tauri/binaries
+        rm -f src-tauri/binaries/formledger-server-*
+        cp bin/formledger "src-tauri/binaries/formledger-server-$triple"
+        cd src-tauri && exec ../web/node_modules/.bin/tauri dev "$@" ;;
+      *) usage; exit 2 ;;
+    esac ;;
+  check) exec make check ;;
+  clean)
+    make clean
+    if [ "${1:-}" = --all ]; then rm -rf web/node_modules; fi
+    exit 0 ;;
+  help|-h|--help) usage; exit 0 ;;
+  *) printf '[formledger] unknown command: %s\n\n' "$cmd" >&2; usage >&2; exit 2 ;;
+esac
+
+pids=()
+go run ./cmd/formledger &
+pids+=($!)
+(cd web && exec npm run dev) &
+pids+=($!)
+
+echo "FormLedger dev: open http://127.0.0.1:5340 (API on http://127.0.0.1:8340)"
+trap 'kill "${pids[@]}" 2>/dev/null' EXIT
+wait
