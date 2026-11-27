@@ -39,6 +39,7 @@ export interface LineGridHandle {
   setReadOnly(readOnly: boolean): void;
   setLineError(index: number, message: string): void;
   focusFirst(): void;
+  setCurrency(code: string): void;
 }
 
 const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
@@ -86,7 +87,9 @@ function isBlank(l: GridLine): boolean {
 }
 
 export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOptions): LineGridHandle {
-  const places = ZERO_DECIMAL.has(o.currency.toUpperCase()) ? 0 : 2;
+  const placesFor = (code: string) => (ZERO_DECIMAL.has(code.toUpperCase()) ? 0 : 2);
+  let currency = o.currency;
+  let places = placesFor(currency);
   const fmt = (minor: number) => money(minor, places);
   let readOnly = o.readOnly;
   const rows: Row[] = [];
@@ -102,6 +105,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   const sumSub = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTax = h("span", { class: "grid__sum-value", text: fmt(0) });
   const sumTotal = h("span", { class: "grid__sum-value grid__sum-value--total", text: fmt(0) });
+  const totalLabel = h("dt", { text: currency ? `Total ${currency}` : "Total" });
   const totals = h(
     "dl",
     { class: "grid__totals" },
@@ -109,7 +113,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     h("dd", {}, sumSub),
     h("dt", { text: "Tax" }),
     h("dd", {}, sumTax),
-    h("dt", { text: o.currency ? `Total ${o.currency}` : "Total" }),
+    totalLabel,
     h("dd", {}, sumTotal),
   );
   const root = h(
@@ -366,5 +370,15 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.el.classList.toggle("has-error", Boolean(message));
     },
     focusFirst: () => focusCell(rows[0], "item"),
+    setCurrency: (code) => {
+      if (code === currency) return;
+      currency = code;
+      places = placesFor(code);
+      setText(totalLabel, code ? `Total ${code}` : "Total");
+      for (const r of rows) {
+        const p = fmt(r.line.unitPrice);
+        if (r.price.value !== p) r.price.value = p;
+      }
+    },
   };
 }
