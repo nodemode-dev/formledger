@@ -80,6 +80,10 @@ internal/reports/                (v0.4.0)
 ├── ledger.go                    GET /api/reports/general-ledger, paged with a running balance
 ├── trial.go                     GET /api/reports/trial-balance
 └── verify.go                    GET /api/reports/verify, ledger integrity checks
+internal/receivables/            (v0.5.0) read-only receivables over the selling tables
+├── sql.go                       baseCTE and liveCTE: which invoices, payments and allocations count as of a day
+├── module.go                    module, reports.read guard, dates in US Eastern, findCustomer
+└── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
 internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
 internal/journal/                (v0.4.0)
 ├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
@@ -161,6 +165,7 @@ internal/fiscal/                 (v0.4.0) fiscal years, periods and the period l
 - [internal/journal](#journal)
 - [internal/coa](#coa)
 - [internal/fiscal](#fiscal)
+- [internal/receivables](#receivables)
 
 ---
 
@@ -974,6 +979,13 @@ A receivable account must be asset, not a group, active, and in the customer's c
 
 Order of checks: fields, then 409 code_taken, then the receivable account (which needs the currency). PaymentTermsDays is a pointer so an explicit 0 (due on receipt) differs from absent (30). The insert trigger is the backstop for the asset and group rule.
 
+### internal/customers/documents.go · HasDocuments
+- refers-to: internal/customers/documents.go :: documentTables, HasDocuments
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Customers land before the document slices (sales_docs in 0011, payments in 0012), so each table is first looked up in sqlite_master and skipped while it does not exist; no import of those packages. The table names come from a fixed list, never from input, so the string concatenation is safe. Any row counts, whatever its status: a cancelled invoice still posted to the old receivable account.
+
 ## internal/salesflow {#salesflow}
 
 ### internal/salesflow/doc.go · Doc, Line, loadDoc, loadHead
@@ -1011,6 +1023,20 @@ B-DOC-09. What depends on a quote is an order whose source_id is the quote; on a
 
 Only a confirmed (posted) quote or order; the UPDATE is the one the 0011 triggers allow (status to cancelled with cancelled_by and cancelled_at). Quotes and orders carry no ledger lines, so nothing is reversed. cancelInTx is shared with confirming an amendment.
 
+### internal/salesflow/copy.go · copyDoc
+- refers-to: internal/salesflow/copy.go :: copyDoc
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A made order and an amendment copy the lines with their stored unit prices, tax rate ids, income accounts and computed amounts, and the header totals, never re-reading today's item prices: the customer was quoted those figures. The copy is a draft with no number and no due date; L3's PATCH can still change it.
+
+### internal/salesflow/make.go · MakeOrder, pickDate
+- refers-to: internal/salesflow/make.go :: MakeOrder
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+From a confirmed quote only. Dated today in US Eastern (`posting.Today`) or the date asked. A quote with an order that is not cancelled is refused `has_order` unless the caller passes `again`, so a double click or a retried request does not make two orders by accident, while a deliberate second order (a repeat delivery at the quoted price) stays possible.
+
 ---
 
 ## internal/payments {#payments}
@@ -1037,6 +1063,13 @@ A payment joins its customer code and deposit account code; allocated is the sum
 - logged: v0.5.0 · 2026-11-27
 
 The reads the receivables slice mirrors in its own SQL. Outstanding is the invoice total minus allocations whose payment is posted; InvoiceAllocations lists every allocation with its payment's status so a cancelled one is visible but marked.
+
+### internal/payments/draft.go · Create, Replace, Delete
+- refers-to: internal/payments/draft.go :: DraftInput, checkDraft, depositAccount, Create, Replace, Delete
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Customer by code (unknown_customer, inactive_customer); the payment's currency is always the customer's. Amount goes through journal.Amount so only a JSON integer is taken, then must be positive. Deposit account rule: the code given, else DefaultDepositCode 1120 (the starter chart's "Bank account"); it must exist, be an asset, not a group, active, and in the payment's currency (bad_deposit_account, inactive_account, currency_mismatch, deposit_required when 1120 is missing). PATCH replaces the whole draft. Delete answers the payment as it was so the audit row keeps it.
 
 ---
 
