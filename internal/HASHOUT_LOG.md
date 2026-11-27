@@ -963,3 +963,28 @@ Each action is one `store.Tx` on the single writer connection; the success audit
 - logged: v0.5.0 · 2026-11-27
 
 The two tables exactly as the Phase 5 contract gives them, plus indexes by customer, by status and by invoice. An invoice's outstanding amount is its total minus the allocations whose payment is posted; allocations of a cancelled payment stay as history and stop counting.
+
+---
+
+## internal/taxrates and internal/items {#items}
+
+### internal/store/migrations/0010_items.sql · tables
+- refers-to: internal/store/migrations/0010_items.sql :: tax_rates, items
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Both tables exactly as the Phase 5 contract gives them; four other slices read them by SQL. Indexes on each foreign key, tax_rates.active, and items (active, code) for the filtered list. The 10000 ceiling on rate_bp is the service's rule, not a CHECK, so the contract's columns stay as given.
+
+### internal/taxrates/compute.go · Compute
+- refers-to: internal/taxrates/compute.go :: Compute
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Tax on one line is subtotal times rate_bp over 10000 through money.MulRate with HalfUp, per the contract default. No float anywhere: MulRate works in a 128-bit product. A rate outside 0 to 10000 answers ErrRateRange so a later package cannot pass a stray value through.
+
+### internal/taxrates/service.go · Create, Update, Resolve
+- refers-to: internal/taxrates/service.go :: parseRate, payable, inUse, Update
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+rateBp arrives as json.RawMessage and goes through money.MinorFromJSON, so 7.25 or "7.25" is refused with bad_rate instead of a decode error. The payable account must be a liability that is not a group (coa.Resolve, then type and is_group). A rate already on a sales line never changes (rate_in_use): a posted line keeps its tax amount, but a changed rate would make the line disagree with its tax rate row; a new rate is a new row. inUse looks for sales_lines in sqlite_master first because that table belongs to another slice and may not exist yet. Resolve refuses an inactive rate so new lines cannot pick it.
