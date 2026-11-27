@@ -41,3 +41,22 @@ CREATE TABLE sales_lines (
 ) STRICT;
 
 CREATE UNIQUE INDEX sales_lines_doc ON sales_lines (doc_id, line_no);
+
+CREATE TRIGGER sales_lines_no_insert BEFORE INSERT ON sales_lines
+WHEN (SELECT status FROM sales_docs WHERE id = NEW.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'sales: a line can only be added to a draft document');
+END;
+
+CREATE TRIGGER sales_lines_no_update BEFORE UPDATE ON sales_lines
+WHEN (SELECT status FROM sales_docs WHERE id = OLD.doc_id) <> 'draft'
+	OR (SELECT status FROM sales_docs WHERE id = NEW.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'sales: a line of a posted or cancelled document cannot be changed');
+END;
+
+CREATE TRIGGER sales_lines_no_delete BEFORE DELETE ON sales_lines
+WHEN (SELECT status FROM sales_docs WHERE id = OLD.doc_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'sales: a line of a posted or cancelled document cannot be deleted');
+END;
