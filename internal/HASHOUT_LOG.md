@@ -76,6 +76,16 @@ internal/auditapi/               (v0.3.0)
 internal/reports/                (v0.4.0)
 ├── reports.go                   module, reports.read guard, date and account-code parameters
 └── trial.go                     GET /api/reports/trial-balance
+internal/store/migrations/0008_numbering.sql   number_series, forward-by-one and no-delete triggers (v0.4.0)
+internal/posting/                (v0.4.0)
+├── refusal.go                   refuse (422 with a code), IsRefusal
+├── number.go                    nextNumber: JE-YYYY-000001 per fiscal year, inside the posting tx
+├── load.go                      Entry, Line, Period, loadEntry, periodFor, periodByID
+└── checks.go                    one function per posting check, checkEntry runs them in order
+internal/money/                  (v0.4.0)
+├── currency.go                  ISO 4217 table, DefaultCurrency, Exponent, Known, Lookup, Codes
+├── parse.go                     Parse: decimal string to minor units, no floats
+└── format.go                    Format and FormatGrouped: minor units to text
 ```
 
 ---
@@ -99,6 +109,8 @@ internal/reports/                (v0.4.0)
 - [internal/policy](#policy)
 - [internal/audit and internal/auditapi](#audit)
 - [internal/reports](#reports)
+- [internal/money](#money)
+- [internal/posting](#posting)
 
 ---
 
@@ -522,3 +534,12 @@ Read-only module in the shape of internal/auditapi. Every route goes through `ro
 - logged: v0.4.0 · 2026-11-27
 
 B-LEDGER-03. One row per account that has any counted line dated on or before asOf, including an account whose movements net to zero (shown 0 and 0). The net (debit minus credit) is placed on the debit side when positive, on the credit side when negative, and the column totals come from a window SUM over the same query, so every sum is SQL on INTEGER columns. `balanced` compares the two totals. Rows carry each account's currency; a mixed-currency ledger still sums minor units across codes, which only means something while every account shares one currency (the contract default USD).
+
+## internal/posting {#posting}
+
+### internal/store/migrations/0008_numbering.sql · number_series
+- refers-to: internal/store/migrations/0008_numbering.sql :: number_series, number_series_step, number_series_no_delete
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+B-DOC-07, B-DOC-08, B-DOC-10. One row per (prefix, fiscal year); `last_value` is the last number given. The step trigger lets an UPDATE only add exactly one and change nothing else, the no-delete trigger keeps a series forever, so a number is never skipped or reused. Gapless because the number is taken inside the posting transaction on the single writer connection (`_txlock=immediate`): a refused or failed posting rolls the step back with everything else. `label` is the first four characters of the fiscal year's start_date; UNIQUE (prefix, label) means two fiscal years that start in the same calendar year cannot both get a series (the second posting fails with a constraint error). Accepted for now: a fiscal year is normally twelve months.
