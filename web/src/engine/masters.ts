@@ -160,7 +160,7 @@ export const MASTERS: Master[] = [
       { key: "name", label: "Name", width: "auto" },
       { key: "type", label: "Type", width: "12ch", badge: true },
       { key: "parentCode", label: "Parent", width: "9ch", mono: true },
-      { key: "isCash", label: "Cash", width: "8ch", badge: true },
+      { key: "isCash", label: "Cash", width: "10ch", badge: true },
       ACTIVE_COL,
     ],
     fields: [
