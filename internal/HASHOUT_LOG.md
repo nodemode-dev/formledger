@@ -921,6 +921,15 @@ Decision (to confirm with the owner): the lock runs through a year in order. Loc
 
 Reads behind reports.read on Store.R; create, lock and unlock behind ledger.post (owner, accountant). Each change and its audit row (fiscal.year_create, period.lock, period.unlock) share one store.Tx on the writer. Mounted by one line in internal/server/server.go: `fiscal.Module(accounts)`.
 
+## internal/invoicing {#invoicing}
+
+### internal/invoicing/load.go · Doc, loadDoc, Outstanding
+- refers-to: internal/invoicing/load.go :: Doc, Line, loadDoc, loadInvoice, hasTable, allocated, Outstanding
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Reads sales_docs and sales_lines with SQL against the Phase 5 contract; the sales documents package is not imported. Outstanding is the one definition the payments and receivables slices mirror in SQL: a cancelled invoice owes 0, any other invoice owes total minus the sum of payment_allocations whose payment is posted. payments and payment_allocations belong to another slice, so allocated asks sqlite_master first and counts nothing when either table is missing. A document that is not an invoice answers 404 invoice_not_found.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
