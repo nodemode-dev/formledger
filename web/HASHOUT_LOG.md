@@ -548,3 +548,17 @@ The scaffold has no overlay root besides the toast root, so the picker makes one
 - logged: v0.7.0 · 2026-11-27
 
 Rows are CSS grid rows with fixed column widths and a reserved error strip; the totals block under the grid is a fixed width. Typing writes only the line model and calls `onChange`; subtotal, tax and total cells are written only by `setTotals`, which maps its `lines` to the rows `getLines` last returned (blank rows are left out of `getLines`). Picking an item fills an empty description, the sale price (sales family only, as items carry no purchase price) and the item's tax rate. Enter moves down a row in the same column and adds a row on the last; arrow keys move between rows outside the pickers; Ctrl+Delete or the button removes a row, and the last row is cleared rather than removed. Places come from a short list of zero-decimal currencies, else two, because the client has no exponent table; `setCurrency` was added for a form that learns the currency after mount.
+
+### src/engine/payments.ts · FAMILIES
+- refers-to: src/engine/payments.ts :: FAMILIES, getStockDoc, remainder
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+One family record per direction carries the route base, the party and account field names (`customer`/`deposit`, `supplier`/`paidFrom`), the position route that lists open invoices, and the permissions, so the list and form code is shared. A delivery note answers only ids for its customer, warehouse and item, so the customer is read once per note and the warehouse and item lists once per page (cached, dropped on failure). A goods receipt is a purchase document of kind `receipt`; its post and cancel go to `/api/purchase/receipts/{id}`. Amounts are read and shown with two places.
+
+### src/ui/views/payments.ts · mountForm
+- refers-to: src/ui/views/payments.ts :: mountList, mountForm, mountStock
+- kind: rationale
+- logged: v0.7.0 · 2026-11-27
+
+The form is built once per direction. The party is a plain select filled once from the party list, not the shared picker. The allocation table is keyed by invoice id: the party's open invoices plus the invoices this payment already allocates to, ordered by number, rewritten cell by cell; typing an amount writes only the remainder. The remainder is the amount less the amounts typed for a draft, and the payment's own unallocated amount less those typed for a posted one. Post saves the draft first, then posts with the typed allocations; Allocate is for a posted payment with money left. Buttons are always present and only enabled or disabled; those the person may not use are hidden from mount. A refusal shows the server's sentence in the reserved error line.
