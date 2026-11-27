@@ -1091,6 +1091,13 @@ The goods received not invoiced account is found by code from the setting purcha
 
 Written after internal/invoicing/post.go with the sides swapped. Checks: draft (409 not_draft), at least one line (no_lines), total above zero (not_positive), active supplier (supplier_inactive), supplier's currency (currency_mismatch), and the supplier reference again. Number from series.Next with prefix PI. Lines: for a line whose item stock.IsStocked says is stocked, debit goods received not invoiced with its subtotal; for any other line, debit its expense_account_id with its subtotal; debit each tax rate's account (tax_rates.payable_account_id, the only account a tax rate has) with its summed tax; credit the supplier's payable_account_id with the total; sums of zero dropped. Memo names the number, the supplier and their reference. posting.PostNew runs every ledger check in the same tx, so a ledger refusal rolls back the PI number too. The status step is the one the purchase_docs_draft_step trigger allows: status, number, journal_entry_id, posted_by, posted_at.
 
+### internal/billing/cancel.go · Cancel
+- refers-to: internal/billing/cancel.go :: checkCancellable, Cancel
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/invoicing/cancel.go and edited by hand: package name, messages, table purchase_docs, audit action bill.cancel. Refused with 422 has_allocations while posted payments made are allocated to it (allocated reads payment_made_allocations joined to payments_made only when sqlite_master has both). Otherwise posting.ReverseIn and the posted-to-cancelled step that purchase_docs_posted_frozen allows (status, cancelled_by, cancelled_at).
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
