@@ -32,3 +32,22 @@ CREATE TABLE delivery_lines (
 ) STRICT;
 
 CREATE UNIQUE INDEX delivery_lines_note ON delivery_lines (note_id, line_no);
+
+CREATE TRIGGER delivery_lines_no_insert BEFORE INSERT ON delivery_lines
+WHEN (SELECT status FROM delivery_notes WHERE id = NEW.note_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a line can only be added to a draft note');
+END;
+
+CREATE TRIGGER delivery_lines_no_update BEFORE UPDATE ON delivery_lines
+WHEN (SELECT status FROM delivery_notes WHERE id = OLD.note_id) <> 'draft'
+	OR (SELECT status FROM delivery_notes WHERE id = NEW.note_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a line of a posted or cancelled note cannot be changed');
+END;
+
+CREATE TRIGGER delivery_lines_no_delete BEFORE DELETE ON delivery_lines
+WHEN (SELECT status FROM delivery_notes WHERE id = OLD.note_id) <> 'draft'
+BEGIN
+	SELECT RAISE(ABORT, 'delivery: a line of a posted or cancelled note cannot be deleted');
+END;
