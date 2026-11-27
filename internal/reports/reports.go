@@ -44,6 +44,7 @@ func (m module) route(rt *httpx.Router, db *sql.DB, pattern string, h handler) {
 func (m module) Mount(rt *httpx.Router, d *app.Deps) error {
 	db := d.Store.R
 	m.route(rt, db, "GET /api/reports/trial-balance", trial)
+	m.route(rt, db, "GET /api/reports/general-ledger", ledger)
 	return nil
 }
 
