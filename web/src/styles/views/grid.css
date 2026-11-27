@@ -1,0 +1,65 @@
+.picker-layer {
+  --picker-row: 32px;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  pointer-events: none;
+}
+
+.picker__list {
+  position: fixed;
+  max-block-size: calc(var(--picker-row) * 9);
+  overflow: hidden;
+  padding: var(--space-1) 0;
+  background: var(--surface, Canvas);
+  border: 1px solid var(--border, GrayText);
+  border-radius: var(--radius-sm, 4px);
+  box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.2));
+  pointer-events: auto;
+}
+
+.picker__list[hidden],
+.picker__row[hidden],
+.picker__empty[hidden] {
+  display: none;
+}
+
+.picker__row,
+.picker__empty {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  block-size: var(--picker-row);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.picker__row {
+  cursor: pointer;
+}
+
+.picker__row.is-active,
+.picker__row:hover {
+  background: var(--hover, Highlight);
+}
+
+.picker__code {
+  flex: none;
+  min-inline-size: 6ch;
+  color: var(--text-muted, GrayText);
+  font-variant-numeric: tabular-nums;
+}
+
+.picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker__empty {
+  color: var(--text-muted, GrayText);
+}
+
+.picker--bare .picker__input {
+  inline-size: 100%;
+}
