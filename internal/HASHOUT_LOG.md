@@ -650,6 +650,13 @@ One server process is the only writer in every mode, so the command line never o
 
 `formledger cli invoice make ORDER_ID [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `show ID`: thin calls to the internal/invoicing routes. The table is one row; it reads the invoice from `invoice` when the answer is cancel's {invoice, reversal}, and OUTSTANDING and ENTRY are filled only by show. Hooked into groups() in cli.go by one line.
 
+### internal/cli/bills.go · billVerbs
+- refers-to: internal/cli/bills.go :: billVerbs, billMake, billAction, billCancel, billShow, env.billTable
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied with cp from internal/cli/invoices.go and edited by hand. `formledger cli bill make ORDER_ID [--ref R] [--date]`, `bill post ID`, `bill cancel ID [--date] [--memo]`, `bill show ID`: thin calls to the internal/billing routes under /api/purchase. The table adds a REF column for the supplier's own invoice number. Hooked into groups() in cli.go by one line.
+
 ### internal/cli/output.go · listOf, str, minor
 - refers-to: internal/cli/output.go :: listOf, str, minor
 - kind: rationale
@@ -1631,3 +1638,19 @@ The note's moves are found by SQL on stock_moves (source_kind delivery_note, sou
 - logged: v0.6.0 · 2026-11-27
 
 `formledger cli delivery make ORDER_ID --warehouse CODE [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `list [--status] [--order]`, `show ID`. The table reads a single note, cancel's {note, reversal}, or list's {notes}. Hooked into groups() in cli.go by one line.
+
+## internal/payables {#payables}
+
+### internal/payables/sql.go · guarded, baseCTE, liveCTE
+- refers-to: internal/payables/sql.go :: emptyTables, guarded, baseCTE, liveCTE
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Kitbashed from internal/receivables/sql.go with purchase_docs (kind invoice), payments_made and payment_made_allocations. A cancellation is dated exactly as receivables dates one: the entry date of the reversal, else the UTC day of cancelled_at. `guarded` asks sqlite_master for each of the three tables before every query; a missing one is stood in for by an empty CTE of the same name and columns, placed in the query's own WITH, so every route answers zeros and empty lists while the buying tables do not exist yet instead of failing.
+
+### internal/payables/module.go, position.go, statement.go, ageing.go, reconcile.go · the four routes
+- refers-to: module.go :: Mount, findSupplier, query, queryRow; position.go :: position; statement.go :: supplierStatement; ageing.go :: payablesAgeing; reconcile.go :: reconcile
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Mirrors of the receivables routes with the sign turned for a liability: balance is outstanding invoices minus unallocated payments made (what is owed); a statement line credits an invoice and debits a payment, its running balance is credit minus debit; ageing buckets outstanding by days past the due date (`by=date` for the invoice date) with unallocated payments as a negative column; reconcile compares, per payable account, invoice totals minus payments as of the day with credit minus debit of that account in posted or cancelled journal entries.
