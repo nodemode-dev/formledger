@@ -60,3 +60,40 @@ WHEN OLD.status <> 'draft'
 BEGIN
 	SELECT RAISE(ABORT, 'payments: a posted or cancelled payment cannot be deleted');
 END;
+
+CREATE TRIGGER payments_draft_step BEFORE UPDATE ON payments
+WHEN OLD.status = 'draft' AND NEW.status <> 'draft' AND NOT (
+	NEW.status = 'posted'
+	AND NEW.number IS NOT NULL
+	AND NEW.journal_entry_id IS NOT NULL
+	AND NEW.posted_by IS NOT NULL
+	AND NEW.posted_at IS NOT NULL
+	AND NEW.cancelled_by IS NULL
+	AND NEW.cancelled_at IS NULL
+)
+BEGIN
+	SELECT RAISE(ABORT, 'payments: a draft becomes posted only with its number, journal entry and poster');
+END;
+
+CREATE TRIGGER payments_posted_frozen BEFORE UPDATE ON payments
+WHEN OLD.status = 'posted' AND NOT (
+	NEW.status = 'cancelled'
+	AND NEW.cancelled_by IS NOT NULL
+	AND NEW.cancelled_at IS NOT NULL
+	AND NEW.id IS OLD.id
+	AND NEW.number IS OLD.number
+	AND NEW.pay_date IS OLD.pay_date
+	AND NEW.customer_id IS OLD.customer_id
+	AND NEW.currency IS OLD.currency
+	AND NEW.amount IS OLD.amount
+	AND NEW.deposit_account_id IS OLD.deposit_account_id
+	AND NEW.journal_entry_id IS OLD.journal_entry_id
+	AND NEW.memo IS OLD.memo
+	AND NEW.created_by IS OLD.created_by
+	AND NEW.created_at IS OLD.created_at
+	AND NEW.posted_by IS OLD.posted_by
+	AND NEW.posted_at IS OLD.posted_at
+)
+BEGIN
+	SELECT RAISE(ABORT, 'payments: a posted payment can only change to cancelled');
+END;
