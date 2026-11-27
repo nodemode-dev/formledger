@@ -241,6 +241,10 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       bare: true,
       onPick: (picked) => {
         r.line.itemId = picked?.id ?? "";
+        if (picked && r.el.classList.contains("needs-item")) {
+          r.el.classList.remove("needs-item");
+          setText(r.error, "");
+        }
         if (picked) {
           const rec = picked.record;
           if (!r.line.description.trim()) {

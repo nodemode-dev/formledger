@@ -198,7 +198,7 @@
 }
 
 .grid__input.is-invalid,
-.grid__line.needs-item .picker__input {
+.grid__line.needs-item .grid__c-item .picker__input {
   outline: 1px solid var(--danger);
 }
 
