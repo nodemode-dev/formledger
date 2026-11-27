@@ -1,0 +1,32 @@
+CREATE TABLE journal_entries (
+	id TEXT PRIMARY KEY,
+	number TEXT UNIQUE,
+	entry_date TEXT NOT NULL,
+	period_id TEXT REFERENCES periods (id),
+	memo TEXT NOT NULL DEFAULT '',
+	currency TEXT NOT NULL,
+	status TEXT NOT NULL CHECK (status IN ('draft', 'posted', 'cancelled')),
+	reverses_id TEXT REFERENCES journal_entries (id),
+	reversed_by_id TEXT REFERENCES journal_entries (id),
+	created_by TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	posted_by TEXT,
+	posted_at INTEGER
+) STRICT;
+
+CREATE INDEX journal_entries_date ON journal_entries (entry_date, id);
+CREATE INDEX journal_entries_status ON journal_entries (status, entry_date, id);
+
+CREATE TABLE journal_lines (
+	id TEXT PRIMARY KEY,
+	entry_id TEXT NOT NULL REFERENCES journal_entries (id),
+	line_no INTEGER NOT NULL,
+	account_id TEXT NOT NULL REFERENCES accounts (id),
+	debit INTEGER NOT NULL DEFAULT 0,
+	credit INTEGER NOT NULL DEFAULT 0,
+	memo TEXT NOT NULL DEFAULT '',
+	CHECK (debit >= 0 AND credit >= 0 AND NOT (debit > 0 AND credit > 0))
+) STRICT;
+
+CREATE UNIQUE INDEX journal_lines_entry ON journal_lines (entry_id, line_no);
+CREATE INDEX journal_lines_account ON journal_lines (account_id);
