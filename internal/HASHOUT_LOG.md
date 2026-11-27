@@ -972,6 +972,13 @@ Make is one Store.Tx: the source must be an order with status posted (a confirme
 
 One Store.Tx: checkPostable (409 not_draft; 422 no_lines, not_positive, customer_inactive, currency_mismatch), then series.Next(SI, the invoice date), then the journal entry through posting.PostNew, then the one UPDATE the 0011 triggers allow (status posted, number, journal_entry_id, posted_by, posted_at), then audit `invoice.post`. The number is taken before the entry so the entry memo can name it; because both run in the same tx, any ledger refusal (period_locked, no_period, inactive_account and the rest) rolls back the SI step too and comes back with the ledger's own code. Lines: one debit of the stored total to the customer's receivable account, then one credit per income account (sum of line subtotals) and one per tax payable account (sum of line tax), each in the order first seen on the lines, zero sums left out. The stored total is not recomputed: if it disagrees with the lines the entry does not balance and the ledger refuses it as unbalanced. A line with tax and no tax rate is 422 tax_without_rate.
 
+### internal/invoicing/cancel.go · Cancel
+- refers-to: internal/invoicing/cancel.go :: checkCancellable, Cancel
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Decision for the owner, to confirm: an invoice with allocations from posted payments is refused with 422 has_allocations; it is never cancelled around them, so no payment is left pointing at a cancelled invoice. The path that restores every balance is cancel the payment (its reversal takes the receivable back up), then cancel the invoice. One Store.Tx: 409 already_cancelled or not_posted, the allocation check, posting.ReverseIn on journal_entry_id (memo "Cancellation of invoice SI-..." unless one is given, date default today), then the one UPDATE 0011 allows (status cancelled, cancelled_by, cancelled_at), then audit `invoice.cancel` with both entry numbers. A locked period refuses with the ledger's own period_locked and leaves the invoice posted.
+
 ## internal/customers {#customers}
 
 ### internal/store/migrations/0009_customers.sql · customers
@@ -1022,6 +1029,13 @@ Customers land before the document slices (sales_docs in 0011, payments in 0012)
 - logged: v0.5.0 · 2026-11-27
 
 Every field is a pointer; absent means unchanged. No delete: active false is the deactivation, and reactivation is active true. A currency or receivable change runs HasDocuments first and answers 422 customer_has_documents; re-sending the current values is not a change. A new currency without a new account re-checks the current account against it. Changes returns only fields that moved, each as [before, after], for the customer.update audit row.
+
+### internal/customers/module.go · routes
+- refers-to: internal/customers/module.go :: Module, Mount, list, get, create, update
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+GET /api/customers and /api/customers/{id} behind reports.read on Store.R; POST and PATCH behind sales.draft (owner, accountant, sales). Each change and its audit row (customer.create with the stored fields, customer.update with Changes) share one store.Tx on the writer. The list answers {customers, next}; next is empty on the last page. Mounted by one line in internal/server/server.go: `customers.Module(st, accounts)`.
 
 ## internal/salesflow {#salesflow}
 
