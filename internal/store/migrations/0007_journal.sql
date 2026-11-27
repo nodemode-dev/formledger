@@ -76,3 +76,9 @@ WHEN OLD.status = 'posted' AND NOT (
 BEGIN
 	SELECT RAISE(ABORT, 'journal: a posted entry can only change to cancelled with its reversal');
 END;
+
+CREATE TRIGGER journal_entries_cancelled_frozen BEFORE UPDATE ON journal_entries
+WHEN OLD.status = 'cancelled'
+BEGIN
+	SELECT RAISE(ABORT, 'journal: a cancelled entry cannot be changed');
+END;
