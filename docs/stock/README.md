@@ -26,7 +26,7 @@ PUT  /api/items/{W1}/stock    {"stocked":true,"inventoryAccount":"1300","cogsAcc
 POST /api/customers           {"code":"ACME","name":"Acme Corp","receivableAccount":"1200"}
 ```
 
-2. Ten units in at 5.00. The intended path is a purchase order, confirmed, and its goods receipt posted (`POST /api/purchase/docs/{id}/make-receipt`, `POST /api/purchase/receipts/{id}/post`), which moves ten in at 500 and posts debit 1300, credit 2140, 5000. In the recorded run those routes were not yet served, so the ten units came in through `stock.ReceiveIn` and the same entry was posted through `POST /api/journal`. The stock ledger then holds 10 of W1 in MAIN worth 5000.
+2. Ten units in at 5.00. A purchase order for ten at 500 is confirmed (`POST /api/purchase/docs/{id}/confirm`, `PO-2026-000001`), and its goods receipt is made and posted (`POST /api/purchase/docs/{id}/make-receipt` with the warehouse, then `POST /api/purchase/receipts/{id}/post`, `GR-2026-000001`). That moves ten in at 500 and posts debit 1300, credit 2140, 5000. The stock ledger then holds 10 of W1 in MAIN worth 5000, and the journal's inventory account holds the same.
 
 3. A sales order for four, confirmed; its delivery note made and posted.
 
