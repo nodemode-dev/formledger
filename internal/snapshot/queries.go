@@ -19,9 +19,9 @@ const partyNameSQL = `CASE r.party_kind WHEN 'customer' THEN c.code ELSE s.code 
 	CASE r.party_kind WHEN 'customer' THEN c.name ELSE s.name END`
 
 var copies = []copySpec{
-	{"accounts", "code, name, type, normal_side, parent_code, is_group, currency, active", `
+	{"accounts", "code, name, type, normal_side, parent_code, is_group, currency, active, is_cash", `
 SELECT a.code, a.name, a.type, CASE WHEN a.type IN ('asset', 'expense') THEN 'debit' ELSE 'credit' END,
-	p.code, a.is_group, a.currency, a.active
+	p.code, a.is_group, a.currency, a.active, a.is_cash
 FROM accounts a LEFT JOIN accounts p ON p.id = a.parent_id ORDER BY a.code`},
 
 	{"fiscal_periods", "fiscal_year, period, start_date, end_date, status", `

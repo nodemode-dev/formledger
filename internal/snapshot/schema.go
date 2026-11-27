@@ -22,7 +22,8 @@ CREATE TABLE accounts (
 	parent_code TEXT,
 	is_group INTEGER NOT NULL,
 	currency TEXT NOT NULL,
-	active INTEGER NOT NULL
+	active INTEGER NOT NULL,
+	is_cash INTEGER NOT NULL
 );
 
 CREATE TABLE fiscal_periods (
