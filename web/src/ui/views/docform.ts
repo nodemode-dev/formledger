@@ -133,7 +133,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext): (para
   };
 
   const refresh = () => {
-    const state = actionState(spec, doc, ctx.can, warehouse.get()?.id ?? "");
+    const state = actionState(spec, doc, ctx.can, warehouse.get()?.id ?? "", newKind);
     const kind = doc?.kind ?? newKind;
     const postAction = kind === "invoice" ? spec.postAction : spec.draftAction;
     saveBtn.disabled = !state.save;

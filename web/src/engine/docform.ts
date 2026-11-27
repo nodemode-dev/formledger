@@ -261,9 +261,9 @@ export interface ActionState {
   makes: Record<string, boolean>;
 }
 
-export function actionState(spec: FamilySpec, doc: Doc | null, can: (a: string) => boolean, warehouseId: string): ActionState {
+export function actionState(spec: FamilySpec, doc: Doc | null, can: (a: string) => boolean, warehouseId: string, newKind = ""): ActionState {
   const status = doc?.status ?? "draft";
-  const kind = doc?.kind ?? "";
+  const kind = doc?.kind ?? newKind;
   const draft = status === "draft";
   const posted = status === "posted";
   const postAction = kind === "invoice" ? spec.postAction : spec.draftAction;
@@ -271,7 +271,7 @@ export function actionState(spec: FamilySpec, doc: Doc | null, can: (a: string) 
   for (const m of spec.makes) makes[m.key] = !!doc && posted && kind === m.from && can(m.action) && (!m.needsWarehouse || !!warehouseId);
   return {
     save: draft && can(spec.draftAction),
-    confirm: !!doc && draft && can(postAction),
+    confirm: draft && can(postAction) && can(spec.draftAction),
     cancel: !!doc && posted && can(postAction),
     amend: !!doc && status !== "draft" && can(spec.draftAction),
     makes,
