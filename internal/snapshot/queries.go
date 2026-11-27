@@ -52,7 +52,7 @@ ORDER BY i.code`},
 
 	{"ledger_lines", "entry_number, entry_date, month, fiscal_year, period, line_no, account_code, account_name, account_type, doc_type, doc_number, party_kind, party_code, party_name, description, currency, debit_minor, credit_minor, amount_minor, entry_status, is_reversal", docRefsSQL + `
 SELECT e.number, e.entry_date, substr(e.entry_date, 1, 7), y.name, p.name, l.line_no,
-	a.code, a.name, a.type, COALESCE(r.doc_type, 'journal'), COALESCE(r.number, e.number), r.party_kind, ` + partyNameSQL + `,
+	a.code, a.name, a.type, COALESCE(r.doc_type, 'journal'), COALESCE(r.number, o.number, e.number), r.party_kind, ` + partyNameSQL + `,
 	COALESCE(NULLIF(l.memo, ''), e.memo), e.currency, l.debit, l.credit, l.debit - l.credit,
 	e.status, CASE WHEN e.reverses_id IS NULL THEN 0 ELSE 1 END
 FROM journal_lines l
@@ -60,6 +60,7 @@ JOIN journal_entries e ON e.id = l.entry_id
 JOIN accounts a ON a.id = l.account_id
 LEFT JOIN periods p ON p.id = e.period_id
 LEFT JOIN fiscal_years y ON y.id = p.fiscal_year_id
+LEFT JOIN journal_entries o ON o.id = e.reverses_id
 LEFT JOIN refs r ON r.je = COALESCE(e.reverses_id, e.id)
 LEFT JOIN customers c ON r.party_kind = 'customer' AND c.id = r.party_id
 LEFT JOIN suppliers s ON r.party_kind = 'supplier' AND s.id = r.party_id
