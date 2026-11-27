@@ -1179,6 +1179,13 @@ Same shape as journal.List: newest first by (pay_date, created_at, id), keyset c
 
 An allocation names the invoice by id or number. Order of checks, first refusal wins: invoice_required (400), bad_amount (400, not an integer), bad_allocation_amount, unknown_invoice, not_an_invoice, invoice_not_posted, other_customer, currency_mismatch, duplicate_invoice (UNIQUE (payment_id, invoice_id) means one allocation per invoice per payment), over_outstanding, over_payment (running total including the payment's existing allocations). sales_docs is read with SQL against the contract; the sales packages are not imported.
 
+### internal/payments/post.go · Post, Allocate, Cancel
+- refers-to: internal/payments/post.go :: Post, Allocate, Cancel
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Each runs inside the caller's transaction. Post: draft only (not_draft), allocations checked, then series.Next("PR") so a refused check spends no number, then posting.PostNew (debit deposit, credit the customer's receivable account, memo "Payment PR-... from CODE"), then allocations are inserted while the payment is still a draft, then the posting step. Allocate: posted only (not_posted), same checks against the existing allocations. Cancel: posting.ReverseIn on the payment's entry (default date today US Eastern), then status cancelled; the allocations stay and stop counting because Outstanding reads posted payments only. A draft is deleted, not cancelled.
+
 ---
 
 ## internal/taxrates and internal/items {#items}
