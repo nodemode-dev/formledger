@@ -85,7 +85,8 @@ internal/receivables/            (v0.5.0) read-only receivables over the selling
 ├── module.go                    module, reports.read guard, dates in US Eastern, findCustomer
 ├── position.go                  GET /api/receivables/customers/{id}: balance, open invoices, unallocated payments
 ├── statement.go                 GET /api/receivables/statement: opening, dated movements with a running balance, closing
-└── ageing.go                    GET /api/receivables/ageing: five buckets, unallocated column, totals per currency
+├── ageing.go                    GET /api/receivables/ageing: five buckets, unallocated column, totals per currency
+└── reconcile.go                 GET /api/receivables/reconcile: customer balances against the receivable accounts
 internal/store/migrations/0007_journal.sql     journal_entries, journal_lines, six refusing triggers (v0.4.0)
 internal/journal/                (v0.4.0)
 ├── entry.go                     Entry, Line, DraftInput, Amount (integers only), ValidDate, Currency
@@ -628,6 +629,13 @@ A line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT` (`dr`, `cr`, `d`, `c` also
 - logged: v0.4.0 · 2026-11-27
 
 One server process is the only writer in every mode, so the command line never opens the database: it speaks HTTP to `FORMLEDGER_URL` (default `http://127.0.0.1:8340`) with `Authorization: Bearer fl_...` from `FORMLEDGER_TOKEN` or `--token-file` (the file wins). A missing token, a 401, a connection that fails and a 404 or 405 without the JSON error body each become one plain sentence (userError) on stderr with exit 1. A 404 that carries `{"error":...}` is a real not-found from a route that exists, so its message is shown as is. A route that is not mounted answers 404 `not_found` with the message `no such endpoint` from the router, or a bare 404 or 405, and those print "the server does not know this command yet". A 2xx that is not JSON is the web client's page served for an unknown path (a wrong `FORMLEDGER_URL` prefix) and prints the same sentence instead of the HTML.
+
+### internal/cli/invoices.go · invoiceVerbs
+- refers-to: internal/cli/invoices.go :: invoiceVerbs, invoiceMake, invoiceAction, invoiceCancel, invoiceShow, env.invoiceTable
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`formledger cli invoice make ORDER_ID [--date]`, `post ID`, `cancel ID [--date] [--memo]`, `show ID`: thin calls to the internal/invoicing routes. The table is one row; it reads the invoice from `invoice` when the answer is cancel's {invoice, reversal}, and OUTSTANDING and ENTRY are filled only by show. Hooked into groups() in cli.go by one line.
 
 ### internal/cli/output.go · listOf, str, minor
 - refers-to: internal/cli/output.go :: listOf, str, minor
