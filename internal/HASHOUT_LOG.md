@@ -1586,6 +1586,13 @@ Copied from internal/payments/allocate.go. The invoice is a purchase_docs row fo
 
 Copied from internal/payments/post.go. Post: draft only, allocations checked, then series.Next with the local prefix PM, then posting.PostNew (debit the supplier's payable account, credit the paid-from account, memo "Payment PM-... to CODE"), allocations inserted, then the posting step. The post answer carries paidFromBalance (the account's ledger balance after the payment) and overdrawn when it is below zero: the ledger does not know a bank's limit, so an overdraft is shown, never refused. Allocate and Cancel as on the selling side; a cancelled payment's allocations stay and stop counting.
 
+### internal/paymentsmade/module.go · routes
+- refers-to: internal/paymentsmade/module.go :: Module, Mount, change, refused, target
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Copied from internal/payments/module.go. Reads behind reports.read; drafts behind purchase.draft; post, allocate and cancel behind purchase.post. Audit actions payment_made.draft_create, .draft_update, .draft_delete, .post, .allocate, .cancel on target payment_made, each in the same store.Tx as its change; a 422 refusal writes a refused audit row as the selling side does. GET /api/purchase/invoices/{id}/allocations answers outstanding and every allocation of one purchase invoice. Mounted by one line in internal/server/server.go: `paymentsmade.Module(accounts)`.
+
 ## internal/delivery {#delivery}
 
 Map: `internal/delivery/` · `load.go` note shape and loader, `service.go` audit and refusals, `make.go` make from an order, `post.go` post, `cancel.go` cancel and delete, `module.go` routes and list; `internal/cli/delivery.go` the verbs; `internal/store/migrations/0017_delivery.sql` the tables and triggers.
