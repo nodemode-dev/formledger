@@ -73,6 +73,8 @@ internal/audit/                  (v0.3.0)
 └── query.go                     Row, Filter, Log.Query newest first
 internal/auditapi/               (v0.3.0)
 └── auditapi.go                  GET /api/audit behind audit.read
+internal/reports/                (v0.4.0)
+└── reports.go                   module, reports.read guard, date and account-code parameters
 ```
 
 ---
@@ -95,6 +97,7 @@ internal/auditapi/               (v0.3.0)
 - [internal/auth](#auth)
 - [internal/policy](#policy)
 - [internal/audit and internal/auditapi](#audit)
+- [internal/reports](#reports)
 
 ---
 
@@ -502,3 +505,12 @@ Copied from form.md internal/auditapi, then edited. Cut: the workspace path and 
 - logged: v0.3.0 · 2026-11-27
 
 Require no longer wraps Signed: it decides 401, 403 read_only and 403 forbidden itself and writes `access.refused` with the asked action before answering. Signed and Session refusals and a bad bearer token (401 in Middleware) are not recorded. Rows written inside the state change's transaction: account.setup (web and silent desktop owner), account.claim, account.lock, invite.create, invite.accept, invite.revoke, token.create, token.revoke. Written just before the session starts, so a failed write refuses the sign-in: auth.signin, desktop.unlock, desktop.enter. auth.signin_failed (also for a wrong unlock password, detail.path tells them apart) and auth.signout are written on the writer pool. The password is never written. The app token id and name reach the audit row through a context value set in Middleware.
+
+## internal/reports {#reports}
+
+### internal/reports/reports.go · module, route, date, findAccount
+- refers-to: internal/reports/reports.go :: Module, route, counted, date, findAccount
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Read-only module in the shape of internal/auditapi. Every route goes through `route`, which wraps `auth.Require(reports.read)` and runs on the reader pool `Store.R` (query_only). The ledger tables (0005, 0006, 0007) are read with SQL in this package against the Phase 4 contract; no other ledger package is imported. `counted` is the one place that says which entries count: posted and cancelled (a cancelled entry and its posted reversal net to zero); drafts never count (B-DOC-02). A date parameter must be a real calendar date written YYYY-MM-DD, compared as text against `entry_date`; a missing date falls back to today on the server clock. An account is named by its code; an unknown code answers 404 unknown_account.
