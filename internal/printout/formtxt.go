@@ -113,7 +113,7 @@ func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
 		detail, _ := why.Detail.(string)
 		switch resp.StatusCode {
 		case http.StatusForbidden:
-			return nil, refused{"FormTxt refused to draw the page (" + detail + "). Open FormTxt, allow outside agents when it asks, or turn on Allow outside agents in its Preferences under Privacy, then print again."}
+			return nil, refused{"FormTxt refused to draw the page, so FormLedger drew the plain page. FormTxt said: " + strings.TrimSpace(detail) + " Open FormTxt, allow outside agents when it asks, or turn on Allow outside agents in its Preferences under Privacy, then print again."}
 		case http.StatusNotFound:
 			return nil, refused{"FormTxt has no template " + template + " for " + kind + ". Set FORMLEDGER_FORMTXT_TEMPLATE_" + strings.ToUpper(strings.ReplaceAll(kind, "-", "_")) + " to the id of a FormTxt document with merge fields."}
 		}
