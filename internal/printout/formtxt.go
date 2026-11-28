@@ -35,10 +35,13 @@ func (f formtxt) Render(d *Document) ([]byte, error) {
 	kind := d.Kind
 	if d.Side == "purchase" {
 		kind = "purchase-" + d.Kind
+		if d.Kind == "receipt" {
+			kind = "goods-receipt"
+		}
 	}
 	head := map[string]any{
 		"company": d.Company, "title": d.Title(), "number": d.Number, "date": d.Date, "dueDate": d.DueDate,
-		"customer": d.Customer, "customerName": d.CustomerName, "supplier": d.Supplier, "supplierName": d.SupplierName,
+		"customer": d.Customer, "customerName": d.CustomerName, "supplier": d.Supplier, "supplierName": d.SupplierName, "supplierRef": d.SupplierRef,
 		"currency": d.Currency, "status": d.Status, "memo": d.Memo,
 		"subtotal": amount(d.Subtotal, d.Currency), "taxTotal": amount(d.TaxTotal, d.Currency), "total": amount(d.Total, d.Currency),
 	}
@@ -54,7 +57,7 @@ func (f formtxt) Render(d *Document) ([]byte, error) {
 	if len(rows) == 0 {
 		rows = append(rows, head)
 	}
-	return f.run(kind, d.Title()+" "+d.Number, rows)
+	return f.run(kind, PageSize(d.Currency), d.Title()+" "+d.Number, rows)
 }
 
 func (f formtxt) Statement(s *Statement) ([]byte, error) {
@@ -74,16 +77,16 @@ func (f formtxt) Statement(s *Statement) ([]byte, error) {
 	if len(rows) == 0 {
 		rows = append(rows, head)
 	}
-	return f.run("statement", "Statement "+s.Customer.Code, rows)
+	return f.run("statement", PageSize(s.Currency), "Statement "+s.Customer.Code, rows)
 }
 
-func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
+func (formtxt) run(kind, size, title string, rows []map[string]any) ([]byte, error) {
 	base, template := formtxtBase(), formtxtTemplate(kind)
 	if base == "" {
 		return nil, ErrUnavailable
 	}
 	if template == "" {
-		found, err := findShipped(base, kind)
+		found, err := findShipped(base, kind, size)
 		if err != nil {
 			return nil, err
 		}
