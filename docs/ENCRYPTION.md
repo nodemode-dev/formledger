@@ -75,6 +75,8 @@ The key is one line of 64 hex characters, so it can be kept as text:
 
 Back the key up again only if you replace it; it never changes on its own. Every backup of the books (`~/FormLedger`) needs that key to open.
 
+**The window tells the owner.** When the server made the key itself (`FORMLEDGER_KEY_HOME`, the desktop app) and the owner has not yet confirmed a backup, the owner sees a notice at the bottom of the window: the books are encrypted, the key file's path, that losing it loses the books, and how to back it up. It stays until the owner presses "I have backed up the key", which calls `POST /api/me/key-backed-up`; the server then writes `formledger.key.backed-up` (the time of the confirmation) beside the key, and the notice never shows again. Delete that file to see the notice again. The Setup hub always lists the same facts under Encryption: encrypted or not, the key file and whether a backup was confirmed. Only the owner sees either, and only the key's path is sent to the window, never the key. With your own `FORMLEDGER_KEY_FILE` there is no notice: you made the key, so its backup is yours. (In this build the route line in `internal/auth/module.go` and the notice's mount in `web/src/ui/app.ts` are with their owners; both were run and checked in a private copy.)
+
 ## Turning it on for an existing ledger
 
 A key given to a plain ledger is refused, so a plain ledger is never opened as if it were encrypted:
