@@ -13,6 +13,22 @@
   gap: var(--space-4);
 }
 
+.pay__col--number {
+  inline-size: var(--pay-col-number);
+}
+
+.pay__col--date {
+  inline-size: var(--pay-col-date);
+}
+
+.pay__col--money {
+  inline-size: var(--pay-col-money);
+}
+
+.pay__col--input {
+  inline-size: var(--pay-col-input);
+}
+
 .page__body:has(> .pay--list) {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
