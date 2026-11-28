@@ -380,10 +380,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         focusCell(rows[i - 1], col);
       } else if (ev.key === "Delete" && ev.ctrlKey) {
         ev.preventDefault();
-        const target = rows[i + 1] ?? rows[i - 1];
         dropRow(r);
         emit();
-        focusCell(target, col);
+        focusCell(rows[i] ?? rows[i - 1], col);
       }
     });
 
@@ -403,8 +402,20 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       setText(r.error, "");
       return;
     }
-    rows.splice(i, 1);
-    r.el.remove();
+    for (let j = i; j < rows.length - 1; j++) {
+      const a = rows[j] as Row;
+      const b = rows[j + 1] as Row;
+      writeLine(a, b.line);
+      a.touched = b.touched;
+      a.el.classList.toggle("needs-item", b.el.classList.contains("needs-item"));
+      put(a.error, b.error.textContent ?? "");
+      a.qty.value = b.qty.value;
+      a.price.value = b.price.value;
+      a.qty.classList.toggle("is-invalid", b.qty.classList.contains("is-invalid"));
+      a.price.classList.toggle("is-invalid", b.price.classList.contains("is-invalid"));
+    }
+    const last = rows.pop();
+    last?.el.remove();
   }
 
   addBtn.addEventListener("click", () => {
