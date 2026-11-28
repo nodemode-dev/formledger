@@ -28,8 +28,9 @@
     "currency",
     "status",
     "memo",
-    "customer",
-    "customerName",
+    "supplier",
+    "supplierName",
+    "supplierRef",
     "item",
     "description",
     "quantity"
@@ -203,7 +204,7 @@
            "content": [
             {
              "type": "mergefield",
-             "name": "customerName",
+             "name": "supplierName",
              "marks": {
               "bold": true
              }
@@ -221,7 +222,7 @@
             },
             {
              "type": "mergefield",
-             "name": "customer"
+             "name": "supplier"
             }
            ]
           }
