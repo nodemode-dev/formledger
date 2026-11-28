@@ -217,3 +217,12 @@ Import path changed to `formledger/internal/nowindow`. No entries.
 ## internal/startup/proc_other.go {#internal-startup-proc-other-go}
 
 Verbatim from the donor. No entries.
+
+---
+
+### cmd/formledger/main.go · formtxt-template
+- refers-to: cmd/formledger/main.go :: run (case "formtxt-template"), usage; internal/printout/template.go :: TemplateCommand
+- kind: rationale
+- logged: v0.13.0 · 2026-11-27
+
+A top-level command rather than `cli`, because it needs no server and no token: it only writes the embedded template as a `.ftxt` file (`--out FILE`, `-` for standard output, default `formledger-invoice.ftxt` in the current folder) and says to open it in FormTxt with File > Open or import file. Errors exit 2 like an unknown command.
