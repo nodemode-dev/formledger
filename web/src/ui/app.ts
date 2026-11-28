@@ -262,7 +262,7 @@ function mountHome(engine: Engine): void {
   let seq = 0;
   const load = () => {
     const me = engine.state.get("me");
-    if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me || me.claimRequired) return;
+    if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me) return;
     const mine = ++seq;
     const live = () => mine === seq;
     void amount(owed, api.call<{ customers: number }>("GET", "/api/receivables/reconcile").then((r) => r.customers));
