@@ -16,6 +16,7 @@ import {
   type FamilySpec,
 } from "../../engine/docform";
 import { today } from "../../engine/format";
+import { lookup, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { toast } from "../toast";
@@ -395,8 +396,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
-      grid.setLines(used.lines.map((l) => ({ itemId: l.item ?? "", description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRate ?? "" })));
-      const partyId = spec.family === "sales" ? used.customer : used.supplier;
+      const idOf = async (kind: LookupKind, code: string | undefined): Promise<string> => {
+        if (!code) return "";
+        const list = await lookup(ctx.api, kind);
+        return (list.find((e) => e.code === code) ?? list.find((e) => e.id === code))?.id ?? "";
+      };
+      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate) })));
+      const partyId = await idOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier);
+      if (seq !== loadSeq) return;
+      grid.setLines(lines);
       if (partyId) await party.setById(partyId);
       refresh();
     });
