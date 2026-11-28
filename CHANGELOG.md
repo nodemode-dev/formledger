@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.13.0
+
+FormLedger ships its own FormTxt templates, and a document started from a template shows where each line posts.
+
+### New
+- **FormTxt templates in the box:** `formledger formtxt-template` writes FormLedger's invoice template as a file, and `formledger formtxt-template statement` writes the statement one. Open the file once in FormTxt (File > Open or import file). After that FormLedger finds the template in FormTxt by its name, with nothing to set. `FORMLEDGER_FORMTXT_TEMPLATE_INVOICE` still works and wins when set.
+- **Account names on template lines:** in a document started from a template, each free line shows the account it posts to, for example "4100 Sales", at the end of its description.
+
+### Changed
+- **FormLedger waits 13 seconds for FormTxt,** down from 100, then prints the plain page and says why.
+
+### Fixed
+- Opening a document from a template no longer nudges the buttons at the bottom as "Confirm" becomes "Post".
+- Dashboard figures and chart axes follow the currency's decimal places, so a currency with no minor unit is no longer shown 100 times too small.
+
+### Known issues
+- FormLedger cannot put its template into FormTxt for you: FormTxt gives an outside program no way to create a document, so you open the file there once (`docs/PRINT.md`).
+- Quotes, orders and the buying documents have no FormTxt template yet; they print with the plain renderer.
+- FormTxt keeps each page it draws as a document in its own library.
+
+### Under the hood
+- Checked for this version: an invoice and a statement drawn by FormTxt 0.38.0 from the shipped templates, and the plain page after an unanswered question at 13 seconds. Not run: the dashboard change with a currency that has no minor unit; the desktop app was not compiled, and nothing ran on macOS or Windows.
+
 ## 0.12.0
 
 FormLedger writes a snapshot from the window, keeps its own key on the desktop, tells you when FormTxt did not draw a page, and names the accounts its templates post to.
