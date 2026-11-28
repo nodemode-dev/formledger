@@ -18,6 +18,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/crypt"
 	"github.com/nodemode-ai/formledger/internal/nowindow"
+	"github.com/nodemode-ai/formledger/internal/printout"
 	"github.com/nodemode-ai/formledger/internal/server"
 	"github.com/nodemode-ai/formledger/internal/snapshot"
 	"github.com/nodemode-ai/formledger/internal/startup"
@@ -40,6 +41,12 @@ func run(args []string) int {
 		return cli.Run(args[1:], os.Stdout, os.Stderr)
 	case "report":
 		return snapshot.Main(args[1:], os.Stdout, os.Stderr)
+	case "formtxt-template":
+		if err := printout.TemplateCommand(args[1:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "formledger:", err)
+			return 2
+		}
+		return 0
 	case "keygen":
 		fmt.Println(crypt.Generate())
 		return 0
@@ -205,6 +212,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  serve                 run the server (default)")
 	fmt.Fprintln(w, "  cli <command>         ledger commands against the running server (formledger cli --help)")
 	fmt.Fprintln(w, "  report snapshot       write a plain read-only SQLite snapshot (--out FILE, --force; server stopped)")
+	fmt.Fprintln(w, "  formtxt-template      write FormLedger's invoice template for FormTxt (--out FILE, default formledger-invoice.ftxt)")
 	fmt.Fprintln(w, "  keygen                print a new at-rest encryption key")
 	fmt.Fprintln(w, "  encrypt               encrypt an existing plain ledger with FORMLEDGER_KEY_FILE (server stopped)")
 	fmt.Fprintln(w, "  version               print the version")
