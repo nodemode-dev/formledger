@@ -17,13 +17,26 @@ import (
 //go:embed formtxt_invoice.json
 var invoiceTemplate []byte
 
-const InvoiceTemplateTitle = "FormLedger invoice template"
+//go:embed formtxt_statement.json
+var statementTemplate []byte
 
-const TemplateUsage = "formtxt-template [--out FILE]"
+const TemplateUsage = "formtxt-template [invoice|statement] [--out FILE]"
 
-var shipped = map[string]string{"invoice": InvoiceTemplateTitle}
+type shippedTemplate struct {
+	title string
+	doc   []byte
+}
 
-func InvoiceTemplate() ([]byte, error) {
+var shipped = map[string]shippedTemplate{
+	"invoice":   {"FormLedger invoice template", invoiceTemplate},
+	"statement": {"FormLedger statement template", statementTemplate},
+}
+
+func Template(kind string) ([]byte, error) {
+	t, ok := shipped[kind]
+	if !ok {
+		return nil, errors.New("FormLedger ships a FormTxt template for invoice and statement only")
+	}
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	mt, err := z.CreateHeader(&zip.FileHeader{Name: "mimetype", Method: zip.Store, Modified: time.Unix(0, 0).UTC()})
@@ -37,7 +50,7 @@ func InvoiceTemplate() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err = doc.Write(invoiceTemplate); err != nil {
+	if _, err = doc.Write(t.doc); err != nil {
 		return nil, err
 	}
 	if err = z.Close(); err != nil {
@@ -47,7 +60,7 @@ func InvoiceTemplate() ([]byte, error) {
 }
 
 func TemplateCommand(args []string, stdout io.Writer) error {
-	file := "formledger-invoice.ftxt"
+	kind, file := "invoice", ""
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
 		case a == "--out" && i+1 < len(args):
@@ -55,11 +68,16 @@ func TemplateCommand(args []string, stdout io.Writer) error {
 			file = args[i]
 		case len(a) > 6 && a[:6] == "--out=":
 			file = a[6:]
+		case a == "invoice" || a == "statement":
+			kind = a
 		default:
 			return errors.New("usage: " + TemplateUsage)
 		}
 	}
-	data, err := InvoiceTemplate()
+	if file == "" {
+		file = "formledger-" + kind + ".ftxt"
+	}
+	data, err := Template(kind)
 	if err != nil {
 		return err
 	}
@@ -71,15 +89,16 @@ func TemplateCommand(args []string, stdout io.Writer) error {
 		return err
 	}
 	abs, _ := filepath.Abs(file)
-	_, err = fmt.Fprintf(stdout, "wrote %s\nOpen it in FormTxt with File > Open or import file. FormLedger then finds the document named %q by itself.\n", abs, InvoiceTemplateTitle)
+	_, err = fmt.Fprintf(stdout, "wrote %s\nOpen it in FormTxt with File > Open or import file. FormLedger then finds the document named %q by itself.\n", abs, shipped[kind].title)
 	return err
 }
 
 func findShipped(base, kind string) (string, error) {
-	title, ok := shipped[kind]
+	t, ok := shipped[kind]
 	if !ok {
 		return "", ErrUnavailable
 	}
+	title := t.title
 	resp, err := (&http.Client{Timeout: 13 * time.Second}).Get(base + "/api/documents")
 	if err != nil {
 		return "", ErrUnavailable
@@ -105,7 +124,7 @@ func findShipped(base, kind string) (string, error) {
 		}
 	}
 	if id == "" {
-		return "", refused{"FormTxt holds no document named " + title + ", so FormLedger drew the plain page. Run ./formledger formtxt-template, open the file it writes in FormTxt with File > Open or import file, then print again."}
+		return "", refused{"FormTxt holds no document named " + title + ", so FormLedger drew the plain page. Run ./formledger formtxt-template " + kind + ", open the file it writes in FormTxt with File > Open or import file, then print again."}
 	}
 	return id, nil
 }

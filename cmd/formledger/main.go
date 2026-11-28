@@ -212,7 +212,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  serve                 run the server (default)")
 	fmt.Fprintln(w, "  cli <command>         ledger commands against the running server (formledger cli --help)")
 	fmt.Fprintln(w, "  report snapshot       write a plain read-only SQLite snapshot (--out FILE, --force; server stopped)")
-	fmt.Fprintln(w, "  formtxt-template      write FormLedger's invoice template for FormTxt (--out FILE, default formledger-invoice.ftxt)")
+	fmt.Fprintln(w, "  formtxt-template      write FormLedger's invoice (or statement) template for FormTxt (--out FILE, default formledger-KIND.ftxt)")
 	fmt.Fprintln(w, "  keygen                print a new at-rest encryption key")
 	fmt.Fprintln(w, "  encrypt               encrypt an existing plain ledger with FORMLEDGER_KEY_FILE (server stopped)")
 	fmt.Fprintln(w, "  version               print the version")
