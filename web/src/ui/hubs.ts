@@ -1,5 +1,6 @@
 import { h } from "./dom";
 import { iconNode } from "./icons";
+import { keyFacts } from "./key-notice";
 import { VIEW_ABOUT } from "./view-about";
 import { VIEW_ICONS } from "./view-icons";
 import type { ViewDef, ViewGroup } from "./views";
@@ -41,7 +42,7 @@ function hub(id: string, title: string, group: ViewGroup, screens: readonly HubS
     title,
     group,
     nav: false,
-    mount(host) {
+    mount(host, ctx) {
       const grid = h("div", { class: "hub" });
       for (const s of screens) {
         const mark = h("span", { class: "hub__icon" });
@@ -58,6 +59,7 @@ function hub(id: string, title: string, group: ViewGroup, screens: readonly HubS
         );
       }
       host.append(grid);
+      if (id === "setup") host.append(keyFacts(ctx.engine));
     },
   };
 }
