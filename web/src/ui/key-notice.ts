@@ -17,7 +17,7 @@ export function keyOf(me: Me | null | undefined): KeyState | null {
 }
 
 const PANEL =
-  "position:fixed;inset-block-end:var(--space-6);inset-inline-start:var(--space-6);z-index:var(--z-popover);inline-size:min(28rem,calc(100vw - 2 * var(--space-6)));" +
+  "position:fixed;inset-block-end:var(--space-6);inset-inline-end:var(--space-6);z-index:var(--z-popover);inline-size:min(28rem,calc(100vw - 2 * var(--space-6)));" +
   "padding:var(--space-4);background:var(--surface);border:1px solid var(--border-strong);border-inline-start:3px solid var(--warning);border-radius:var(--radius);" +
   "display:grid;gap:var(--space-2);font-size:var(--text-sm);color:var(--text)";
 
