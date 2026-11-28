@@ -79,8 +79,15 @@ func (f formtxt) Statement(s *Statement) ([]byte, error) {
 
 func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
 	base, template := formtxtBase(), formtxtTemplate(kind)
-	if base == "" || template == "" {
+	if base == "" {
 		return nil, ErrUnavailable
+	}
+	if template == "" {
+		found, err := findShipped(base, kind)
+		if err != nil {
+			return nil, err
+		}
+		template = found
 	}
 	dir, err := os.MkdirTemp("", "formledger-print-")
 	if err != nil {
