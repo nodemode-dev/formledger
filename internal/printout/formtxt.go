@@ -95,11 +95,11 @@ func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
 	if err != nil {
 		return nil, ErrUnavailable
 	}
-	resp, err := (&http.Client{Timeout: 100 * time.Second}).Post(base+"/api/reports/run", "application/json", bytes.NewReader(body))
+	resp, err := (&http.Client{Timeout: 13 * time.Second}).Post(base+"/api/reports/run", "application/json", bytes.NewReader(body))
 	if err != nil {
 		var late interface{ Timeout() bool }
 		if errors.As(err, &late) && late.Timeout() {
-			return nil, refused{"FormTxt did not answer within 100 seconds, so FormLedger drew the plain page. If FormTxt is asking Allow outside agents?, answer it and print again."}
+			return nil, refused{"FormTxt did not answer within 13 seconds, so FormLedger drew the plain page. If FormTxt is asking Allow outside agents?, answer it and print again."}
 		}
 		return nil, ErrUnavailable
 	}
