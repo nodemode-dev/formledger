@@ -1,6 +1,7 @@
 import type { Engine } from "../engine";
 import type { Me } from "../engine/session";
 import { byId, h, setText } from "./dom";
+import "../styles/key-notice.css";
 
 export interface KeyState {
   encrypted: boolean;
@@ -16,23 +17,18 @@ export function keyOf(me: Me | null | undefined): KeyState | null {
   return (me as KeyMe).key ?? null;
 }
 
-const PANEL =
-  "position:fixed;inset-block-end:var(--space-6);inset-inline-end:var(--space-6);z-index:var(--z-popover);inline-size:min(28rem,calc(100vw - 2 * var(--space-6)));" +
-  "padding:var(--space-4);background:var(--surface);border:1px solid var(--border-strong);border-inline-start:3px solid var(--warning);border-radius:var(--radius);" +
-  "display:grid;gap:var(--space-2);font-size:var(--text-sm);color:var(--text)";
-
 export function mountKeyNotice(engine: Engine): void {
-  const path = h("code", { attrs: { style: "overflow-wrap:anywhere;font-size:var(--text-xs)" } });
-  const confirm = h("button", { class: "btn btn--primary", attrs: { type: "button", style: "justify-self:start" }, text: "I have backed up the key" });
+  const path = h("code", { class: "keynote__path" });
+  const confirm = h("button", { class: "btn btn--primary keynote__ok", attrs: { type: "button" }, text: "I have backed up the key" });
   const panel = h(
     "aside",
-    { attrs: { role: "region", "aria-label": "Back up your encryption key", "data-ref": "key-notice", style: PANEL, hidden: "" } },
+    { class: "keynote", attrs: { role: "region", "aria-label": "Back up your encryption key", "data-ref": "key-notice", hidden: "" } },
     h("strong", { text: "Your books are encrypted. Back up the key." }),
     h("span", { text: "FormLedger made this key and keeps it in:" }),
     path,
     h("span", { text: "Losing the key loses the books: without it nobody can read this ledger, not even you." }),
     h("span", {
-      attrs: { style: "color:var(--text-muted)" },
+      class: "keynote__how",
       text: "Copy that file to a password manager (open it in a text editor and save the one line as a secure note) or to an offline drive kept apart from this computer.",
     }),
     confirm,
@@ -58,15 +54,15 @@ export function mountKeyNotice(engine: Engine): void {
 }
 
 export function keyFacts(engine: Engine): HTMLElement {
-  const row = (label: string, value: HTMLElement) => h("div", { attrs: { style: "display:contents" } }, h("dt", { attrs: { style: "color:var(--text-muted)" }, text: label }), value);
-  const enc = h("dd", { attrs: { style: "margin:0" } });
-  const where = h("dd", { attrs: { style: "margin:0;overflow-wrap:anywhere" } });
-  const backed = h("dd", { attrs: { style: "margin:0" } });
+  const row = (label: string, value: HTMLElement) => h("div", { class: "keyfacts__row" }, h("dt", { class: "keyfacts__label", text: label }), value);
+  const enc = h("dd", { class: "keyfacts__value" });
+  const where = h("dd", { class: "keyfacts__value" });
+  const backed = h("dd", { class: "keyfacts__value" });
   const box = h(
     "section",
-    { attrs: { "aria-label": "Encryption", "data-ref": "key-facts", style: "margin-block-start:var(--space-6);display:grid;gap:var(--space-2);font-size:var(--text-sm)" } },
+    { class: "keyfacts", attrs: { "aria-label": "Encryption", "data-ref": "key-facts" } },
     h("strong", { text: "Encryption" }),
-    h("dl", { attrs: { style: "display:grid;grid-template-columns:max-content 1fr;gap:var(--space-1) var(--space-4);margin:0" } }, row("Books", enc), row("Key file", where), row("Backed up", backed)),
+    h("dl", { class: "keyfacts__list" }, row("Books", enc), row("Key file", where), row("Backed up", backed)),
   );
   engine.state.watch(
     "me",
