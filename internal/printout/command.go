@@ -91,6 +91,9 @@ func Command(args []string, out io.Writer) error {
 		return fmt.Errorf("print %s %s answered %d: %s", pos[0], pos[1], resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	fmt.Fprintf(os.Stderr, "printed by the %s renderer\n", resp.Header.Get("X-FormLedger-Renderer"))
+	if note, err := url.PathUnescape(resp.Header.Get("X-FormLedger-Renderer-Note")); err == nil && note != "" {
+		fmt.Fprintln(os.Stderr, note)
+	}
 	if file == "" {
 		_, err = out.Write(body)
 		return err

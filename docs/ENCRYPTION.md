@@ -1,8 +1,8 @@
 # Encryption at rest
 
-FormLedger can encrypt its data directory at rest with a 256-bit key that you hold outside the data directory. The wiring is ported from form.md (`internal/crypt/key.go`, `internal/cryptvfs/vfs.go`, `internal/store/store.go`, `internal/ops/encrypt.go`, `cmd/form-md/main.go`, `cmd/form-md/tool.go` and `.docs/wiki/Encryption.md`), changing only names. As in form.md, encryption is on when FormLedger is given a key and off when it is not.
+FormLedger can encrypt its data directory at rest with a 256-bit key that you hold outside the data directory. The wiring is ported from form.md (`internal/crypt/key.go`, `internal/cryptvfs/vfs.go`, `internal/store/store.go`, `internal/ops/encrypt.go`, `cmd/form-md/main.go`, `cmd/form-md/tool.go` and `.docs/wiki/Encryption.md`), changing only names. On a server, as in form.md, encryption is on when FormLedger is given a key and off when it is not. The desktop app makes and keeps its own key, so a desktop ledger is always encrypted (below).
 
-**There is no recovery without the key.** If the key is lost, the ledger cannot be read by anyone, including you. Back the key up before you put data in.
+**Losing the key loses the books.** There is no recovery without the key: if it is lost, the ledger cannot be read by anyone, including you. Back the key up before you put data in (see "Backing up the key").
 
 ## What is encrypted, and with what
 
@@ -21,7 +21,7 @@ The database, WAL and journal keys and the key check are derived from the one ma
 - The WAL file header and each WAL frame header, and the `-shm` file.
 - Tampering is not detected as such: XTS carries no authentication tag, so a page changed on disk decrypts to noise, which SQLite reports as a damaged database.
 - Anything outside the data directory: memory, network traffic (use TLS), and any snapshot you write (below).
-- Copies made before encryption was turned on. `formledger encrypt` converts only the data directory.
+- Copies made before encryption was turned on, and the `formledger-plain-copy-*.db` that `formledger encrypt` keeps.
 
 ## Where the key is
 
@@ -32,7 +32,23 @@ FormLedger looks for the key in this order:
 
 With neither, the ledger is stored plain and the server says so at start: `at-rest encryption off`. The key file holds 32 bytes written as 64 hex characters or as base64.
 
-**On a desktop**, as in form.md, nothing makes a key for you. Make one and keep it outside the data directory, readable only by you:
+**In the desktop app**, the app keeps its own key. When it starts its server and no `FORMLEDGER_KEY_FILE` is set, it hands the server `FORMLEDGER_KEY_HOME`, the app's own data folder (not the `~/FormLedger` books folder). The server then:
+
+1. makes `formledger.key` in that folder once, readable and writable by you only (mode 0600 on macOS and Linux; on Windows the folder is under your user profile, which only your account can read), and logs `made this computer's FormLedger key` with the path and the warning that losing the key loses the books;
+2. uses that same key on every later start;
+3. if the books folder still holds a plain ledger from an earlier version, encrypts it before opening, keeping the plain database beside it as described in "Turning it on for an existing ledger", and logs where the copy is.
+
+A fresh desktop install is therefore encrypted from its first database. (In this build the server side was run and checked; the shell's line that passes the folder, `engine_start::key_home` in `src-tauri/src/main.rs`, is written but the desktop app was not compiled for this version.) Where the app data folder is:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/[app identifier]/` |
+| Linux | `~/.local/share/[app identifier]/` |
+| Windows | `%APPDATA%\[app identifier]\` |
+
+The app identifier is `identifier` in `src-tauri/tauri.conf.json`, today `ai.nodemode.formledger`. Set `FORMLEDGER_KEY_FILE` before starting the app to use a key of your own instead; the app then makes none.
+
+**Running the server yourself on a desktop**, make a key and keep it outside the data directory, readable only by you:
 
 ```
 formledger keygen > ~/formledger.key && chmod 600 ~/formledger.key
@@ -51,6 +67,14 @@ LoadCredential=formledger.key:/etc/formledger/formledger.key
 
 Copy the key file to somewhere that is not the data directory and not the same disk: a password manager or an offline drive. A backup of the data directory without the key is useless; a key kept beside the data directory protects nothing.
 
+The key is one line of 64 hex characters, so it can be kept as text:
+
+- **Password manager:** open the key file in a text editor (on the desktop, the `formledger.key` in the app data folder above), copy the line into a secure note, and check that the note shows the same 64 characters.
+- **Offline drive:** copy the file, for example `cp ~/.local/share/[app identifier]/formledger.key /media/usb/`, and keep the drive apart from the computer.
+- **To restore:** put the file back where it was with mode 0600 (`chmod 600 formledger.key`), or point `FORMLEDGER_KEY_FILE` at it.
+
+Back the key up again only if you replace it; it never changes on its own. Every backup of the books (`~/FormLedger`) needs that key to open.
+
 ## Turning it on for an existing ledger
 
 A key given to a plain ledger is refused, so a plain ledger is never opened as if it were encrypted:
@@ -65,7 +89,18 @@ Stop FormLedger, then run:
 FORMLEDGER_KEY_FILE=~/formledger.key formledger encrypt
 ```
 
-It copies the database with `VACUUM INTO` to `formledger.db.encrypting` through the encrypting VFS, opens the copy and runs `PRAGMA integrity_check`, and only when that says `ok` renames the copy over `formledger.db` and writes `encryption.json`. If anything fails, the copy is removed and the plain database is left as it was. As in form.md, the plain database is not kept after a successful swap: take a copy of the data directory first if you want one, and delete it once you have checked the encrypted ledger.
+It copies the database with `VACUUM INTO` to `formledger.db.encrypting` through the encrypting VFS, opens the copy and runs `PRAGMA integrity_check`, and only when that says `ok` renames the copy over `formledger.db` and writes `encryption.json`. If anything fails, the copy is removed and the plain database is left as it was.
+
+Unlike form.md, the old plain database is kept. Before the swap, `formledger encrypt` writes it with `VACUUM INTO` beside the ledger as `formledger-plain-copy-YYYY-MM-DD.db` (mode 0600). It never overwrites a copy that is already there: a second copy on the same day is `formledger-plain-copy-YYYY-MM-DD-2.db`, and so on. It then prints:
+
+```
+encrypted the database; start FormLedger with the same FORMLEDGER_KEY_FILE
+the old plain database was kept at: /path/to/data/formledger-plain-copy-2026-11-27.db
+This copy is NOT encrypted: anyone who can read the file can read your books. Delete it or move it somewhere safe once you are sure the encrypted ledger opens.
+Losing the key loses the books: without it nobody can read this ledger, not even you. Back the key file up now to a password manager or an offline drive.
+```
+
+Run on a ledger that is already encrypted with the same key, it changes nothing and says so. The plain copy is in the clear, like a snapshot: once the encrypted ledger opens with the key, delete the copy or move it somewhere as safe as the key.
 
 ## Missing or wrong key
 

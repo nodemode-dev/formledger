@@ -57,6 +57,12 @@ export function monthName(period: string, withYear = false): string {
   return withYear ? `${m} ${period.slice(0, 4)}` : m;
 }
 
+const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+function axisLabel(minor: number): string {
+  return COMPACT.format(Math.round(minor / 100));
+}
+
 function scale(values: number[]): { lo: number; hi: number } {
   let lo = Math.min(0, ...values);
   let hi = Math.max(0, ...values);
@@ -124,7 +130,7 @@ export function xyChart(kind: "bars" | "line", label: string, fmt: Fmt, area = f
       });
       fit(ticks, levels.length, () => svg("text", { class: "chart__tick", x: String(LEFT - 6), "text-anchor": "end", "dominant-baseline": "middle" })).forEach((t, i) => {
         t.setAttribute("y", y(levels[i] ?? 0).toFixed(1));
-        t.textContent = fmt(Math.round(levels[i] ?? 0));
+        t.textContent = axisLabel(levels[i] ?? 0);
       });
       const zy = y(0).toFixed(1);
       zero.setAttribute("y1", zy);

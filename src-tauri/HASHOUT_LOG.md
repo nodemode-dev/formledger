@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the Tauri 2 desktop shell (`src-tauri`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
-Current build version: v0.11.0
+Current build version: v0.12.0
 Last updated: 2026-11-26 (US Eastern) · the shell ported from form.md's src-tauri and renamed for FormLedger
 
 ---
@@ -324,3 +324,17 @@ The owner supplied the official artwork on 2026-11-26; the six originals (1024 p
 - logged: v0.10.0 · 2026-11-27
 
 Ported from form.md `src-tauri/src/menu.rs` and its wiring in `src-tauri/src/main.rs` (`manage(menu::Zoom)`, `on_menu_event(menu::handle)`). An item id `cmd:[command]` evaluates `window.__formledgerRun(command)` in the main window, which runs the window command of that id; `zoom:`, `app:reload` and `app:notices` are handled here. The Go menu lists every screen by `cmd:go.[view id]`; the window registers those commands in `web/src/ui/views.ts`. The menubar is still built on macOS only, as before. It has not been compiled: this sandbox has no GTK, so `cargo check` cannot run here.
+
+### src/engine_start.rs · key_home
+- refers-to: src/engine_start.rs :: KEY_HOME_ENV, key_home; src/main.rs :: start (not yet wired)
+- kind: todo
+- logged: v0.12.0 · 2026-11-27
+
+`key_home` returns the pair `FORMLEDGER_KEY_HOME` = the app's own data folder, or nothing when `FORMLEDGER_KEY_FILE` is set in the shell's environment. The server makes the key there once and encrypts the ledger (see internal/HASHOUT_LOG.md, desktop key). main.rs, owned by another slice, must add one line to the sidecar chain in `start`: `.envs(engine_start::key_home(handle.path().app_data_dir().ok()))`. Until it does, the desktop stays plain. engine_start.rs compiled alone with `rustc --crate-type lib`; main.rs and the crate were not compiled (no GTK here).
+
+### src/menu.rs, src/main.rs · menubar read line by line, Search on Cmd or Ctrl+P
+- refers-to: src/menu.rs :: build, item, screens, handle; src/main.rs :: main, start
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+Read against form.md's `menu.rs` and `main.rs` and the Tauri 2 menu builders it uses (`MenuItemBuilder::with_id`, `accelerator`, `build(app)`, `SubmenuBuilder` predefined items, `MenuBuilder::items`, `on_menu_event`, `MenuEvent::id`). Imports, types, builder calls and the handler are the same as form.md's apart from the `Submenu` import that `screens` needs and the `__formledgerRun` bridge name. Every `cmd:` id has a window command (the 26 `go.*` ids were each run through `__formledgerRun` on a built copy and each changed the route); `zoom:in`, `zoom:out`, `zoom:reset`, `app:reload` and `app:notices` are matched in `handle`, and the match has no arm without an item. Following form.md, Cmd or Ctrl+P is File > Search, which opens the palette (the window's Search button does the same); Print moved to Cmd or Ctrl+Alt+P, which form.md does not use; File's second "Find a Command..." without a key became that Search item, and Help keeps "Find a Command..." on Cmd or Ctrl+Shift+P. "Write Snapshot" lost its ellipsis because it now writes at once. `start` now passes `engine_start::key_home` to the sidecar with `.envs`. Not compiled: `cargo check --offline` in a private copy stopped at dependency resolution (no `tauri` crate in the local registry), before any source was read.

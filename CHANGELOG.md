@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.12.0
+
+FormLedger writes a snapshot from the window, keeps its own key on the desktop, tells you when FormTxt did not draw a page, and names the accounts its templates post to.
+
+### New
+- **Write snapshot** in the menubar and the command palette writes the snapshot at once, into a `snapshots` folder inside the data folder, and says where it is and how many tables and rows it holds. Only the owner can write one.
+- **A key of its own:** with `FORMLEDGER_KEY_HOME` set and no key file given, the server makes a key once, keeps it there and encrypts the ledger from then on, converting an existing plain ledger on first start. The desktop app is written to set this to its app data folder.
+- **Template cards name their accounts,** for example "Posts to 4100 Sales · 4900 Other income", read from your chart of accounts.
+
+### Improved
+- **Printing through FormTxt:** when FormTxt does not draw the page, `cli print` says why under the "printed by" line, for example that FormTxt needs its window open and outside agents allowed, or that it has no such template. FormLedger waits 100 seconds for FormTxt, up from 45.
+- **Dashboards** sit closer to form.md's: larger figures on the number cards, short labels on the value axis (2K, not 2000.00), and the same card corners.
+- **The command palette** keeps its columns still while you type.
+
+### Changed
+- **Ctrl or Cmd+P opens Search,** as in form.md. Print is Ctrl or Cmd+Alt+P.
+- **`formledger encrypt` keeps a plain copy** of the old database beside it, named `formledger-plain-copy-` and the date, and never overwrites an earlier copy. That copy is not encrypted: delete or move it once the encrypted ledger opens.
+
+### Fixed
+- The templates screen no longer moves a line on each card as the names arrive.
+- A print that FormTxt refused used to fall back to the plain page without a word.
+
+### Known issues
+- Losing the key loses the books. Back the key file up; `docs/ENCRYPTION.md` says how. On the desktop the first-run warning is in the server's log, not in the window.
+- FormLedger ships no FormTxt template. You make one in FormTxt and set `FORMLEDGER_FORMTXT_TEMPLATE_INVOICE` to its id (`docs/PRINT.md`).
+- A document started from a template does not show the account each line posts to.
+- The short axis labels on charts assume a currency with two decimal places.
+- The top bar's title moves slightly as the dashboards screen loads.
+
+### Under the hood
+- Checked for this version: an invoice was drawn by FormTxt 0.38.0 and, with FormTxt stopped, by the plain renderer. Not run: the desktop app and its menubar were not compiled, and nothing ran on macOS or Windows.
+
 ## 0.11.0
 
 FormLedger gets dashboards with charts, document templates, a short sidebar with a command palette and a full menubar, and encryption at rest.

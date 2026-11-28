@@ -2,6 +2,7 @@ import type { Engine, Health } from "../engine";
 import { money } from "../engine/format";
 import { byId, delayedIndicator, h, ref, setAttr, setText } from "./dom";
 import { openPalette } from "./command-palette";
+import { writeSnapshot } from "./snapshot-action";
 import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { hashFor, mountViews } from "./views";
@@ -302,9 +303,7 @@ function bindCommands(engine: Engine): void {
     else toast({ tone: "info", message: "This screen has nothing to export. Open a list or a report first." });
   });
   add("file.print", "Print", "File", () => window.print());
-  add("file.snapshot", "Write snapshot", "File", () =>
-    toast({ tone: "info", message: "A snapshot is written from the command line: formledger snapshot [file]." }),
-  );
+  add("file.snapshot", "Write snapshot", "File", () => void writeSnapshot(engine));
   add("nav.back", "Back", "View", () => history.back());
   add("nav.forward", "Forward", "View", () => history.forward());
   add("shell.toggleSidebar", "Toggle sidebar", "View", () => {
@@ -321,14 +320,15 @@ function bindCommands(engine: Engine): void {
     applyTheme(next);
   });
   add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>
-    toast({ tone: "info", message: "Find a command: Ctrl or Cmd+Shift+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Back and forward: Ctrl or Cmd+[ and ]." }),
+    toast({ tone: "info", message: "Search: Ctrl or Cmd+P. Find a command: Ctrl or Cmd+Shift+P. Print: Ctrl or Cmd+Alt+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Back and forward: Ctrl or Cmd+[ and ]." }),
   );
   ref<HTMLButtonElement>("nav-search").addEventListener("click", () => engine.commands.run("palette.open"));
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
-    if (!mod || e.altKey) return;
+    if (!mod) return;
     const k = e.key.toLowerCase();
-    const id = e.shiftKey && k === "p" ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : null;
+    const p = e.code === "KeyP";
+    const id = e.altKey ? (p && !e.shiftKey ? "file.print" : null) : p ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : null;
     if (!id || !inApp()) return;
     e.preventDefault();
     engine.commands.run(id);

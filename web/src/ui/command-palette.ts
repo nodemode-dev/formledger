@@ -223,7 +223,7 @@ const KEYS: Record<string, string> = {
   "shell.theme.toggle": MAC ? "⇧⌘L" : "Ctrl+Shift+L",
   "nav.back": MAC ? "⌘[" : "Ctrl+[",
   "nav.forward": MAC ? "⌘]" : "Ctrl+]",
-  "file.print": MAC ? "⌘P" : "Ctrl+P",
+  "file.print": MAC ? "⌥⌘P" : "Ctrl+Alt+P",
 };
 
 let palette: Palette | null = null;

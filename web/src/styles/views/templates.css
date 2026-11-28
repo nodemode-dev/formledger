@@ -300,8 +300,8 @@
 
 .tplcard__text {
   display: grid;
+  grid-template-rows: var(--control) repeat(2, calc(var(--text-xs) * var(--leading)));
   gap: 2px;
-  block-size: calc(var(--control) + var(--text-xs) * var(--leading));
   padding: 0 var(--space-2);
 }
 
@@ -318,7 +318,8 @@
   block-size: var(--control);
 }
 
-.tplcard__meta {
+.tplcard__meta,
+.tplcard__accts {
   overflow: hidden;
   font-size: var(--text-xs);
   color: var(--text-faint);
@@ -349,7 +350,8 @@
 }
 
 .tplcard.is-pending .tplcard__name,
-.tplcard.is-pending .tplcard__meta {
+.tplcard.is-pending .tplcard__meta,
+.tplcard.is-pending .tplcard__accts {
   background: var(--hover);
   border-radius: var(--radius-xs);
 }

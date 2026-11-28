@@ -30,6 +30,7 @@ interface Card {
   total: HTMLElement;
   name: HTMLElement;
   meta: HTMLElement;
+  accts: HTMLElement;
   flag: HTMLElement;
   use: HTMLButtonElement;
   edit: HTMLButtonElement;
@@ -46,6 +47,20 @@ function btn(label: string, cls: string): HTMLButtonElement {
 
 function money(n: number, currency: string): string {
   return currency ? `${formatMoney(n)} ${currency}` : formatMoney(n);
+}
+
+function accountLabel(l: { account?: string | undefined; accountName?: string | undefined }): string {
+  if (!l.account) return "";
+  return l.accountName ? `${l.account} ${l.accountName}` : l.account;
+}
+
+function accountsOf(t: Template): string {
+  const seen = new Set<string>();
+  for (const l of t.lines) {
+    const label = accountLabel(l as { account?: string; accountName?: string });
+    if (label) seen.add(label);
+  }
+  return [...seen].join(" · ");
 }
 
 function makeCard(): Card {
@@ -69,6 +84,7 @@ function makeCard(): Card {
   const name = h("span", { class: "tplcard__name" });
   const rename = h("input", { class: "input tplcard__rename", attrs: { type: "text", maxlength: "120", "aria-label": "Template name", hidden: "" } });
   const meta = h("span", { class: "tplcard__meta" });
+  const accts = h("span", { class: "tplcard__accts" });
   const use = h("button", { class: "btn btn--primary tplcard__use", attrs: { type: "button" }, text: "Use" });
   const edit = btn("Edit", "tplcard__edit");
   const dup = btn("Duplicate", "tplcard__dup");
@@ -77,10 +93,10 @@ function makeCard(): Card {
     "article",
     { class: "tplcard is-pending", attrs: { "aria-busy": "true" } },
     h("div", { class: "tplcard__thumb" }, mini, flag),
-    h("div", { class: "tplcard__text" }, name, rename, meta),
+    h("div", { class: "tplcard__text" }, name, rename, meta, accts),
     h("div", { class: "tplcard__actions" }, use, dup, edit, del),
   );
-  return { el, kind, party, rows, total, name, meta, flag, use, edit, dup, del, rename, t: null, armed: false };
+  return { el, kind, party, rows, total, name, meta, accts, flag, use, edit, dup, del, rename, t: null, armed: false };
 }
 
 function writeCard(c: Card, t: Template, canWrite: boolean): void {
@@ -96,11 +112,15 @@ function writeCard(c: Card, t: Template, canWrite: boolean): void {
     const l = t.lines[i];
     r.row.classList.toggle("is-empty", !l);
     setText(r.desc, l ? l.description || l.item || "" : "");
+    setAttr(r.row, "title", l ? accountLabel(l as { account?: string; accountName?: string }) || null : null);
     setText(r.amt, l ? (l.currentPrice ? "current price" : money(lineTotal(l), t.currency)) : "");
   });
   setText(c.total, money(t.lines.reduce((s, l) => s + lineTotal(l), 0), t.currency));
   setText(c.name, t.name);
   setText(c.meta, `${KIND_LABELS[t.kind]} · ${t.lines.length} ${t.lines.length === 1 ? "line" : "lines"}`);
+  const accts = accountsOf(t);
+  setText(c.accts, accts ? `Posts to ${accts}` : "Posts to item accounts");
+  setAttr(c.accts, "title", accts || null);
   setText(c.flag, t.builtIn ? "Built in" : "Yours");
   setAttr(c.flag, "data-tone", t.builtIn ? "builtin" : "own");
   setText(c.del, "Delete");

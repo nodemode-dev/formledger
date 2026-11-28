@@ -79,10 +79,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(app, "cmd:new.paymentOut", "Make Payment", None)?)
         .separator()
         .item(&item(app, "cmd:file.exportCsv", "Export CSV...", None)?)
-        .item(&item(app, "cmd:file.print", "Print...", Some("CmdOrCtrl+P"))?)
-        .item(&item(app, "cmd:file.snapshot", "Write Snapshot...", None)?)
+        .item(&item(app, "cmd:file.print", "Print...", Some("CmdOrCtrl+Alt+P"))?)
+        .item(&item(app, "cmd:file.snapshot", "Write Snapshot", None)?)
         .separator()
-        .item(&item(app, "cmd:palette.open", "Find a Command...", None)?)
+        .item(&item(app, "cmd:palette.open", "Search...", Some("CmdOrCtrl+P"))?)
         .separator()
         .close_window()
         .build()?;

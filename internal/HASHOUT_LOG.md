@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.11.0
+Current build version: v0.12.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1847,3 +1847,31 @@ Revenue, expenses and profit use the statements' filter (`counted`) per month, s
 - logged: v0.10.0 · 2026-11-27
 
 Built-in templates live in Go, not in the table, so an upgraded database gets them without a data migration and they can never be changed; their ids start with `builtin-` and change or delete answers 409. Every route is behind `reports.read`; writing and `use` then check `sales.draft` or `purchase.draft` for the template's kind (and, on change, for the stored kind too). Lines are a JSON column because a template is read and written whole. Built-in free lines name 4100, 4900, 5100 and 5200: the starter chart's 4000 and 6000 are groups and a line cannot post to a group. `use` never writes; `currentPrice` takes the item's sale price for purchase templates too, since items carry no purchase price.
+
+### templates/template.go · Account names on template lines
+- refers-to: internal/templates/template.go :: Line.AccountName, Service.accountNames, nameLines, Service.Get, Service.List, Service.Use, clean
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+`accountName` is read from `accounts` by code on every `Get`, `List` and `use`, never stored: `clean` blanks it before a write, so a renamed chart account shows its new name at once and no template carries a stale one. `nameLines` copies the line slice so the shared built-in list is never changed. A code the chart does not hold gets no name and the screen shows the bare code. With the starter chart the four codes read 4100 Sales, 4900 Other income, 5100 Purchases and cost of sales, 5200 Freight in.
+
+### internal/crypt/home.go, internal/store/encrypt.go · desktop key and the kept plain copy
+- refers-to: internal/crypt/home.go :: EnsureHome, HomeKeyName, LossWarning; internal/store/encrypt.go :: Encrypt, PlainCopyNote, plainCopyName; internal/config/config.go :: KeyHome, Vars (KEY_HOME); cmd/formledger/main.go :: serve, encrypt; src-tauri/src/engine_start.rs :: KEY_HOME_ENV, key_home
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+The owner said yes to both: the desktop app makes and keeps its own key, and `formledger encrypt` keeps a plain copy (a break from form.md, which keeps none). The seam is `FORMLEDGER_KEY_HOME`, set only by the shell: with no key file and no systemd credential, `serve` calls `EnsureHome`, which makes `formledger.key` once with `O_EXCL` and mode 0600 (a lost race reads the winner's file), then, if the data folder holds a plain ledger, runs `Encrypt` before `crypt.Load`, inside the data-folder claim. A configured key always wins and the home is then ignored. The copy is `VACUUM INTO` with the default VFS after the WAL checkpoint, so it is a whole plain database, mode 0600, named `formledger-plain-copy-YYYY-MM-DD.db` in local time with `-2`, `-3` when taken; it is removed again if any later step fails. `Encrypt` returns an empty path when the folder was already encrypted with the same key. On Windows the 0600 mode only clears write bits for others; the protection there is the user profile folder's own access list. Proven by starting the binary as main.rs would, twice, on a fresh folder and on a plain one with a planted copy name.
+
+### internal/snapshot/route.go · Write Snapshot from the window
+- refers-to: internal/snapshot/route.go :: Module, Mount, written; internal/server/server.go :: Build (snapshot.Module); internal/snapshot/snapshot.go :: Write
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+`POST /api/snapshot` is behind `settings.manage`, so only the owner can take a whole copy of the books; an app token is refused by `Require` like any other session-only write would be. The server never takes a path from the request: it writes `formledger-snapshot-YYYY-MM-DD-HHMMSS.sqlite` (Eastern time, to the second) into a `snapshots` folder it makes inside the data folder with mode 0700, so no caller can aim it at another file, and the second-level name plus a `TryLock` (409 `snapshot_busy`) keep two clicks from meeting on one file. Writing to the data folder rather than streaming a download fits the CLI's `Write` as is and keeps the file on the machine that holds the ledger; netguard is not involved because nothing is fetched. The answer is 201 with `file`, `folder`, the absolute `path`, `tables` (name and rows, sorted) and the summed `rows`. On the seeded ledger it wrote 13 tables and 90 rows; Python's sqlite3 read the same counts, plus `sqlite_stat1` and `sqlite_stat4` left by ANALYZE, which are not counted.
+
+### internal/printout/formtxt.go · FormTxt really drew an invoice
+- refers-to: internal/printout/formtxt.go :: run, refused; internal/printout/document.go :: pick, Render, RenderStatement; internal/printout/module.go :: Mount, setNote; internal/printout/command.go :: Command
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+Run against a copy of FormTxt 0.38.0 (engine on 8504, its window built from its own frontend and opened in headless Chrome). The route, the `records` payload, `mode list`, `format pdf` and the fresh `out` path were right as written; FormTxt answered 200 and the page came out with every merge field filled. What was wrong was the silence: a template id FormTxt does not hold came back 404 and FormLedger printed plain with no word why, and a 403 did the same. `refused` carries a sentence and still `Is` `ErrUnavailable`, so the chain falls through unchanged; `pick` keeps the first such sentence and the route sends it path-escaped in `X-FormLedger-Renderer-Note`, because a header cannot hold every character a FormTxt detail may contain. The wait went from 45 to 100 seconds: the first print blocks on FormTxt's Allow question (FormTxt waits up to 180 seconds and withdraws the question when the caller hangs up), and 100 stays inside `cli print`'s two minute client. Always allow all outside agents saved `agentsAllowed: true` in FormTxt's data-folder `settings.json`; no system password store is involved, so the sandbox had nothing to refuse.

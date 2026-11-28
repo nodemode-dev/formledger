@@ -29,6 +29,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/reports"
 	"github.com/nodemode-ai/formledger/internal/sales"
 	"github.com/nodemode-ai/formledger/internal/salesflow"
+	"github.com/nodemode-ai/formledger/internal/snapshot"
 	"github.com/nodemode-ai/formledger/internal/static"
 	"github.com/nodemode-ai/formledger/internal/stock"
 	"github.com/nodemode-ai/formledger/internal/store"
@@ -74,6 +75,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		reports.Module(accounts),
 		sales.Module(accounts),
 		salesflow.Module(st, accounts),
+		snapshot.Module(accounts),
 		stock.Module(st, accounts),
 		suppliers.Module(st, accounts),
 		taxrates.Module(accounts),

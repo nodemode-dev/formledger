@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.11.0
+Current build version: v0.12.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -712,3 +712,24 @@ Ported from form.md `web/src/ui/bar-chart.ts` (the reuse-in-place `svg` and rect
 - logged: v0.10.0 · 2026-11-27
 
 Ported from form.md `web/src/ui/templates-dialog.ts` (rail with search and category counts, card grid) and `web/src/styles/templates.css` (`.tplgal__*`, `.tplcard`, `.tplcard__flag`), as a page instead of a dialog and with token sizes. The gallery draws eight placeholder cards at final size before the list arrives and then writes into them; Edit and Delete keep their slot with `visibility` on built-in cards. Save as template and Print sit in the page head, not in `.df-actions`, so the action row cannot wrap and `.df-actions button` index 1 stays Post or Confirm; the name field lives in a fixed `30ch` box and Print is hidden with `visibility` on a new draft. A free line from a template keeps its account in a description-to-account map, because the line grid has no account column; the draft body sends it as `incomeAccount` or `expenseAccount`.
+
+### src/ui/views/templates.ts · Zero shift and named accounts on template cards
+- refers-to: src/ui/views/templates.ts :: accountLabel, accountsOf, makeCard, writeCard; src/styles/views/templates.css :: .tplcard__text, .tplcard__accts
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+The 0.00007 to 0.00033 shift came from `.tplcard__meta`: on a placeholder card the empty name span was zero high, so the meta line filled the stretch row and dropped 4 px when the names arrived. `.tplcard__text` now fixes its rows (a control-high name row and two text rows), which also reserves the new accounts line. That line reads "Posts to 4100 Sales · 4900 Other income" from `accountName`, which the server looks up from the chart on every read, so a renamed account shows its new name; the full list is the line's tooltip and each preview row carries its own account as a tooltip. A template whose lines all name items reads "Posts to item accounts". Checked under 4x CPU and the slowed network after a hard reload at 1400 by 900: layout shift 0 without input and 0 with input.
+
+### src/ui/parts/chart.ts, src/styles/views/dashboards.css · Dashboards measured against a running form.md
+- refers-to: src/ui/parts/chart.ts :: axisLabel, xyChart; src/styles/views/dashboards.css :: .dash__card, .kpi, .kpi__figure
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+Measured side by side at 1400 by 900, dark, against a form.md build run from a copy (its Sales dashboard template). Same on both sides: card padding 8 px and 12 px, card background, 1 px border at 0.075 white, 32 px head, 12.5 px semibold muted title, 11 px faint axis labels, dashed grid, 2 px line, 0.12 area. Different and changed: card radius was 14 px here against 12 px (now `--radius` plus `--radius-xs`); the KPI figure was 22 px at weight 600 against form.md's 40 px at 650 with -0.02em tracking (now `--text-title`, 650, the same tracking; 40 px does not fit a one-quarter card holding "1,852.20 USD"); the value axis printed "250.30" where form.md prints "$80K" (now compact figures from `Intl.NumberFormat`, assuming two minor digits, with hover readouts still exact). Left alone: form.md KPI body is 150 px against 132 px here (a taller card would push the second row down on every view), form.md draws point dots with value labels on line charts and puts the change figure beside the number, and form.md keeps its legend inside the SVG; each would add reserved height or restructure the card. Checked under 4x CPU and the slowed network after a hard reload at 1400 by 900: layout shift on the dashboards 0 without input and 0 with input; the only shift entry (0.0001) is the shell breadcrumb title.
+
+### src/ui/snapshot-action.ts, src/ui/command-palette.ts, src/styles/palette.css · Write Snapshot and the palette columns
+- refers-to: src/ui/snapshot-action.ts :: writeSnapshot; src/ui/command-palette.ts :: KEYS; src/styles/palette.css :: .cpal__row, .cpal__group, .cpal__keys
+- kind: rationale
+- logged: v0.12.0 · 2026-11-27
+
+`writeSnapshot` posts to `/api/snapshot` and shows one toast (id `snapshot`) only when the answer comes: the absolute path, the table count and the row count; a 403 reads "Only the owner can write a snapshot." A waiting toast was tried first and dropped: it grew from one line to four when the answer replaced it and moved by 0.00108. A second call while one runs is ignored. The `file.snapshot` command in `app.ts` still shows the old command-line hint until its owner points it at `writeSnapshot(engine)`; the check ran on a private copy with that change. Palette rows were `1fr auto auto`, so the group label moved sideways whenever the row's text or key hint changed (0.0001 with input while typing); the columns are now `1fr 12ch 10ch` with the group placed in the trailing column and the key hint ending against it. Print shows Cmd or Ctrl+Alt+P because Cmd or Ctrl+P now opens Search, as in form.md. Checked under 4x CPU and the slowed network at 1400 by 900, palette open, "snapshot" typed, Enter: layout shift 0 without input and 0 with input.

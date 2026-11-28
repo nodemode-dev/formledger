@@ -4,6 +4,7 @@ use std::time::Duration;
 
 pub const APP: &str = "FormLedger";
 pub const SHELL_ENV: &str = "FORMLEDGER_SHELL_PID";
+pub const KEY_HOME_ENV: &str = "FORMLEDGER_KEY_HOME";
 pub const ADDRESS_WAIT: Duration = Duration::from_secs(90);
 pub const EXIT_WAIT: Duration = Duration::from_secs(1);
 pub const BUSY_CODE: i32 = 2;
@@ -68,6 +69,14 @@ pub fn message(failure: &Failure, lines: &[String], log: Option<&Path>) -> Strin
         text.push_str(&path.to_string_lossy());
     }
     text
+}
+
+pub fn key_home(app_data: Option<PathBuf>) -> Option<(&'static str, PathBuf)> {
+    let configured = std::env::var_os("FORMLEDGER_KEY_FILE").is_some_and(|v| !v.is_empty());
+    if configured {
+        return None;
+    }
+    app_data.map(|folder| (KEY_HOME_ENV, folder))
 }
 
 pub fn keep(folder: &Path, lines: &[String]) -> Option<PathBuf> {

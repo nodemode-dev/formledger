@@ -25,6 +25,7 @@ type Line struct {
 	CurrentPrice  bool   `json:"currentPrice"`
 	TaxRate       string `json:"taxRate,omitempty"`
 	Account       string `json:"account,omitempty"`
+	AccountName   string `json:"accountName,omitempty"`
 }
 
 type Template struct {
@@ -130,7 +131,7 @@ func clean(t *Template) error {
 	}
 	for i := range t.Lines {
 		l := &t.Lines[i]
-		l.Item, l.Description = strings.TrimSpace(l.Item), strings.TrimSpace(l.Description)
+		l.Item, l.Description, l.AccountName = strings.TrimSpace(l.Item), strings.TrimSpace(l.Description), ""
 		if l.Item == "" && l.Description == "" {
 			return invalid("bad_line", "each line needs an item or a description")
 		}
@@ -156,14 +157,46 @@ func scan(row interface{ Scan(...any) error }) (Template, error) {
 
 const cols = `id, kind, name, description, category, party_id, currency, terms_days, notes, lines_json, created_at, updated_at`
 
+func (s *Service) accountNames(ctx context.Context) (map[string]string, error) {
+	rows, err := s.st.R.QueryContext(ctx, `SELECT code, name FROM accounts`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	names := map[string]string{}
+	for rows.Next() {
+		var code, name string
+		if err := rows.Scan(&code, &name); err != nil {
+			return nil, err
+		}
+		names[code] = name
+	}
+	return names, rows.Err()
+}
+
+func nameLines(t *Template, names map[string]string) {
+	lines := make([]Line, len(t.Lines))
+	for i, l := range t.Lines {
+		l.AccountName = names[l.Account]
+		lines[i] = l
+	}
+	t.Lines = lines
+}
+
 func (s *Service) Get(ctx context.Context, id string) (Template, error) {
+	names, err := s.accountNames(ctx)
+	if err != nil {
+		return Template{}, err
+	}
 	if t, ok := builtin(id); ok {
+		nameLines(&t, names)
 		return t, nil
 	}
 	t, err := scan(s.st.R.QueryRowContext(ctx, `SELECT `+cols+` FROM doc_templates WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, fail(http.StatusNotFound, "template_not_found", "no template with id "+id)
 	}
+	nameLines(&t, names)
 	return t, err
 }
 
@@ -203,7 +236,18 @@ func (s *Service) List(ctx context.Context, kind, q string) ([]Template, error) 
 		}
 	}
 	sort.SliceStable(own, func(i, j int) bool { return strings.ToLower(own[i].Name) < strings.ToLower(own[j].Name) })
-	return append(out, own...), rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out = append(out, own...)
+	names, err := s.accountNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		nameLines(&out[i], names)
+	}
+	return out, nil
 }
 
 func (s *Service) Create(ctx context.Context, q store.Querier, t Template) (Template, error) {
@@ -253,7 +297,7 @@ func (s *Service) Use(ctx context.Context, t Template, today time.Time) (map[str
 	info := kinds[t.Kind]
 	lines := make([]map[string]any, 0, len(t.Lines))
 	for _, l := range t.Lines {
-		out := map[string]any{"description": l.Description, "quantityMilli": l.QuantityMilli, "unitPrice": l.UnitPrice, "taxRate": l.TaxRate, "account": l.Account}
+		out := map[string]any{"description": l.Description, "quantityMilli": l.QuantityMilli, "unitPrice": l.UnitPrice, "taxRate": l.TaxRate, "account": l.Account, "accountName": l.AccountName}
 		if l.Item != "" {
 			it, err := s.items.Get(ctx, nil, l.Item)
 			if err != nil {

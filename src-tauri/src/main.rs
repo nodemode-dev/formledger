@@ -219,6 +219,7 @@ fn start(handle: AppHandle) {
                 .env("FORMLEDGER_DATA", dir.as_os_str())
                 .env("FORMLEDGER_ADDR", PREFERRED_ADDR)
                 .env(engine_start::SHELL_ENV, std::process::id().to_string())
+                .envs(engine_start::key_home(handle.path().app_data_dir().ok()))
                 .spawn()
         });
     let (mut rx, child) = match spawned {

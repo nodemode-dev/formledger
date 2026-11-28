@@ -3,6 +3,8 @@ package printout
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -93,17 +95,39 @@ func (formtxt) run(kind, title string, rows []map[string]any) ([]byte, error) {
 	if err != nil {
 		return nil, ErrUnavailable
 	}
-	resp, err := (&http.Client{Timeout: 45 * time.Second}).Post(base+"/api/reports/run", "application/json", bytes.NewReader(body))
+	resp, err := (&http.Client{Timeout: 100 * time.Second}).Post(base+"/api/reports/run", "application/json", bytes.NewReader(body))
 	if err != nil {
+		var late interface{ Timeout() bool }
+		if errors.As(err, &late) && late.Timeout() {
+			return nil, refused{"FormTxt did not answer within 100 seconds, so FormLedger drew the plain page. If FormTxt is asking Allow outside agents?, answer it and print again."}
+		}
 		return nil, ErrUnavailable
 	}
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, ErrUnavailable
+		var why struct {
+			Detail any `json:"detail"`
+		}
+		_ = json.Unmarshal(raw, &why)
+		detail, _ := why.Detail.(string)
+		switch resp.StatusCode {
+		case http.StatusForbidden:
+			return nil, refused{"FormTxt refused to draw the page, so FormLedger drew the plain page. FormTxt said: " + strings.TrimSpace(detail) + " Open FormTxt, allow outside agents when it asks, or turn on Allow outside agents in its Preferences under Privacy, then print again."}
+		case http.StatusNotFound:
+			return nil, refused{"FormTxt has no template " + template + " for " + kind + ". Set FORMLEDGER_FORMTXT_TEMPLATE_" + strings.ToUpper(strings.ReplaceAll(kind, "-", "_")) + " to the id of a FormTxt document with merge fields."}
+		}
+		return nil, refused{"FormTxt could not draw the page (" + resp.Status + ": " + detail + "), so FormLedger drew the plain page."}
 	}
 	pdf, err := os.ReadFile(out)
 	if err != nil || !bytes.HasPrefix(pdf, []byte("%PDF")) {
-		return nil, ErrUnavailable
+		return nil, refused{"FormTxt answered but wrote no PDF, so FormLedger drew the plain page."}
 	}
 	return pdf, nil
 }
+
+type refused struct{ why string }
+
+func (r refused) Error() string { return r.why }
+
+func (refused) Is(target error) bool { return target == ErrUnavailable }
