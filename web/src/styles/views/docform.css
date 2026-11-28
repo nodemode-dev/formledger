@@ -267,9 +267,10 @@
   inset-block-start: 50%;
   inset-inline-end: var(--space-2);
   transform: translateY(-50%);
-  max-inline-size: 45%;
+  inline-size: 45%;
   overflow: hidden;
   color: var(--text-muted);
+  text-align: end;
   font-size: var(--text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
