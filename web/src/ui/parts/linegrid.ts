@@ -1,4 +1,4 @@
-import { money, parseMoney, parseQty, qty } from "../../engine/format";
+import { minorUnits, money, parseMoney, parseQty, qty } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import type { ViewContext } from "../views";
 import { mountPicker, type PickerHandle } from "./picker";
@@ -29,6 +29,7 @@ export interface LineGridOptions {
   currency: string;
   readOnly: boolean;
   onChange(lines: GridLine[]): void;
+  accountFor?(description: string): string;
 }
 
 export interface LineGridHandle {
@@ -43,7 +44,6 @@ export interface LineGridHandle {
   flagMissing(): number[];
 }
 
-const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
 const SVG = "http://www.w3.org/2000/svg";
 const COLS = ["item", "desc", "qty", "price", "tax"] as const;
 type Col = (typeof COLS)[number];
@@ -52,6 +52,7 @@ interface Row {
   el: HTMLElement;
   item: PickerHandle;
   desc: HTMLInputElement;
+  hint: HTMLElement;
   qty: HTMLInputElement;
   price: HTMLInputElement;
   tax: PickerHandle;
@@ -89,7 +90,7 @@ function isBlank(l: GridLine): boolean {
 }
 
 export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOptions): LineGridHandle {
-  const placesFor = (code: string) => (ZERO_DECIMAL.has(code.toUpperCase()) ? 0 : 2);
+  const placesFor = minorUnits;
   let currency = o.currency;
   let places = placesFor(currency);
   const fmt = (minor: number) => money(minor, places);
@@ -169,11 +170,20 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     return out;
   }
 
+  function writeHint(r: Row): void {
+    const label = r.line.itemId || !o.accountFor ? "" : o.accountFor(r.line.description.trim());
+    if (r.hint.textContent === label) return;
+    setText(r.hint, label);
+    setAttr(r.desc, "title", label ? `Posts to ${label}` : null);
+    r.hint.parentElement?.classList.toggle("has-account", Boolean(label));
+  }
+
   function writeLine(r: Row, l: GridLine): void {
     r.line = { ...l };
     r.touched = false;
     r.el.classList.remove("needs-item");
     if (r.desc.value !== l.description) r.desc.value = l.description;
+    writeHint(r);
     const q = qty(l.qtyMilli);
     if (r.qty.value !== q) r.qty.value = q;
     const p = fmt(l.unitPrice);
@@ -231,7 +241,8 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     const price = h("input", { class: "input grid__input grid__num", attrs: { type: "text", inputmode: "decimal", "aria-label": "Unit price", autocomplete: "off" } });
     const remove = h("button", { class: "icon-btn grid__rm", attrs: { type: "button", "aria-label": "Remove line", title: "Remove line" } });
     remove.append(removeIcon());
-    cDesc.append(desc);
+    const hint = h("span", { class: "grid__hint", attrs: { "aria-hidden": "true" } });
+    cDesc.append(desc, hint);
     cQty.append(qtyIn);
     cPrice.append(price);
     cRm.append(remove);
@@ -265,6 +276,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
             void r.tax.setById(rec.taxRateId);
           }
         }
+        writeHint(r);
         emit();
       },
     });
@@ -277,10 +289,11 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         emit();
       },
     });
-    Object.assign(r, { el, item, desc, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l }, touched: false });
+    Object.assign(r, { el, item, desc, hint, qty: qtyIn, price, tax, sub, taxAmt, total, remove, error, line: { ...l }, touched: false });
 
     desc.addEventListener("input", () => {
       r.line.description = desc.value;
+      writeHint(r);
       emit();
     });
     qtyIn.addEventListener("input", () => {

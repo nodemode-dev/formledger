@@ -84,6 +84,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let newKind = firstKind;
   let loadSeq = 0;
   const accounts = new Map<string, string>();
+  const accountNames = new Map<string, string>();
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
 
@@ -142,7 +143,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
-  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined });
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? "" });
 
   const setError = (message: string) => setText(errorLine, message);
 
@@ -227,6 +228,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setValue(refInput, "");
     setValue(memoInput, "");
     party.set(null);
+    accounts.clear();
+    accountNames.clear();
     if (grid.getLines().length) grid.setLines([]);
     grid.setTotals(emptyTotals());
     grid.setReadOnly(false);
@@ -383,7 +386,12 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       const used = await useTemplate(ctx.api, id);
       if (seq !== loadSeq) return;
       reset(used.kind);
-      for (const l of used.lines) if (l.account && l.description.trim()) accounts.set(l.description.trim(), l.account);
+      for (const l of used.lines) {
+        const key = l.description.trim();
+        if (!l.account || !key) continue;
+        accounts.set(key, l.account);
+        accountNames.set(key, l.accountName ? `${l.account} ${l.accountName}` : l.account);
+      }
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");

@@ -1,4 +1,9 @@
 const GROUP = /\B(?=(\d{3})+(?!\d))/g;
+const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
+
+export function minorUnits(code: string): number {
+  return ZERO_DECIMAL.has(code.toUpperCase()) ? 0 : 2;
+}
 
 export function money(minor: number, places = 2): string {
   const neg = minor < 0;

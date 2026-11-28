@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.12.0
+Current build version: v0.13.0
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -733,3 +733,10 @@ Measured side by side at 1400 by 900, dark, against a form.md build run from a c
 - logged: v0.12.0 · 2026-11-27
 
 `writeSnapshot` posts to `/api/snapshot` and shows one toast (id `snapshot`) only when the answer comes: the absolute path, the table count and the row count; a 403 reads "Only the owner can write a snapshot." A waiting toast was tried first and dropped: it grew from one line to four when the answer replaced it and moved by 0.00108. A second call while one runs is ignored. The `file.snapshot` command in `app.ts` still shows the old command-line hint until its owner points it at `writeSnapshot(engine)`; the check ran on a private copy with that change. Palette rows were `1fr auto auto`, so the group label moved sideways whenever the row's text or key hint changed (0.0001 with input while typing); the columns are now `1fr 12ch 10ch` with the group placed in the trailing column and the key hint ending against it. Print shows Cmd or Ctrl+Alt+P because Cmd or Ctrl+P now opens Search, as in form.md. Checked under 4x CPU and the slowed network at 1400 by 900, palette open, "snapshot" typed, Enter: layout shift 0 without input and 0 with input.
+
+### src/ui/parts/linegrid.ts, src/ui/views/docform.ts, src/styles/views/docform.css, src/engine/format.ts, src/ui/parts/chart.ts · Template accounts and real minor units
+- refers-to: src/ui/parts/linegrid.ts :: writeHint, LineGridOptions.accountFor; src/ui/views/docform.ts :: accountNames; src/styles/views/docform.css :: .grid__hint; src/engine/format.ts :: minorUnits; src/ui/parts/chart.ts :: setChartCurrency
+- kind: rationale
+- logged: v0.13.0 · 2026-11-27
+
+Every description cell carries an empty `.grid__hint` from first paint, absolutely placed at the cell's end, so a form with no template is unchanged and a row stays at its height. When a template's lines arrive, `writeHint` writes the hint text ("4100 Sales") and the tooltip "Posts to 4100 Sales" once per free line. The hint follows the description, because the account still goes out keyed by that text: edit the description and the hint clears, which is the truth about what will be posted. An item line never shows one. The Post and Confirm label swap moved the action row by 0.00016 when a template set the kind to invoice; the primary label now keeps a minimum width of 8ch. `minorUnits` in engine/format is now the one list of zero-decimal currencies; the line grid reads it, and so does the chart's compact axis through `setChartCurrency`, which stays at two places until dashboards.ts calls it with the company currency. Checked under 4x CPU and the slowed network at 1400 by 900: sales and purchase templates opened by a hard reload read 0 shift; typing in two descriptions read 0 with input and 0 without.

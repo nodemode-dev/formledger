@@ -1,0 +1,66 @@
+{
+  "format": "ftxt",
+  "formatVersion": 1,
+  "id": "d_formledgerstatement",
+  "title": "FormLedger statement template",
+  "meta": {"author": "FormLedger", "created": 0, "modified": 0, "subject": "FormLedger customer statement", "keywords": ["formledger"], "language": "en-US"},
+  "settings": {
+    "pageless": false, "defaultTab": 36.0, "trackChanges": false,
+    "mailMerge": {"source": "FormLedger", "columns": ["company", "customer", "customerName", "currency", "from", "to", "opening", "closing", "lineDate", "event", "reference", "debit", "credit", "balance"], "rows": []}
+  },
+  "styles": {
+    "Normal": {"type": "paragraph", "name": "Normal", "basedOn": null, "next": "Normal", "run": {"font": "Inter", "size": 10.0, "color": "#1f2328"}, "para": {"spaceBefore": 0.0, "spaceAfter": 4.0, "lineSpacing": 1.15, "align": "left"}},
+    "Title": {"type": "paragraph", "name": "Title", "basedOn": "Normal", "next": "Normal", "run": {"size": 22.0, "bold": true}, "para": {"spaceAfter": 2.0}},
+    "Subtitle": {"type": "paragraph", "name": "Subtitle", "basedOn": "Normal", "next": "Normal", "run": {"size": 14.0, "color": "#57606a"}, "para": {"spaceAfter": 14.0}},
+    "Heading3": {"type": "paragraph", "name": "Heading 3", "basedOn": "Normal", "next": "Normal", "run": {"size": 9.0, "bold": true, "color": "#57606a", "allCaps": true}, "para": {"spaceBefore": 10.0, "spaceAfter": 2.0, "keepWithNext": true, "outlineLevel": 3}}
+  },
+  "numbering": {},
+  "sections": [{
+    "id": "sec_formledger",
+    "page": {"size": "letter", "width": 612.0, "height": 792.0, "orientation": "portrait"},
+    "margins": {"top": 60.0, "right": 60.0, "bottom": 60.0, "left": 60.0, "header": 30.0, "footer": 30.0, "gutter": 0.0},
+    "columns": {"count": 1, "gap": 36.0},
+    "headers": {}, "footers": {"default": {"text": "Page {PAGE} of {NUMPAGES}", "align": "center"}},
+    "titlePage": false, "start": "nextPage"
+  }],
+  "tabs": [{"id": "tab_formledger", "title": "Statement", "parent": null, "body": [
+    {"type": "paragraph", "id": "p_company", "style": "Title", "section": "sec_formledger", "content": [{"type": "mergefield", "name": "company"}]},
+    {"type": "paragraph", "id": "p_heading", "style": "Subtitle", "section": "sec_formledger", "content": [{"type": "text", "text": "Statement "}, {"type": "mergefield", "name": "from"}, {"type": "text", "text": " to "}, {"type": "mergefield", "name": "to"}]},
+    {"type": "table", "id": "t_head", "look": "plain", "columns": [246.0, 246.0], "rows": [
+      {"cells": [
+        {"body": [
+          {"type": "paragraph", "id": "p_custlabel", "style": "Heading3", "content": [{"type": "text", "text": "Customer"}]},
+          {"type": "paragraph", "id": "p_custname", "style": "Normal", "content": [{"type": "mergefield", "name": "customerName", "marks": {"bold": true}}]},
+          {"type": "paragraph", "id": "p_custcode", "style": "Normal", "content": [{"type": "text", "text": "Customer "}, {"type": "mergefield", "name": "customer"}]}
+        ]},
+        {"body": [
+          {"type": "paragraph", "id": "p_currency", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "text", "text": "Currency ", "marks": {"bold": true}}, {"type": "mergefield", "name": "currency"}]},
+          {"type": "paragraph", "id": "p_opening", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "text", "text": "Opening balance ", "marks": {"bold": true}}, {"type": "mergefield", "name": "opening"}]}
+        ]}
+      ]}
+    ]},
+    {"type": "paragraph", "id": "p_space", "style": "Normal", "section": "sec_formledger", "content": []},
+    {"type": "table", "id": "t_lines", "look": "rows", "repeatHeader": true, "columns": [70.0, 100.0, 112.0, 70.0, 70.0, 70.0], "rows": [
+      {"cells": [
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_hdate", "style": "Normal", "content": [{"type": "text", "text": "Date", "marks": {"bold": true}}]}]},
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_hevent", "style": "Normal", "content": [{"type": "text", "text": "Description", "marks": {"bold": true}}]}]},
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_href", "style": "Normal", "content": [{"type": "text", "text": "Number", "marks": {"bold": true}}]}]},
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_hdebit", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "text", "text": "Debit", "marks": {"bold": true}}]}]},
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_hcredit", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "text", "text": "Credit", "marks": {"bold": true}}]}]},
+        {"header": true, "shading": "#eef1f4", "body": [{"type": "paragraph", "id": "p_hbalance", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "text", "text": "Balance", "marks": {"bold": true}}]}]}
+      ]},
+      {"repeat": true, "cells": [
+        {"body": [{"type": "paragraph", "id": "p_date", "style": "Normal", "content": [{"type": "mergefield", "name": "lineDate"}]}]},
+        {"body": [{"type": "paragraph", "id": "p_event", "style": "Normal", "content": [{"type": "mergefield", "name": "event"}]}]},
+        {"body": [{"type": "paragraph", "id": "p_reference", "style": "Normal", "content": [{"type": "mergefield", "name": "reference"}]}]},
+        {"body": [{"type": "paragraph", "id": "p_debit", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "mergefield", "name": "debit"}]}]},
+        {"body": [{"type": "paragraph", "id": "p_credit", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "mergefield", "name": "credit"}]}]},
+        {"body": [{"type": "paragraph", "id": "p_balance", "style": "Normal", "props": {"align": "right"}, "content": [{"type": "mergefield", "name": "balance"}]}]}
+      ]}
+    ]},
+    {"type": "paragraph", "id": "p_closing", "style": "Normal", "section": "sec_formledger", "props": {"align": "right", "spaceBefore": 8.0}, "content": [{"type": "text", "text": "Closing balance ", "marks": {"bold": true}}, {"type": "mergefield", "name": "currency", "marks": {"bold": true}}, {"type": "text", "text": " ", "marks": {"bold": true}}, {"type": "mergefield", "name": "closing", "marks": {"bold": true}}]}
+  ]}],
+  "notes": {"footnotes": {}, "endnotes": {}},
+  "comments": {},
+  "media": {}
+}

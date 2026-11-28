@@ -1,3 +1,4 @@
+import { minorUnits } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -59,8 +60,14 @@ export function monthName(period: string, withYear = false): string {
 
 const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
+let axisPlaces = 2;
+
+export function setChartCurrency(code: string): void {
+  axisPlaces = minorUnits(code);
+}
+
 function axisLabel(minor: number): string {
-  return COMPACT.format(Math.round(minor / 100));
+  return COMPACT.format(Math.round(minor / 10 ** axisPlaces));
 }
 
 function scale(values: number[]): { lo: number; hi: number } {

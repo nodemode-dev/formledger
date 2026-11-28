@@ -1,10 +1,11 @@
 import { change, PERIODS, periodRange, series, top, type Metric, type MetricSeries, type PeriodKey, type TopRow } from "../../engine/dashboards";
-import { money, today } from "../../engine/format";
+import { minorUnits, money, today } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
-import { hbarChart, sparkline, xyChart, type HBarChart, type XYChart } from "../parts/chart";
+import { hbarChart, setChartCurrency, sparkline, xyChart, type HBarChart, type XYChart } from "../parts/chart";
 import type { ViewContext, ViewDef } from "../views";
 
 const SVG = "http://www.w3.org/2000/svg";
+let places = 2;
 
 function arrow(): SVGSVGElement {
   const el = document.createElementNS(SVG, "svg");
@@ -40,7 +41,9 @@ function tile(title: string, target: string, ctx: () => ViewContext | null): Til
   return {
     el,
     fill(s, goodWhenUp) {
-      setText(figure, `${money(s.total)} ${s.currency}`);
+      places = minorUnits(s.currency);
+      setChartCurrency(s.currency);
+      setText(figure, `${money(s.total, places)} ${s.currency}`);
       setAttr(figure, "data-tone", s.metric === "profit" && s.total < 0 ? "danger" : null);
       spark.update(s.points.map((p) => p.value));
       const c = change(s.total, s.previous.total);
@@ -48,7 +51,7 @@ function tile(title: string, target: string, ctx: () => ViewContext | null): Til
       setAttr(badge, "data-tone", good === null ? "muted" : good ? "ok" : "bad");
       setAttr(badge, "data-dir", c.dir);
       setText(changeText, c.pct === null ? "new" : Math.abs(c.pct) >= 1000 ? ">999%" : `${Math.abs(c.pct).toFixed(1)}%`);
-      setAttr(badge, "aria-label", `${c.dir === "flat" ? "No change" : c.dir === "up" ? "Up" : "Down"}${c.pct === null ? "" : ` ${Math.abs(c.pct).toFixed(1)} percent`} against ${s.previous.from} to ${s.previous.to}, which was ${money(s.previous.total)}`);
+      setAttr(badge, "aria-label", `${c.dir === "flat" ? "No change" : c.dir === "up" ? "Up" : "Down"}${c.pct === null ? "" : ` ${Math.abs(c.pct).toFixed(1)} percent`} against ${s.previous.from} to ${s.previous.to}, which was ${money(s.previous.total, places)}`);
     },
     fail() {
       setText(figure, "Could not load");
@@ -61,7 +64,7 @@ function dashboardsView(): ViewDef {
   let period: PeriodKey = "last12";
   let seq = 0;
   const getCtx = () => ctx;
-  const fmt = (n: number) => money(n);
+  const fmt = (n: number) => money(n, places);
   const tiles = {
     revenue: tile("Revenue", "profit-and-loss", getCtx),
     expenses: tile("Expenses", "profit-and-loss", getCtx),

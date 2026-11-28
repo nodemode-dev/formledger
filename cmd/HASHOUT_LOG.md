@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the entry point, `embed.go`, `internal/server`, `internal/static` and `internal/startup`. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. Read it first, then edit code surgically.
 
-Current build version: v0.12.0
+Current build version: v0.13.0
 Last updated: 2026-11-26 (US Eastern) · skeleton port from form.md
 
 ---
@@ -217,3 +217,12 @@ Import path changed to `formledger/internal/nowindow`. No entries.
 ## internal/startup/proc_other.go {#internal-startup-proc-other-go}
 
 Verbatim from the donor. No entries.
+
+---
+
+### cmd/formledger/main.go · formtxt-template
+- refers-to: cmd/formledger/main.go :: run (case "formtxt-template"), usage; internal/printout/template.go :: TemplateCommand
+- kind: rationale
+- logged: v0.13.0 · 2026-11-27
+
+A top-level command rather than `cli`, because it needs no server and no token: it only writes the embedded template as a `.ftxt` file (`--out FILE`, `-` for standard output, default `formledger-invoice.ftxt` in the current folder) and says to open it in FormTxt with File > Open or import file. Errors exit 2 like an unknown command.
