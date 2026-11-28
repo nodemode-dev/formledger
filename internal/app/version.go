@@ -1,5 +1,5 @@
 package app
 
-var Version = "v0.13.9"
+var Version = "v0.14.0"
 
 const Product = "FormLedger"

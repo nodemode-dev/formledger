@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.13.9
+Current build version: v0.14.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1900,13 +1900,13 @@ The lost-key warning was only in the log. `/api/me` now carries `key` for the ow
 ### internal/printout/formtxt.go, internal/printout/template.go · proven with posted documents
 - refers-to: internal/printout/formtxt.go :: formtxt.Render; internal/printout/template.go :: TemplateCommand, sized, findShipped
 - kind: rationale
-- logged: v0.13.10 · 2026-11-27
+- logged: v0.14.0 · 2026-11-27
 
 The earlier proof printed drafts, so no heading had a number and the statement had no rows. On 2026-11-27 against FormTxt 0.38.0 on 8951 (its own data folder, window from its own build), with all 14 files from `--all` opened and Always allow clicked once, ten posted documents were drawn by FormTxt in 0.27 to 0.69 seconds: the seven kinds from the Letter files at 612 by 792 with numbered headings (SQ, SO, SI, PO, PI, GR), and an EUR invoice, quote and order from the A4 files at 595.28 by 841.89; the ACME statement showed two invoices of 73.58 and a payment of 50.00, closing 97.16. No template or code needed a change. An EUR invoice on the seeded USD items is refused at posting (`currency_mismatch`, income account 4100 is USD), so the EUR invoice used EUR items on an EUR income account.
 
 ### internal/purchase/resolve.go, internal/sales/resolve.go · a free line posts to the default account
 - refers-to: internal/purchase/resolve.go :: expenseSetting, defaultExpenseCode; internal/sales/resolve.go :: incomeSetting, defaultIncomeCode
 - kind: rationale
-- logged: v0.13.10 · 2026-11-27
+- logged: v0.14.0 · 2026-11-27
 
 A line with no item and no account was refused (`no_expense_account`, `no_income_account`), and the form had no way to name one. The chart marks no default account, so the rule is the smallest honest one already used for item lines on buying: the setting `purchase.expense_account`, else 5100; selling gets the same shape, `sales.income_account`, else 4100. When that account is missing, inactive or a group, the refusal keeps its code and says in words to add the account to the chart or pick an item. Against a seeded copy, a free line "Courier fee" at 42.50 posted PI-2026-000001 as 5100 debit, 2110 credit, and SI-2026-000001 as 1200 debit, 4100 credit.
