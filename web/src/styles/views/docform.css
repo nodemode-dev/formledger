@@ -195,6 +195,12 @@
 
 .df-actions .btn--primary {
   order: 5;
+  justify-content: center;
+}
+
+.df-actions .btn--primary .df-btn__label {
+  min-inline-size: 8ch;
+  text-align: center;
 }
 
 .df-btn--cancel:not(:disabled):hover {
@@ -250,4 +256,26 @@
 .df-tpl__name {
   flex: 1 1 auto;
   min-inline-size: 0;
+}
+
+.df .grid__c-desc {
+  position: relative;
+}
+
+.df .grid__hint {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-2);
+  transform: translateY(-50%);
+  max-inline-size: 45%;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.df .grid__c-desc.has-account .grid__input {
+  padding-inline-end: calc(45% + var(--space-2));
 }
