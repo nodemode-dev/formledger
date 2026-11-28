@@ -22,6 +22,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	r.HandleFunc("POST /api/auth/logout", s.Public(s.handleLogout))
 
 	r.HandleFunc("GET /api/me", s.Signed(s.handleMe))
+	r.HandleFunc("POST /api/me/key-backed-up", s.Session(s.handleKeyBackedUp))
 	r.HandleFunc("POST /api/account/claim", s.Session(s.handleClaim))
 	r.HandleFunc("POST /api/account/lock", s.Require(policy.SettingsManage, s.handleLock))
 	r.HandleFunc("GET /api/me/tokens", s.Session(s.handleListTokens))
