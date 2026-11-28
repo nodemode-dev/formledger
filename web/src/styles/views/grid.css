@@ -194,8 +194,11 @@
   inline-size: 100%;
 }
 
-.grid__num {
-  text-align: end;
+.grid__num,
+.grid__sum-value {
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -206,7 +209,9 @@
 
 .grid__c-num {
   padding: 0 var(--space-2);
-  text-align: end;
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
