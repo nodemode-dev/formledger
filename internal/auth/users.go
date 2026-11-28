@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nodemode-ai/formledger/internal/audit"
+	"github.com/nodemode-ai/formledger/internal/crypt"
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/ids"
 	"github.com/nodemode-ai/formledger/internal/policy"
@@ -103,6 +104,7 @@ type meBody struct {
 	Desktop       bool              `json:"desktop"`
 	ClaimRequired bool              `json:"claimRequired"`
 	AppLock       bool              `json:"appLock"`
+	Key           *crypt.HomeState  `json:"key,omitempty"`
 }
 
 func (s *Service) me(ctx context.Context, p *policy.Principal) (*meBody, error) {
@@ -115,6 +117,9 @@ func (s *Service) me(ctx context.Context, p *policy.Principal) (*meBody, error) 
 		return nil, err
 	}
 	body := &meBody{User: p, Can: []policy.Action{}, Desktop: s.Desktop(), ClaimRequired: claim, AppLock: locked}
+	if p.Role == policy.Owner {
+		body.Key = keyState()
+	}
 	for _, a := range policy.AllActions {
 		if policy.Can(p, a) {
 			body.Can = append(body.Can, a)

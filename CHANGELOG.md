@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.9
+
+Every printable document has a FormTxt template, document lines are tighter and add up as you type, and the window tells the owner to back up the key.
+
+### New
+- **FormTxt templates for every printable document:** quote, sales order, invoice, purchase order, purchase invoice, goods receipt and statement, each in Letter and A4. `formledger formtxt-template KIND` writes one, `--a4` picks A4, and `formledger formtxt-template --all --out DIR` writes all 14. Open them once in FormTxt and FormLedger finds each by its name.
+- **Key backup notice:** when FormLedger made the key itself, as the desktop app does, the owner sees a notice saying the books are encrypted, where the key file is and that losing it loses the books, until they press "I have backed up the key". Setup always shows whether the books are encrypted, where the key is and whether it is backed up.
+
+### Improved
+- **Document lines are 30 pixels tall,** down from 47, with no empty band under each line. A line's error shows as a small tag on the line and moves nothing.
+- **Removing a line** no longer moves the lines below it.
+
+### Changed
+- **FormTxt pages follow the plain page's size:** Letter for USD, A4 for other currencies.
+
+### Fixed
+- A document started from a template showed no amounts and totals of 0.00 until it was saved. Amounts, subtotal, tax and total now show as soon as the lines appear and as you type.
+- The goods receipt template was looked up under a name that did not match `FORMLEDGER_FORMTXT_TEMPLATE_GOODS_RECEIPT`.
+
+### Known issues
+- You still open the template files in FormTxt yourself; FormTxt gives an outside program no way to add a document.
+- The plain renderer has no delivery note or payment receipt, so neither has a template.
+- Reading the snapshot from FormCel's window was not checked for this version.
+
+### Under the hood
+- The desktop app was compiled on Linux for the first time and opened on a virtual display: it started the server, made its key once, kept using it on the second start, and the ledger file was not readable as a plain database. Dashboards were checked with a currency that has no minor unit. Not run: the packaged app on macOS or Windows.
+
 ## 0.13.0
 
 FormLedger ships its own FormTxt templates, and a document started from a template shows where each line posts.

@@ -83,7 +83,7 @@
 
 .grid__scroll {
   flex: 1 1 0;
-  min-block-size: calc(var(--grid-row) + 4 * (var(--grid-row) + var(--grid-err)));
+  min-block-size: calc(var(--grid-row) * 5 + var(--grid-err));
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
@@ -137,7 +137,9 @@
 }
 
 .grid__line {
-  grid-template-rows: var(--grid-row) var(--grid-err);
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
+  block-size: var(--grid-row);
   border-block-end: 1px solid var(--border-subtle, transparent);
 }
 
@@ -219,15 +221,27 @@
 }
 
 .grid__err {
-  grid-column: 1 / -1;
+  position: absolute;
+  inset-block-start: calc(100% - var(--space-1));
+  inset-inline-start: calc(var(--space-1) + var(--space-2));
+  z-index: var(--z-raised);
+  max-inline-size: calc(100% - var(--space-4));
   block-size: var(--grid-err);
   padding: 0 var(--space-2);
   overflow: hidden;
   color: var(--danger, red);
-  font-size: 0.8em;
-  line-height: var(--grid-err);
+  background: var(--surface);
+  border: 1px solid var(--danger, red);
+  border-radius: var(--radius-sm, 4px);
+  font-size: var(--text-xs);
+  line-height: calc(var(--grid-err) - 2px);
   white-space: nowrap;
   text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.grid__err:empty {
+  visibility: hidden;
 }
 
 .grid__foot {

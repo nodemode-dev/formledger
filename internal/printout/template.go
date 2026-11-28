@@ -20,7 +20,24 @@ var invoiceTemplate []byte
 //go:embed formtxt_statement.json
 var statementTemplate []byte
 
-const TemplateUsage = "formtxt-template [invoice|statement] [--out FILE]"
+//go:embed formtxt_quote.json
+var quoteTemplate []byte
+
+//go:embed formtxt_order.json
+var orderTemplate []byte
+
+//go:embed formtxt_purchase_order.json
+var purchaseOrderTemplate []byte
+
+//go:embed formtxt_purchase_invoice.json
+var purchaseInvoiceTemplate []byte
+
+//go:embed formtxt_goods_receipt.json
+var goodsReceiptTemplate []byte
+
+const TemplateUsage = "formtxt-template [KIND] [--a4] [--out FILE], or formtxt-template --all [--out DIR]; KIND is " + templateKinds
+
+const templateKinds = "quote, order, invoice, purchase-order, purchase-invoice, goods-receipt or statement"
 
 type shippedTemplate struct {
 	title string
@@ -28,14 +45,56 @@ type shippedTemplate struct {
 }
 
 var shipped = map[string]shippedTemplate{
-	"invoice":   {"FormLedger invoice template", invoiceTemplate},
-	"statement": {"FormLedger statement template", statementTemplate},
+	"quote":            {"FormLedger quote template", quoteTemplate},
+	"order":            {"FormLedger order template", orderTemplate},
+	"invoice":          {"FormLedger invoice template", invoiceTemplate},
+	"purchase-order":   {"FormLedger purchase order template", purchaseOrderTemplate},
+	"purchase-invoice": {"FormLedger purchase invoice template", purchaseInvoiceTemplate},
+	"goods-receipt":    {"FormLedger goods receipt template", goodsReceiptTemplate},
+	"statement":        {"FormLedger statement template", statementTemplate},
 }
 
-func Template(kind string) ([]byte, error) {
+var shippedOrder = []string{"quote", "order", "invoice", "purchase-order", "purchase-invoice", "goods-receipt", "statement"}
+
+func templateTitle(kind, size string) string {
+	if size == "A4" {
+		return shipped[kind].title + " (A4)"
+	}
+	return shipped[kind].title
+}
+
+func sized(raw []byte, kind, size string) ([]byte, error) {
+	if size != "A4" {
+		return raw, nil
+	}
+	var d map[string]any
+	if err := json.Unmarshal(raw, &d); err != nil {
+		return nil, err
+	}
+	d["title"] = templateTitle(kind, size)
+	d["id"] = fmt.Sprint(d["id"], "a4")
+	secs, _ := d["sections"].([]any)
+	for _, s := range secs {
+		sec, _ := s.(map[string]any)
+		if sec == nil {
+			continue
+		}
+		sec["page"] = map[string]any{"size": "a4", "width": 595.28, "height": 841.89, "orientation": "portrait"}
+		if m, ok := sec["margins"].(map[string]any); ok {
+			m["left"], m["right"] = 51.64, 51.64
+		}
+	}
+	return json.Marshal(d)
+}
+
+func Template(kind, size string) ([]byte, error) {
 	t, ok := shipped[kind]
 	if !ok {
-		return nil, errors.New("FormLedger ships a FormTxt template for invoice and statement only")
+		return nil, errors.New("FormLedger ships a FormTxt template for " + templateKinds + " only")
+	}
+	body, err := sized(t.doc, kind, size)
+	if err != nil {
+		return nil, err
 	}
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
@@ -50,7 +109,7 @@ func Template(kind string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err = doc.Write(t.doc); err != nil {
+	if _, err = doc.Write(body); err != nil {
 		return nil, err
 	}
 	if err = z.Close(); err != nil {
@@ -60,45 +119,94 @@ func Template(kind string) ([]byte, error) {
 }
 
 func TemplateCommand(args []string, stdout io.Writer) error {
-	kind, file := "invoice", ""
+	kind, file, size, all := "invoice", "", "Letter", false
 	for i := 0; i < len(args); i++ {
-		switch a := args[i]; {
+		a := args[i]
+		_, known := shipped[a]
+		switch {
 		case a == "--out" && i+1 < len(args):
 			i++
 			file = args[i]
 		case len(a) > 6 && a[:6] == "--out=":
 			file = a[6:]
-		case a == "invoice" || a == "statement":
+		case a == "--a4":
+			size = "A4"
+		case a == "--all":
+			all = true
+		case known:
 			kind = a
 		default:
 			return errors.New("usage: " + TemplateUsage)
 		}
 	}
-	if file == "" {
-		file = "formledger-" + kind + ".ftxt"
-	}
-	data, err := Template(kind)
-	if err != nil {
+	if all {
+		dir := file
+		if dir == "" {
+			dir = "."
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		for _, k := range shippedOrder {
+			for _, s := range []string{"Letter", "A4"} {
+				name := "formledger-" + k + ".ftxt"
+				if s == "A4" {
+					name = "formledger-" + k + "-a4.ftxt"
+				}
+				if err := writeTemplate(filepath.Join(dir, name), k, s, stdout); err != nil {
+					return err
+				}
+			}
+		}
+		_, err := fmt.Fprintln(stdout, "Open the files for the kinds and page sizes you print in FormTxt with File > Open or import file. Letter is used for USD documents, A4 for every other currency.")
 		return err
 	}
+	if file == "" {
+		file = "formledger-" + kind + ".ftxt"
+		if size == "A4" {
+			file = "formledger-" + kind + "-a4.ftxt"
+		}
+	}
 	if file == "-" {
+		data, err := Template(kind, size)
+		if err != nil {
+			return err
+		}
 		_, err = stdout.Write(data)
+		return err
+	}
+	if err := writeTemplate(file, kind, size, stdout); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(stdout, "Open it in FormTxt with File > Open or import file. FormLedger then finds the document named %q by itself for %s documents.\n", templateTitle(kind, size), sizeWords(size))
+	return err
+}
+
+func sizeWords(size string) string {
+	if size == "A4" {
+		return "non-USD"
+	}
+	return "USD"
+}
+
+func writeTemplate(file, kind, size string, stdout io.Writer) error {
+	data, err := Template(kind, size)
+	if err != nil {
 		return err
 	}
 	if err = os.WriteFile(file, data, 0o644); err != nil {
 		return err
 	}
 	abs, _ := filepath.Abs(file)
-	_, err = fmt.Fprintf(stdout, "wrote %s\nOpen it in FormTxt with File > Open or import file. FormLedger then finds the document named %q by itself.\n", abs, shipped[kind].title)
+	_, err = fmt.Fprintf(stdout, "wrote %s (%s, %s)\n", abs, templateTitle(kind, size), size)
 	return err
 }
 
-func findShipped(base, kind string) (string, error) {
-	t, ok := shipped[kind]
-	if !ok {
+func findShipped(base, kind, size string) (string, error) {
+	if _, ok := shipped[kind]; !ok {
 		return "", ErrUnavailable
 	}
-	title := t.title
+	title := templateTitle(kind, size)
 	resp, err := (&http.Client{Timeout: 13 * time.Second}).Get(base + "/api/documents")
 	if err != nil {
 		return "", ErrUnavailable
@@ -124,7 +232,11 @@ func findShipped(base, kind string) (string, error) {
 		}
 	}
 	if id == "" {
-		return "", refused{"FormTxt holds no document named " + title + ", so FormLedger drew the plain page. Run ./formledger formtxt-template " + kind + ", open the file it writes in FormTxt with File > Open or import file, then print again."}
+		flag := ""
+		if size == "A4" {
+			flag = " --a4"
+		}
+		return "", refused{"FormTxt holds no document named " + title + ", so FormLedger drew the plain page. Run ./formledger formtxt-template " + kind + flag + ", open the file it writes in FormTxt with File > Open or import file, then print again."}
 	}
 	return id, nil
 }

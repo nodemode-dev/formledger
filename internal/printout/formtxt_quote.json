@@ -1,0 +1,794 @@
+{
+ "format": "ftxt",
+ "formatVersion": 1,
+ "id": "d_formledgerquote",
+ "title": "FormLedger quote template",
+ "meta": {
+  "author": "FormLedger",
+  "created": 0,
+  "modified": 0,
+  "subject": "FormLedger quote",
+  "keywords": [
+   "formledger"
+  ],
+  "language": "en-US"
+ },
+ "settings": {
+  "pageless": false,
+  "defaultTab": 36.0,
+  "trackChanges": false,
+  "mailMerge": {
+   "source": "FormLedger",
+   "columns": [
+    "company",
+    "title",
+    "number",
+    "date",
+    "dueDate",
+    "currency",
+    "status",
+    "memo",
+    "customer",
+    "customerName",
+    "subtotal",
+    "taxTotal",
+    "total",
+    "item",
+    "description",
+    "quantity",
+    "unitPrice",
+    "taxRate",
+    "lineSubtotal"
+   ],
+   "rows": []
+  }
+ },
+ "styles": {
+  "Normal": {
+   "type": "paragraph",
+   "name": "Normal",
+   "basedOn": null,
+   "next": "Normal",
+   "run": {
+    "font": "Inter",
+    "size": 10.0,
+    "color": "#1f2328"
+   },
+   "para": {
+    "spaceBefore": 0.0,
+    "spaceAfter": 4.0,
+    "lineSpacing": 1.15,
+    "align": "left"
+   }
+  },
+  "Title": {
+   "type": "paragraph",
+   "name": "Title",
+   "basedOn": "Normal",
+   "next": "Normal",
+   "run": {
+    "size": 22.0,
+    "bold": true
+   },
+   "para": {
+    "spaceAfter": 2.0
+   }
+  },
+  "Subtitle": {
+   "type": "paragraph",
+   "name": "Subtitle",
+   "basedOn": "Normal",
+   "next": "Normal",
+   "run": {
+    "size": 14.0,
+    "color": "#57606a"
+   },
+   "para": {
+    "spaceAfter": 14.0
+   }
+  },
+  "Heading3": {
+   "type": "paragraph",
+   "name": "Heading 3",
+   "basedOn": "Normal",
+   "next": "Normal",
+   "run": {
+    "size": 9.0,
+    "bold": true,
+    "color": "#57606a",
+    "allCaps": true
+   },
+   "para": {
+    "spaceBefore": 10.0,
+    "spaceAfter": 2.0,
+    "keepWithNext": true,
+    "outlineLevel": 3
+   }
+  }
+ },
+ "numbering": {},
+ "sections": [
+  {
+   "id": "sec_formledger",
+   "page": {
+    "size": "letter",
+    "width": 612.0,
+    "height": 792.0,
+    "orientation": "portrait"
+   },
+   "margins": {
+    "top": 60.0,
+    "right": 60.0,
+    "bottom": 60.0,
+    "left": 60.0,
+    "header": 30.0,
+    "footer": 30.0,
+    "gutter": 0.0
+   },
+   "columns": {
+    "count": 1,
+    "gap": 36.0
+   },
+   "headers": {},
+   "footers": {
+    "default": {
+     "text": "Page {PAGE} of {NUMPAGES}",
+     "align": "center"
+    }
+   },
+   "titlePage": false,
+   "start": "nextPage"
+  }
+ ],
+ "tabs": [
+  {
+   "id": "tab_formledger",
+   "title": "Quote",
+   "parent": null,
+   "body": [
+    {
+     "type": "paragraph",
+     "id": "p_company",
+     "style": "Title",
+     "section": "sec_formledger",
+     "content": [
+      {
+       "type": "mergefield",
+       "name": "company"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "id": "p_heading",
+     "style": "Subtitle",
+     "section": "sec_formledger",
+     "content": [
+      {
+       "type": "mergefield",
+       "name": "title"
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "mergefield",
+       "name": "number"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "id": "t_head",
+     "look": "plain",
+     "columns": [
+      246.0,
+      246.0
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_billto",
+           "style": "Heading3",
+           "content": [
+            {
+             "type": "text",
+             "text": "Quote for"
+            }
+           ]
+          },
+          {
+           "type": "paragraph",
+           "id": "p_custname",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "customerName",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          },
+          {
+           "type": "paragraph",
+           "id": "p_custcode",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "text",
+             "text": "Customer "
+            },
+            {
+             "type": "mergefield",
+             "name": "customer"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_date",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Date ",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "mergefield",
+             "name": "date"
+            }
+           ]
+          },
+          {
+           "type": "paragraph",
+           "id": "p_duedate",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Valid until ",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "mergefield",
+             "name": "dueDate"
+            }
+           ]
+          },
+          {
+           "type": "paragraph",
+           "id": "p_currency",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Currency ",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "mergefield",
+             "name": "currency"
+            }
+           ]
+          },
+          {
+           "type": "paragraph",
+           "id": "p_status",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Status ",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "mergefield",
+             "name": "status"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "id": "p_space",
+     "style": "Normal",
+     "section": "sec_formledger",
+     "content": []
+    },
+    {
+     "type": "table",
+     "id": "t_lines",
+     "look": "rows",
+     "repeatHeader": true,
+     "columns": [
+      62.0,
+      170.0,
+      60.0,
+      70.0,
+      50.0,
+      80.0
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_hitem",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "text",
+             "text": "Item",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_hdesc",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "text",
+             "text": "Description",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_hqty",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Quantity",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_hrate",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Rate",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_htax",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "text",
+             "text": "Tax",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "header": true,
+         "shading": "#eef1f4",
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_hamt",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Amount",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "repeat": true,
+       "cells": [
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_item",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "item"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_desc",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "description"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_quantity",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "quantity"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_rate",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "unitPrice"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_taxrate",
+           "style": "Normal",
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "taxRate"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_amount",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "lineSubtotal"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "id": "t_totals",
+     "look": "plain",
+     "columns": [
+      312.0,
+      100.0,
+      80.0
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_subblank",
+           "style": "Normal",
+           "content": []
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_sublabel",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Subtotal"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_subvalue",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "subtotal"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_taxblank",
+           "style": "Normal",
+           "content": []
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_taxlabel",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Tax"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_taxvalue",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "taxTotal"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_totblank",
+           "style": "Normal",
+           "content": []
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_totlabel",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Total",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "body": [
+          {
+           "type": "paragraph",
+           "id": "p_totvalue",
+           "style": "Normal",
+           "props": {
+            "align": "right"
+           },
+           "content": [
+            {
+             "type": "mergefield",
+             "name": "currency",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "text",
+             "text": " ",
+             "marks": {
+              "bold": true
+             }
+            },
+            {
+             "type": "mergefield",
+             "name": "total",
+             "marks": {
+              "bold": true
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "id": "p_memo",
+     "style": "Normal",
+     "section": "sec_formledger",
+     "props": {
+      "spaceBefore": 14.0
+     },
+     "content": [
+      {
+       "type": "mergefield",
+       "name": "memo"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "notes": {
+  "footnotes": {},
+  "endnotes": {}
+ },
+ "comments": {},
+ "media": {}
+}

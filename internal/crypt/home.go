@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 const HomeKeyName = "formledger.key"
@@ -33,6 +34,45 @@ func EnsureHome(dir string) (string, bool, error) {
 		return "", false, err
 	}
 	return path, true, nil
+}
+
+const HomeBackedUpName = "formledger.key.backed-up"
+
+type HomeState struct {
+	Encrypted bool   `json:"encrypted"`
+	MadeHere  bool   `json:"madeHere"`
+	Path      string `json:"path,omitempty"`
+	BackedUp  bool   `json:"backedUp"`
+}
+
+func HomeStatus(dataDir, keyFile, keyHome string) HomeState {
+	st := HomeState{Encrypted: Encrypted(dataDir)}
+	if configured := KeyPath(keyFile); configured != "" {
+		st.Path = configured
+		st.BackedUp = true
+		return st
+	}
+	if keyHome == "" {
+		return st
+	}
+	path := filepath.Join(keyHome, HomeKeyName)
+	if _, err := os.Stat(path); err != nil {
+		return st
+	}
+	st.MadeHere, st.Path = true, path
+	_, err := os.Stat(filepath.Join(keyHome, HomeBackedUpName))
+	st.BackedUp = err == nil
+	return st
+}
+
+func ConfirmHomeBackup(keyHome string) error {
+	if keyHome == "" {
+		return errors.New("this ledger has no key made by FormLedger")
+	}
+	if _, err := os.Stat(filepath.Join(keyHome, HomeKeyName)); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(keyHome, HomeBackedUpName), []byte(time.Now().UTC().Format(time.RFC3339)+"\n"), 0o600)
 }
 
 const LossWarning = "Losing the key loses the books: without it nobody can read this ledger, not even you. Back the key file up now to a password manager or an offline drive."

@@ -140,11 +140,42 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   );
   host.append(root);
 
-  function emit(): void {
+  function rateOf(r: Row): number {
+    if (!r.line.taxRateId) return 0;
+    const picked = r.tax.get();
+    const bp = picked && picked.id === r.line.taxRateId ? Number(picked.record.rateBp) : 0;
+    return Number.isFinite(bp) ? bp : 0;
+  }
+
+  function put(el: HTMLElement, text: string): void {
+    if (el.textContent !== text) setText(el, text);
+  }
+
+  function recompute(): void {
+    let s = 0;
+    let x = 0;
     for (const r of rows) {
-      const net = isBlank(r.line) ? "" : fmt(Math.round((r.line.qtyMilli * r.line.unitPrice) / 1000));
-      if (r.total.textContent !== net) setText(r.total, net);
+      if (isBlank(r.line)) {
+        put(r.sub, "");
+        put(r.taxAmt, "");
+        put(r.total, "");
+        continue;
+      }
+      const net = Math.round((r.line.qtyMilli * r.line.unitPrice) / 1000);
+      const tax = Math.round((net * rateOf(r)) / 10000);
+      s += net;
+      x += tax;
+      put(r.sub, fmt(net));
+      put(r.taxAmt, fmt(tax));
+      put(r.total, fmt(net));
     }
+    put(sumSub, fmt(s));
+    put(sumTax, fmt(x));
+    put(sumTotal, fmt(s + x));
+  }
+
+  function emit(): void {
+    recompute();
     o.onChange(collect());
   }
 
@@ -191,7 +222,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     r.qty.classList.remove("is-invalid");
     r.price.classList.remove("is-invalid");
     void r.item.setById(l.itemId);
-    void r.tax.setById(l.taxRateId);
+    void r.tax.setById(l.taxRateId).then(() => {
+      if (rows.includes(r) && r.line.taxRateId === l.taxRateId) recompute();
+    });
   }
 
   function clearTotals(r: Row): void {
@@ -347,10 +380,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         focusCell(rows[i - 1], col);
       } else if (ev.key === "Delete" && ev.ctrlKey) {
         ev.preventDefault();
-        const target = rows[i + 1] ?? rows[i - 1];
         dropRow(r);
         emit();
-        focusCell(target, col);
+        focusCell(rows[i] ?? rows[i - 1], col);
       }
     });
 
@@ -370,8 +402,20 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       setText(r.error, "");
       return;
     }
-    rows.splice(i, 1);
-    r.el.remove();
+    for (let j = i; j < rows.length - 1; j++) {
+      const a = rows[j] as Row;
+      const b = rows[j + 1] as Row;
+      writeLine(a, b.line);
+      a.touched = b.touched;
+      a.el.classList.toggle("needs-item", b.el.classList.contains("needs-item"));
+      put(a.error, b.error.textContent ?? "");
+      a.qty.value = b.qty.value;
+      a.price.value = b.price.value;
+      a.qty.classList.toggle("is-invalid", b.qty.classList.contains("is-invalid"));
+      a.price.classList.toggle("is-invalid", b.price.classList.contains("is-invalid"));
+    }
+    const last = rows.pop();
+    last?.el.remove();
   }
 
   addBtn.addEventListener("click", () => {
@@ -397,6 +441,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         setText(r.error, "");
       });
       for (let i = rows.length; i < want; i++) addRow(next[i] ?? blank());
+      recompute();
       collect();
     },
     setTotals: (t) => {

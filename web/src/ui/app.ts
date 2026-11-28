@@ -5,6 +5,7 @@ import { openPalette } from "./command-palette";
 import { writeSnapshot } from "./snapshot-action";
 import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
+import { mountKeyNotice } from "./key-notice";
 import { hashFor, mountViews } from "./views";
 
 const SERVER_TOAST = "server-health";
@@ -346,5 +347,6 @@ export function mountApp(engine: Engine): void {
   bindStatus(engine);
   mountHome(engine);
   mountAccount(engine);
+  mountKeyNotice(engine);
   mountViews(engine);
 }
