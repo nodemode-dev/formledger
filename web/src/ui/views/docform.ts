@@ -86,6 +86,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let loadSeq = 0;
   const accounts = new Map<string, string>();
   const accountNames = new Map<string, string>();
+  const defaultCode = spec.family === "sales" ? "4100" : "5100";
+  let defaultAccount = "";
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
 
@@ -144,7 +146,14 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
-  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? "" });
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? defaultAccount });
+  void lookup(ctx.api, "account")
+    .then((list) => {
+      const a = list.find((e) => e.code === defaultCode && e.active);
+      defaultAccount = a ? `${a.code} ${a.name}` : "";
+      grid.refreshHints();
+    })
+    .catch(() => undefined);
 
   const setError = (message: string) => setText(errorLine, message);
 
@@ -262,7 +271,10 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      const at = /^line (\d+) (.+)$/.exec(message);
+      if (at) grid.setLineError(Number(at[1]) - 1, `This line ${at[2]}`);
+      setError(message);
     } finally {
       done();
       root.removeAttribute("aria-busy");
