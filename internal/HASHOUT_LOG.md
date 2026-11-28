@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.13.9
+Current build version: v0.14.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1896,3 +1896,17 @@ FormTxt 0.38.0's `/api/reports/run` has no page size field, so the size lives in
 - logged: v0.13.9 · 2026-11-27
 
 The lost-key warning was only in the log. `/api/me` now carries `key` for the owner role only: encrypted, `madeHere` (the key is the one `EnsureHome` made in `FORMLEDGER_KEY_HOME` and no `FORMLEDGER_KEY_FILE` or credential overrides it), the path, and `backedUp`. The key itself never leaves the server. The confirmation is a file beside the key, `formledger.key.backed-up`, not a row in the database: it belongs to that key on that computer, survives a fresh data folder that reuses the key, and is gone if the key folder is replaced. `keyState` reads `config.Load` rather than threading the config through `Service`, because `server.go` builds the service and is not this slice's file; in desktop mode that also mints an unused window key per call, which is harmless. The route `POST /api/me/key-backed-up` (Session, owner checked in the handler) needs one line in `internal/auth/module.go`, with its owner. Run in a private copy with that line, started as the desktop shell does (`FORMLEDGER_DESKTOP=1 FORMLEDGER_KEY_HOME=/tmp/P3/appdata`, signed in through `/desktop/enter`): `key` read encrypted, madeHere, the path, not backed up; the confirm answered 200 and wrote the marker; a reload read backed up. With no key home, `key` read not encrypted and no path.
+
+### internal/printout/formtxt.go, internal/printout/template.go · proven with posted documents
+- refers-to: internal/printout/formtxt.go :: formtxt.Render; internal/printout/template.go :: TemplateCommand, sized, findShipped
+- kind: rationale
+- logged: v0.14.0 · 2026-11-27
+
+The earlier proof printed drafts, so no heading had a number and the statement had no rows. On 2026-11-27 against FormTxt 0.38.0 on 8951 (its own data folder, window from its own build), with all 14 files from `--all` opened and Always allow clicked once, ten posted documents were drawn by FormTxt in 0.27 to 0.69 seconds: the seven kinds from the Letter files at 612 by 792 with numbered headings (SQ, SO, SI, PO, PI, GR), and an EUR invoice, quote and order from the A4 files at 595.28 by 841.89; the ACME statement showed two invoices of 73.58 and a payment of 50.00, closing 97.16. No template or code needed a change. An EUR invoice on the seeded USD items is refused at posting (`currency_mismatch`, income account 4100 is USD), so the EUR invoice used EUR items on an EUR income account.
+
+### internal/purchase/resolve.go, internal/sales/resolve.go · a free line posts to the default account
+- refers-to: internal/purchase/resolve.go :: expenseSetting, defaultExpenseCode; internal/sales/resolve.go :: incomeSetting, defaultIncomeCode
+- kind: rationale
+- logged: v0.14.0 · 2026-11-27
+
+A line with no item and no account was refused (`no_expense_account`, `no_income_account`), and the form had no way to name one. The chart marks no default account, so the rule is the smallest honest one already used for item lines on buying: the setting `purchase.expense_account`, else 5100; selling gets the same shape, `sales.income_account`, else 4100. When that account is missing, inactive or a group, the refusal keeps its code and says in words to add the account to the chart or pick an item. Against a seeded copy, a free line "Courier fee" at 42.50 posted PI-2026-000001 as 5100 debit, 2110 credit, and SI-2026-000001 as 1200 debit, 4100 credit.

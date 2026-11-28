@@ -40,6 +40,7 @@ export interface LineGridHandle {
   setReadOnly(readOnly: boolean): void;
   setLineError(index: number, message: string): void;
   focusFirst(): void;
+  refreshHints(): void;
   setCurrency(code: string): void;
   flagMissing(): number[];
 }
@@ -148,7 +149,12 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   }
 
   function put(el: HTMLElement, text: string): void {
-    if (el.textContent !== text) setText(el, text);
+    const n = el.firstChild;
+    if (n instanceof Text && n === el.lastChild) {
+      if (n.data !== text) n.data = text;
+    } else if (el.textContent !== text || !n) {
+      el.replaceChildren(document.createTextNode(text));
+    }
   }
 
   function recompute(): void {
@@ -228,9 +234,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   }
 
   function clearTotals(r: Row): void {
-    setText(r.sub, "");
-    setText(r.taxAmt, "");
-    setText(r.total, "");
+    put(r.sub, "");
+    put(r.taxAmt, "");
+    put(r.total, "");
   }
 
   function applyReadOnly(r: Row): void {
@@ -450,14 +456,14 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
         const k = targets.indexOf(r);
         const lt = k >= 0 ? t.lines[k] : undefined;
         if (lt) {
-          setText(r.sub, fmt(lt.subtotal));
-          setText(r.taxAmt, fmt(lt.tax));
-          setText(r.total, fmt(lt.subtotal));
+          put(r.sub, fmt(lt.subtotal));
+          put(r.taxAmt, fmt(lt.tax));
+          put(r.total, fmt(lt.subtotal));
         } else clearTotals(r);
       }
-      setText(sumSub, fmt(t.subtotal));
-      setText(sumTax, fmt(t.tax));
-      setText(sumTotal, fmt(t.total));
+      put(sumSub, fmt(t.subtotal));
+      put(sumTax, fmt(t.tax));
+      put(sumTotal, fmt(t.total));
     },
     setReadOnly: (value) => {
       readOnly = value;
@@ -472,6 +478,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.el.classList.toggle("has-error", Boolean(message));
     },
     focusFirst: () => focusCell(rows[0], "item"),
+    refreshHints: () => {
+      for (const r of rows) writeHint(r);
+    },
     flagMissing,
     setCurrency: (code) => {
       if (code === currency) return;

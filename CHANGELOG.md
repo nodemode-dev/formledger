@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.14.0
+
+Lists and reports get their column widths back, the first screen of the desktop app is filled in, and a line with no item posts to a named account.
+
+### Fixed
+- **Column widths on every list and report** were being refused by the app's own security rule and never applied, so columns spread evenly. They apply now. The same fault in the payment allocation table is fixed.
+- **Home in the desktop app** showed its three cards with no figures and two blank panels until the account was claimed. It now shows 0.00 and a plain sentence in each panel on an empty ledger.
+- **A document started from a template lost its supplier or customer and its tax rate,** so the totals left out tax. Both are kept now.
+- **A line with no item on a purchase document was refused** because nothing said which account it posts to. It now posts to the purchases account (5100, or the `purchase.expense_account` setting), and a sales line with no item posts to 4100 (or `sales.income_account`). The line shows that account, for example "5100 Purchases and cost of sales", before you save.
+- **Delivery notes** failed to load its customer names; it asked the server for more rows than it allows.
+
+### Improved
+- When the server refuses one line of a document, the reason shows on that line.
+- Numbers in a document's lines and totals no longer nudge as you type.
+
+### Known issues
+- A desktop ledger that has no chart of accounts yet does not point you to Setup from Home.
+- An empty ledger shows 0.00 with no currency code.
+- The account shown on a line with no item is 5100 or 4100 even if the setting names another account.
+- Reading the snapshot from FormCel's window was not checked.
+
+### Under the hood
+- Every browser check for this version ran with the app's content security policy enforced; earlier checks had bypassed it. Printing through FormTxt was run with posted, numbered documents in Letter and A4 and a statement with rows. Not run: the packaged app, and anything on macOS or Windows.
+
 ## 0.13.9
 
 Every printable document has a FormTxt template, document lines are tighter and add up as you type, and the window tells the owner to back up the key.

@@ -16,6 +16,7 @@ import {
   type FamilySpec,
 } from "../../engine/docform";
 import { today } from "../../engine/format";
+import { lookup, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { toast } from "../toast";
@@ -85,6 +86,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let loadSeq = 0;
   const accounts = new Map<string, string>();
   const accountNames = new Map<string, string>();
+  const defaultCode = spec.family === "sales" ? "4100" : "5100";
+  let defaultAccount = "";
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
 
@@ -143,7 +146,14 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
-  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? "" });
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? defaultAccount });
+  void lookup(ctx.api, "account")
+    .then((list) => {
+      const a = list.find((e) => e.code === defaultCode && e.active);
+      defaultAccount = a ? `${a.code} ${a.name}` : "";
+      grid.refreshHints();
+    })
+    .catch(() => undefined);
 
   const setError = (message: string) => setText(errorLine, message);
 
@@ -261,7 +271,10 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      const at = /^line (\d+) (.+)$/.exec(message);
+      if (at) grid.setLineError(Number(at[1]) - 1, `This line ${at[2]}`);
+      setError(message);
     } finally {
       done();
       root.removeAttribute("aria-busy");
@@ -395,8 +408,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
-      grid.setLines(used.lines.map((l) => ({ itemId: l.item ?? "", description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRate ?? "" })));
-      const partyId = spec.family === "sales" ? used.customer : used.supplier;
+      const idOf = async (kind: LookupKind, code: string | undefined): Promise<string> => {
+        if (!code) return "";
+        const list = await lookup(ctx.api, kind);
+        return (list.find((e) => e.code === code) ?? list.find((e) => e.id === code))?.id ?? "";
+      };
+      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate) })));
+      const partyId = await idOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier);
+      if (seq !== loadSeq) return;
+      grid.setLines(lines);
       if (partyId) await party.setById(partyId);
       refresh();
     });

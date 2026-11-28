@@ -154,12 +154,12 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     h(
       "colgroup",
       {},
-      h("col", { attrs: { style: "inline-size:var(--pay-col-number)" } }),
-      h("col", { attrs: { style: "inline-size:var(--pay-col-date)" } }),
-      h("col", { attrs: { style: "inline-size:var(--pay-col-date)" } }),
-      h("col", { attrs: { style: "inline-size:var(--pay-col-money)" } }),
-      h("col", { attrs: { style: "inline-size:var(--pay-col-money)" } }),
-      h("col", { attrs: { style: "inline-size:var(--pay-col-input)" } }),
+      h("col", { class: "pay__col pay__col--number" }),
+      h("col", { class: "pay__col pay__col--date" }),
+      h("col", { class: "pay__col pay__col--date" }),
+      h("col", { class: "pay__col pay__col--money" }),
+      h("col", { class: "pay__col pay__col--money" }),
+      h("col", { class: "pay__col pay__col--input" }),
     ),
     h(
       "thead",

@@ -70,7 +70,7 @@ let customerNames: Promise<Map<string, string>> | null = null;
 
 function customers(api: Api): Promise<Map<string, string>> {
   customerNames ??= api
-    .call<{ customers: { id: string; code: string; name: string }[] }>("GET", "/api/customers?limit=500")
+    .call<{ customers: { id: string; code: string; name: string }[] }>("GET", "/api/customers?limit=200")
     .then((out) => new Map((out.customers ?? []).map((c) => [c.id, c.name || c.code])))
     .catch(() => {
       customerNames = null;

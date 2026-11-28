@@ -111,7 +111,11 @@ export function mountTable<T>(host: HTMLElement, o: TableOptions<T>): TableHandl
   const table = h(
     "table",
     { class: "tbl__table", attrs: { "aria-label": o.label } },
-    h("colgroup", {}, ...o.columns.map((c) => h("col", { attrs: { style: `inline-size:${c.width}` } }))),
+    h("colgroup", {}, ...o.columns.map((c) => {
+      const col = h("col");
+      col.style.inlineSize = c.width;
+      return col;
+    })),
     h("thead", {}, h("tr", {}, ...o.columns.map((c) => h("th", { attrs: { scope: "col", ...align(c) }, text: c.label })))),
     body,
   );

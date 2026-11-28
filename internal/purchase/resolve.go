@@ -182,7 +182,11 @@ func resolveLines(ctx context.Context, q store.Querier, in []LineInput, currency
 				return nil, bad("no_price", n+"has no item, so it needs a unitPrice")
 			}
 			if strings.TrimSpace(li.ExpenseAccount) == "" {
-				return nil, bad("no_expense_account", n+"has no item, so it needs an expenseAccount code")
+				code := expenseSetting(ctx, q)
+				if l.ExpenseAccountID, err = findAccount(ctx, q, code, n); err != nil {
+					return nil, refuse("no_expense_account", n+"has no item and the chart has no usable purchases account "+code+"; add account "+code+" to the chart or pick an item for this line")
+				}
+				l.ExpenseAccount = code
 			}
 		}
 		if li.Description != nil {
