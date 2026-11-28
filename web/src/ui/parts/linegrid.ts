@@ -40,6 +40,7 @@ export interface LineGridHandle {
   setReadOnly(readOnly: boolean): void;
   setLineError(index: number, message: string): void;
   focusFirst(): void;
+  refreshHints(): void;
   setCurrency(code: string): void;
   flagMissing(): number[];
 }
@@ -477,6 +478,9 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.el.classList.toggle("has-error", Boolean(message));
     },
     focusFirst: () => focusCell(rows[0], "item"),
+    refreshHints: () => {
+      for (const r of rows) writeHint(r);
+    },
     flagMissing,
     setCurrency: (code) => {
       if (code === currency) return;
