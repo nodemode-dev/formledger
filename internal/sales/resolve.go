@@ -11,6 +11,17 @@ import (
 	"github.com/nodemode-ai/formledger/internal/store"
 )
 
+const defaultIncomeCode = "4100"
+
+func incomeSetting(ctx context.Context, q store.Querier) string {
+	var code string
+	err := q.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'sales.income_account'`).Scan(&code)
+	if err != nil || strings.TrimSpace(code) == "" {
+		return defaultIncomeCode
+	}
+	return strings.TrimSpace(code)
+}
+
 type customer struct {
 	id       string
 	code     string
@@ -124,7 +135,11 @@ func resolveLines(ctx context.Context, q store.Querier, in []LineInput, currency
 				return nil, bad("no_price", n+"has no item, so it needs a unitPrice")
 			}
 			if strings.TrimSpace(li.IncomeAccount) == "" {
-				return nil, bad("no_income_account", n+"has no item, so it needs an incomeAccount code")
+				code := incomeSetting(ctx, q)
+				if l.IncomeAccountID, err = findAccount(ctx, q, code, n); err != nil {
+					return nil, refuse("no_income_account", n+"has no item and the chart has no usable sales account "+code+"; add account "+code+" to the chart or pick an item for this line")
+				}
+				l.IncomeAccount = code
 			}
 		}
 		if li.Description != nil {
