@@ -27,6 +27,15 @@
 <br>
 
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/screens/invoice-light.webp">
+    <img src="assets/screens/invoice.webp" alt="FormLedger with a posted sales invoice for a customer open: four lines with quantities, unit prices and sales tax, a subtotal of 6,672.00, tax of 533.76 and a total of 7,205.76 USD, the menu bar along the top and the sidebar of selling, buying, ledger and setup screens at the left" width="100%">
+  </picture>
+  <br>
+  <sub>A posted sales invoice: the lines, the tax and the total the server worked out, with the menu bar in the window. The page follows your GitHub theme; the app has dark and light themselves.</sub>
+</p>
+
+<p align="center">
   <a href="#features">Features</a> ·
   <a href="#everything-in-the-box">In the box</a> ·
   <a href="#built-for-agents">Agents</a> ·
@@ -54,6 +63,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: light)" srcset="assets/screens/report-light.webp">
+        <img src="assets/screens/report.webp" alt="The Trial balance report as of a day, with a Balanced badge, nine accounts listed with their debit or credit and equal debit and credit totals of 185,405.84" width="100%">
+      </picture>
+      <br><sub>A trial balance of a sample company: nine accounts, and debits equal credits.</sub>
       <h3>The ledger core</h3>A chart of accounts, fiscal years and period locks, and journal entries that post and cancel by reversal. A trial balance, general ledger, profit and loss and balance sheet read from it. See <a href="docs/ledger/"><code>docs/ledger/</code></a>.
     </td>
     <td width="50%" valign="top">
@@ -66,6 +80,24 @@
     </td>
     <td width="50%" valign="top">
       <h3>People and audit</h3>Every user has one role, the owner invites the others, and an audit trail records who did what. See <a href="docs/ROLES.md"><code>docs/ROLES.md</code></a>.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: light)" srcset="assets/screens/home-light.webp">
+        <img src="assets/screens/home.webp" alt="The Home start screen with six cards for the first things to do, three figures for what customers owe, what is owed to suppliers and cash and bank, and the last sales and purchase invoices" width="100%">
+      </picture>
+      <br><sub>Home, from 0.15.0: where to start, then the figures and the last invoices.</sub>
+      <h3>A start screen</h3>Home opens with cards for a new sales invoice, quote or purchase invoice, a payment, the general ledger and a template, above what customers owe you, what you owe and your cash.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: light)" srcset="assets/screens/preferences-light.webp">
+        <img src="assets/screens/preferences.webp" alt="The Preferences screen with theme choices Dark, Light and Match the system, six accent colours, a Show the agent dock checkbox and an App lock heading under Security" width="100%">
+      </picture>
+      <br><sub>Preferences, from 0.15.0: theme, accent, the agent dock and the app lock.</sub>
+      <h3>Preferences</h3>Dark, light or the system's theme, six accents that leave debit, credit and chart colours alone, the agent dock and the app lock.
     </td>
   </tr>
 </table>
