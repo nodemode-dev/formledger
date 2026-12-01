@@ -1,0 +1,9 @@
+{
+  "id": "halftone-studio",
+  "name": "Halftone Field Design Studio",
+  "description": "A two-person design studio from September to November 2026: a brand project billed as deposit and balance, illustration and web design days, art prints and zines sold to a gallery shop from stock, desk rent and software bills, and a confirmed quote for the next project.",
+  "licence": "Apache-2.0",
+  "credit": "Invented sample data made with FormLedger by nodemode.ai; every company, person and address in it is fictional.",
+  "open": "FORMLEDGER_DATA=<a copy of the data folder> ./formledger",
+  "signIn": {"email": "owner@halftone-studio.example", "password": "formledger-demo"}
+}
