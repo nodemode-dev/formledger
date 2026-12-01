@@ -74,7 +74,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme · from 0.15.0, a menu bar (in the window on Windows and Linux, the system menu on macOS), a Home start screen and Preferences. See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
+    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme · from 0.15.0, a menu bar (in the window on Windows and Linux, the system menu on macOS), a Home start screen and Preferences (theme, accent, the agent dock and the app lock). See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
     <td width="33%" valign="top"><h4>Reports</h4>Trial balance · general ledger · profit and loss · balance sheet · receivables and payables aging · stock balance and value</td>
     <td width="33%" valign="top"><h4>Taking figures out</h4>CSV of every list and report · PDF of quotes, orders, invoices, purchase documents and customer statements · a read-only SQLite snapshot of the books. See <a href="docs/EXPORT.md"><code>docs/EXPORT.md</code></a>, <a href="docs/PRINT.md"><code>docs/PRINT.md</code></a> and <a href="docs/SNAPSHOT.md"><code>docs/SNAPSHOT.md</code></a></td>
   </tr>
@@ -92,7 +92,7 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock: a terminal panel beside the books where you can open a shell or an agent program installed on your computer, opened from the View menu. FormLedger has no MCP server yet; an agent drives the books through the command line above.
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex and Cursor when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet. FormLedger has no MCP server yet; an agent drives the books through the command line above.
 
 ## Network
 
@@ -128,7 +128,7 @@ Pick the file for your computer from the [Releases page](https://github.com/node
 | Linux PC (64-bit Intel or AMD) | `formledger-<version>-linux-x64.deb` | Package for Debian, Ubuntu, Linux Mint and Pop!_OS. |
 | Linux PC (64-bit Intel or AMD) | `formledger-<version>-linux-x64.rpm` | Package for Fedora, Red Hat, Rocky Linux and openSUSE. |
 
-Needs macOS 12 or newer on a Mac. `SHA256SUMS.txt` on the same page lists a checksum for every file, to confirm that a download arrived whole.
+Needs macOS 12 or newer on a Mac, and a Linux system with glibc 2.35 or newer (Ubuntu 22.04 has it). `SHA256SUMS.txt` on the same page lists a checksum for every file, to confirm that a download arrived whole.
 
 All FormLedger builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
