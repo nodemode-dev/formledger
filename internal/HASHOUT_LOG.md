@@ -1910,3 +1910,44 @@ The earlier proof printed drafts, so no heading had a number and the statement h
 - logged: v0.14.0 · 2026-11-27
 
 A line with no item and no account was refused (`no_expense_account`, `no_income_account`), and the form had no way to name one. The chart marks no default account, so the rule is the smallest honest one already used for item lines on buying: the setting `purchase.expense_account`, else 5100; selling gets the same shape, `sales.income_account`, else 4100. When that account is missing, inactive or a group, the refusal keeps its code and says in words to add the account to the chart or pick an item. Against a seeded copy, a free line "Courier fee" at 42.50 posted PI-2026-000001 as 5100 debit, 2110 credit, and SI-2026-000001 as 1200 debit, 4100 credit.
+
+---
+
+## internal/dock · the agent dock's terminals and agent programs (v0.15.0)
+
+Map: `internal/dock/` · `guard.go` who may call, `session.go` the PTY sessions and their registry, `programs.go` finding Claude Code, Codex and Cursor and their status, `ws.go` the WebSocket, `module.go` the routes. Registered by one line in `internal/server/server.go` (`dock.Module(accounts)`, beside `delivery`). `go.mod` gains `github.com/creack/pty v1.1.24` (MIT, in `NOTICE.md`).
+
+### internal/dock/guard.go · only the owner, only this computer, never an agent credential
+- refers-to: internal/dock/guard.go :: local, loopbackName, guard
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+Every route goes through `auth.Service.Session`, so a request with no session is 401 and an API token is 403 `session_only` (clause 1 of the dock contract: the dock is the person's, an agent's credential is never accepted). Then `local`: the peer address is loopback, no proxy header is present (a reverse proxy on the same machine would otherwise make every visitor look local), the `Host` names loopback (a page that rebinds its own domain to 127.0.0.1 is refused), an `Origin`, when sent, is the request's own scheme and host (another local site on another port shares the cookie's site but not this origin), and `Sec-Fetch-Site` is not cross-site. Then the role is `owner`; other roles get 403 `dock_owner_only`. `internal/netguard` is the guard for addresses FormLedger fetches, not for callers, so the peer test is written here with `netip` and does not reuse it. The stream additionally requires an `Origin`, which every browser sends on a WebSocket.
+
+### internal/dock/session.go · PTY sessions, as FormVis's services/terminal.py keeps them
+- refers-to: internal/dock/session.go :: session, registry, pump, cut, attach, restart, close
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+A session holds its launch (argv, environment, folder), 256 KiB of scrollback, a generation counter and its subscribers. `pump` reads the PTY and holds back a trailing partial UTF-8 sequence until the next read, then sends valid UTF-8 (a WebSocket text frame must be), with invalid bytes as U+FFFD. A subscriber's queue holds 1024 frames; when it is full output is dropped, and an exit that cannot be queued ends that stream (clause 9: never block the program). `restart` raises the generation so the old pump's last output and its exit are ignored, clears the scrollback, starts the same launch again and sends `ESC c` to attached windows. `close` is safe to repeat. Tabs belong to the user who opened them and lists, streams and changes are refused (404) for anyone else's. At most 16 sessions and 24 streams at once. The child is killed and its PTY closed on close, restart and engine shutdown (`Stop`). On Windows `creack/pty` has no PTY, so opening answers 501 `pty_unsupported`.
+
+### internal/dock/programs.go · Claude Code, Codex and Cursor
+- refers-to: internal/dock/programs.go :: programs, locate, childEnv, signedIn, statusCache
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+A program is looked for on `PATH` and then where installers put it when an app started from the Finder has a short `PATH` (`~/.local/bin`, `~/.claude/local`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.volta/bin`, `~/.cursor/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `%APPDATA%\npm`). Found and `--version` answering means installed; the version is cached per path, modification time and size. Signed in: Claude Code is yes with `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, else `claude auth status` (`loggedIn`), as FormVis does; Codex reads `codex login status`; Cursor reads `cursor-agent status`; anything unclear is null, which the module words as "cannot tell". Each check has five seconds and the whole answer is kept 30 seconds (`?fresh=1` asks again). The child's environment drops every `FORMLEDGER_` variable (the key file, key home and desktop key live there), puts the program's own folder and the folders above on `PATH`, and sets `TERM`, `COLORTERM`, `FORMLEDGER_TERMINAL=1` and `FORMLEDGER_ENGINE_URL`. FormLedger has no MCP server, so no tab gets a token or an MCP entry (clause 11 does not arise) and there are no consent questions. A Claude Code prompt is an argument after `--`; a resume id must match `[A-Za-z0-9_-]{1,200}`. A live Claude Code tab is reused unless a resume is asked for, and a prompt is typed into it.
+
+### internal/dock/ws.go · a WebSocket without a dependency
+- refers-to: internal/dock/ws.go :: upgradeCheck, upgrade, wsConn.read, wsConn.write
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+RFC 6455 server side only: the handshake through `http.ResponseController.Hijack` (it unwraps the access-log recorder), masked client frames up to 1 MiB with continuation, ping answered, close echoed, unmasked server frames with a ten second write deadline. Output goes as text frames and the exit as a binary frame `{"type":"exit"}`, so shell output is never read as a control message (FormVis's framing). Every attach first sends the scrollback, even when empty, so the window knows the engine answered (clause 7). The window sends `{"type":"input","data"}` and `{"type":"resize","cols","rows"}`; anything else is ignored.
+
+### internal/dock/module.go · the routes
+- refers-to: internal/dock/module.go :: Mount
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+`GET /api/terminal` (`{terminals: [{id,title,cwd,alive,kind}]}`), `POST /api/terminal` (shell, `{cols,rows}`), `POST /api/terminal/claude` (`{cols,rows,prompt?,resume?}`), `POST /api/terminal/agent` (`{kind: codex|cursor, cols, rows}`), `POST /api/terminal/{id}/resize`, `POST /api/terminal/{id}/restart`, `DELETE /api/terminal/{id}`, `GET /api/terminal/{id}/stream` (WebSocket), `GET /api/agent/status` (`{claude,codex,cursor}` each `{installed,version,install,signedIn,said?,title}`, FormDeck's shape). A missing program answers 409 `program_missing`, which the adapter maps to `notInstalled`. Shells and programs start in the user's home folder (the data folder if there is none), never in the data folder's books.

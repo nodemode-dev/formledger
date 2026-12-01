@@ -13,6 +13,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/customers"
 	"github.com/nodemode-ai/formledger/internal/delivery"
+	"github.com/nodemode-ai/formledger/internal/dock"
 	"github.com/nodemode-ai/formledger/internal/export"
 	"github.com/nodemode-ai/formledger/internal/fiscal"
 	"github.com/nodemode-ai/formledger/internal/invoicing"
@@ -59,6 +60,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		coa.Module(st, accounts),
 		customers.Module(st, accounts),
 		delivery.Module(st, accounts),
+		dock.Module(accounts),
 		export.Module(),
 		printout.Module(),
 		fiscal.Module(accounts),
