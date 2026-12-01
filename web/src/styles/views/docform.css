@@ -30,6 +30,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-3);
   align-items: center;
+  container-type: inline-size;
 }
 
 .page__heading > .page__eyebrow {
@@ -38,6 +39,10 @@
 
 .page__heading > .page__lead {
   grid-area: 3 / 1 / 4 / 3;
+}
+
+.page__heading:has(> .df-title) > .page__lead {
+  max-inline-size: min(72ch, 100cqw);
 }
 
 .page__heading > .page__title.df-number {

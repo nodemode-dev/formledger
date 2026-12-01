@@ -68,6 +68,7 @@
   --grid-row: var(--row);
   --grid-err: var(--space-4);
   --grid-c-item: 168px;
+  --grid-c-desc: 96px;
   --grid-c-qty: 80px;
   --grid-c-price: 112px;
   --grid-c-tax: 136px;
@@ -93,13 +94,13 @@
 
 .grid__table {
   inline-size: 100%;
-  min-inline-size: calc(var(--grid-c-item) * 3 +var(--grid-c-qty) + var(--grid-c-price) + var(--grid-c-tax) + var(--grid-c-num) + var(--grid-c-rm));
+  min-inline-size: calc(var(--grid-c-item) + var(--grid-c-desc) + var(--grid-c-qty) + var(--grid-c-price) + var(--grid-c-tax) + var(--grid-c-num) + var(--grid-c-rm) + var(--space-1) * 10);
 }
 
 .grid__row {
   display: grid;
   grid-template-columns:
-    var(--grid-c-item) minmax(0, 1fr) var(--grid-c-qty) var(--grid-c-price) var(--grid-c-tax)
+    var(--grid-c-item) minmax(var(--grid-c-desc), 1fr) var(--grid-c-qty) var(--grid-c-price) var(--grid-c-tax)
     0 0 var(--grid-c-num) var(--grid-c-rm);
   column-gap: var(--space-1);
   align-items: center;
@@ -300,4 +301,14 @@
 .grid__sum-value--total {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
+}
+
+@container df (max-width: 799px) {
+  .grid {
+    --grid-c-item: 128px;
+    --grid-c-qty: 64px;
+    --grid-c-price: 96px;
+    --grid-c-tax: 112px;
+    --grid-c-num: 104px;
+  }
 }
