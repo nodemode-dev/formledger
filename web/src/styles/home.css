@@ -13,23 +13,23 @@
 :root[data-menus="window"][data-screen="app"] .fl-menubar-host {
   position: relative;
   z-index: var(--z-chrome);
-  display: block;
+  display: flex;
+  align-items: center;
   block-size: var(--fl-menubar-h);
   min-inline-size: 0;
+  padding-inline: var(--space-2);
   overflow: visible;
   background: var(--surface);
   border-block-end: 1px solid var(--border);
+  margin-inline-end: var(--ft-dock-w, 0px);
 }
 
 :root[data-menus="window"] .app {
-  block-size: calc(100dvh - var(--fl-menubar-h));
+  block-size: calc(100dvh - var(--fl-menubar-h) - var(--ft-dock-h, 0px));
 }
 
 .fl-dock-host {
-  position: fixed;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  z-index: var(--z-overlay);
+  display: contents;
 }
 
 :root[data-accent="orange"] {

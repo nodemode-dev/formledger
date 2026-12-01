@@ -12,7 +12,6 @@ export interface DockControl {
 }
 
 export const MENUS_IN_WINDOW_KEY = "formledger.menusInWindow";
-export const DOCK_KEY = "formledger.dock";
 
 export const IS_MAC = /Mac/.test(navigator.platform);
 
@@ -44,25 +43,20 @@ export function setMenusInWindow(on: boolean): void {
 let dock: DockControl | null = null;
 
 export function dockShown(): boolean {
-  return read(DOCK_KEY) === "1";
+  return document.documentElement.getAttribute("data-ft-dock") === "open";
 }
 
 export function attachDock(control: DockControl): void {
   dock = control;
-  if (dockShown()) control.open();
-  document.addEventListener("formledger:dock", (e) => {
-    const open = (e as CustomEvent<{ open?: boolean }>).detail?.open;
-    if (typeof open !== "boolean" || open === dockShown()) return;
-    write(DOCK_KEY, open ? "1" : "0");
-    document.dispatchEvent(new CustomEvent("formledger:dock-pref", { detail: { open } }));
-  });
+}
+
+export function toggleDock(): void {
+  dock?.toggle();
 }
 
 export function setDockShown(on: boolean): void {
-  write(DOCK_KEY, on ? "1" : "0");
   if (on) dock?.open();
   else dock?.close();
-  document.dispatchEvent(new CustomEvent("formledger:dock-pref", { detail: { open: on } }));
 }
 
 interface Section {
@@ -128,8 +122,9 @@ function menus(): HTMLElement[] {
 function agents(): HTMLElement[] {
   const row = switchRow("Show the agent dock", (on) => setDockShown(on));
   row.box.checked = dockShown();
-  document.addEventListener("formledger:dock-pref", () => {
-    if (row.box.checked !== dockShown()) row.box.checked = dockShown();
+  document.addEventListener("formledger:dock", (e) => {
+    const open = (e as CustomEvent<{ open?: boolean }>).detail?.open === true;
+    if (row.box.checked !== open) row.box.checked = open;
   });
   return [group("Dock", row.el, note("The dock holds the agent terminals beside your books. View, Agent Dock shows or hides it as well."))];
 }

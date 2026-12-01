@@ -6,10 +6,12 @@ import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
 import { mountHome } from "./home";
-import { attachDock, dockShown, IS_MAC, menusInWindow, setDockShown, setMenusInWindow } from "./prefs";
+import { attachDock, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
 import { applyTheme, followSystem, setTheme, type ThemePref } from "./themes";
 import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
+import { mountMenus } from "./menus";
+import { mountDock, reserveDock } from "../dock-adapter";
 
 const SERVER_TOAST = "server-health";
 
@@ -191,7 +193,7 @@ function bindCommands(engine: Engine): void {
   const shell: Record<ShellCommandId, () => void> = {
     "app.home": () => engine.commands.run("nav.home"),
     "app.preferences": go("preferences"),
-    "view.dock": () => setDockShown(!dockShown()),
+    "view.dock": () => toggleDock(),
     "view.menus-in-window": () => {
       const on = !menusInWindow();
       setMenusInWindow(on);
@@ -229,7 +231,17 @@ function bindCommands(engine: Engine): void {
   };
 }
 
+function mountShell(engine: Engine): void {
+  const enabled = (id: string) => {
+    const c = engine.commands.get(id);
+    return !!c && c.enabled?.() !== false;
+  };
+  mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
+  attachDock(mountDock(ref("dock-host")));
+}
+
 export function mountApp(engine: Engine): void {
+  reserveDock();
   bindCommands(engine);
   bindNav(engine);
   bindUserMenu(engine);
@@ -239,4 +251,5 @@ export function mountApp(engine: Engine): void {
   mountAccount(engine);
   mountKeyNotice(engine);
   mountViews(engine);
+  mountShell(engine);
 }
