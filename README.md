@@ -29,7 +29,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/screens/invoice-light.webp">
-    <img src="assets/screens/invoice.webp" alt="FormLedger with a posted sales invoice for a customer open: four lines with quantities, unit prices and sales tax, a subtotal of 6,672.00, tax of 533.76 and a total of 7,205.76 USD, the menu bar along the top and the sidebar of selling, buying, ledger and setup screens at the left" width="100%">
+    <img src="assets/screens/invoice.webp" alt="FormLedger with a posted sales invoice for a customer open: four lines with quantities, unit prices and sales tax, a subtotal of 6,672.00, tax of 533.76 and a total of 7,205.76 USD, the date and due date shown whole, one row of buttons along the foot, the menu bar along the top and the sidebar of selling, buying, ledger and setup screens at the left" width="100%">
   </picture>
   <br>
   <sub>A posted sales invoice: the lines, the tax and the total the server worked out, with the menu bar in the window. The page follows your GitHub theme; the app has dark and light themselves.</sub>
@@ -94,7 +94,7 @@
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: light)" srcset="assets/screens/preferences-light.webp">
-        <img src="assets/screens/preferences.webp" alt="The Preferences screen with theme choices Dark, Light and Match the system, six accent colours, a Show the agent dock checkbox and an App lock heading under Security" width="100%">
+        <img src="assets/screens/preferences.webp" alt="The Preferences screen with theme choices Dark, Light and Match the system, six accent colours, a Show the agent dock checkbox and a Security heading" width="100%">
       </picture>
       <br><sub>Preferences, from 0.15.0: theme, accent, the agent dock and the app lock.</sub>
       <h3>Preferences</h3>Dark, light or the system's theme, six accents that leave debit, credit and chart colours alone, the agent dock and the app lock.
