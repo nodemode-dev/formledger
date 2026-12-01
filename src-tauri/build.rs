@@ -1,6 +1,6 @@
 fn main() {
     tauri_build::try_build(
-        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&["app_ready"])),
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&["app_ready", "zoom"])),
     )
     .expect("failed to run the Tauri build step");
 }
