@@ -1,0 +1,11 @@
+:root { --ft-dock-size: 280px; --ft-dock-wsize: 440px; --ft-dock-h: 0px; --ft-dock-w: 0px; }
+:root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) { --ft-dock-h: min(var(--ft-dock-size), 70vh); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] { --ft-dock-w: min(var(--ft-dock-wsize), 60vw); }
+:root[data-ft-dock]:not([data-screen="app"]) { --ft-dock-h: 0px; --ft-dock-w: 0px; }
+:root:not([data-screen="app"]) .ft-dock:not(.is-hosted) { display: none; }
+
+:root[data-ft-dock][data-ft-dock-side] .app { block-size: calc(100dvh - var(--fl-menubar-h, 0px) - var(--ft-dock-h)); margin-inline-end: var(--ft-dock-w); }
+
+:root .ft-dock:not(.is-hosted) { position: fixed; inset: auto 0 0 0; block-size: var(--ft-dock-h); z-index: var(--z-dock); }
+:root[data-ft-dock-side="right"] .ft-dock:not(.is-hosted) { inset: 0 0 0 auto; inline-size: var(--ft-dock-w); block-size: auto; }
+:root .ft-dock .ft-dock-ask-input { min-inline-size: 0; }

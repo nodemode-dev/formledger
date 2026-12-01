@@ -853,3 +853,24 @@ The `.cv-menubar`, `.cv-menu-btn` and `.cv-menu*` rules of FormVis `shell.css` a
 - logged: v0.15.0 · 2026-12-01 (EST)
 
 `@tauri-apps/api` 2.12.5, exact, Apache-2.0 OR MIT: the first runtime dependency of the web client, for the macOS system menu, the shell's zoom command and the window buttons. Pinned to the 2.12 line to match the `tauri` crate (2.12.7 in `Cargo.lock`); the Tauri CLI refuses a minor mismatch between the two. Only `native-menu.ts` and `menus.ts` import it, and only by dynamic `import()`, so the browser build never loads it unless the desktop shell is there.
+
+### src/dock/ · the family agent dock, module 2.2.1
+- refers-to: src/dock/adapter.ts, agents.ts, chat.ts, consent.ts, dock.ts, dom.ts, icons.ts, keys.ts, placement.ts, state.ts, strings.ts, terminal.ts, tour.ts, dock.css
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+Written out by hand from FormVis 2.9.0's `frontend/src/dock/` (FormDeck's copy is the same bytes); every file compares equal to the reference with `cmp`, so the module's `MANIFEST.json` hashes hold for these fourteen files. `CONTRACT.md` and `MANIFEST.json` themselves were not brought over. Nothing in the folder names an app: FormLedger's names, routes, words and classes are all in `dock-adapter.ts`. The terminal emulator (`terminal.ts`, xterm) is loaded by dynamic `import()` when the first tab opens, so it is its own chunk. Icons are the module's inline `currentColor` SVGs. Layers are `--z-raised` and `--z-overlay` from the scale in `ui/theme/tokens.css`.
+
+### src/dock-adapter.ts · FormLedger's adapter and mountDock
+- refers-to: src/dock-adapter.ts :: mountDock, reserveDock, formledgerDock, DockError, errorKind
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+`mountDock(host: HTMLElement): { toggle(): void; open(): void; close(): void }` is the export the wiring uses. It applies the stored placement to `<html>` first (`reserveDock`, also exported so the entry can call it before the first paint), builds the `Dock`, mounts it in `host`, and sends `formledger:dock` with `{ open }` on every change of the dock's own state (its close button, Cmd or Ctrl+J), once after mounting, from a microtask so a listener added right after `mountDock` returns hears it. The dock keeps its layout under `formledger.agentDock`, not `formledger.dock`, which is the Preferences switch's `"1"` or `"0"`. Tabs offered: shell, Claude Code, Codex, Cursor. No Chat tab (FormLedger has no chat engine), no `consent` and no `storedChoice`: FormLedger has no MCP server, so no outside agent can ask anything and the adapter reports no consent questions; the module then shows no consent dialog, no Outside agents entry and no consent step in the guide. The ask line opens Claude Code with the text as its first message. Errors are FormLedger's `{error: {code, message}}`: 401 and 403 are refused, 409 `program_missing` is not installed, the router's own 404 "no such endpoint" or a 405 is an older engine, 429 is busy, 502 to 504 and a failed fetch are unreachable. The stream is a same-origin WebSocket carrying the session cookie; the engine checks the origin. Keys that leave a terminal: on a Mac Cmd+P, Cmd+comma and Cmd+backslash; elsewhere Ctrl+Shift+P and Ctrl+comma (plain Ctrl+P stays with the shell, where it is the previous command). Sentences overridden for FormLedger: `empty`, `tourPanelBody`, `tourChatBody`, `tourInstalledBody` and `tourReadyBody` (no Chat and no Antigravity here). Classes: `icon-btn`, `btn`, `btn--primary`, `input`, `field__hint`.
+
+### src/styles/dock-tokens.css, src/styles/terminal.css · tokens and placement
+- refers-to: src/styles/dock-tokens.css, src/styles/terminal.css
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 (EST)
+
+`dock-tokens.css` maps every `--dock-*` token onto FormLedger's family names (`--bg-primary`, `--surface-1`, `--line-0` to `--line-2`, `--text-*`, `--accent-*`, `--space-*`, `--radius-*`, `--ctl-*`, `--fs-*`, `--font-mono`), so theme, accent and light mode reach the dock and the terminal colours. `terminal.css` turns the stored size into `--ft-dock-h` (bottom, at most 70vh) or `--ft-dock-w` (right, at most 60vw), both 0 unless the dock is open and the screen is the app. The dock is fixed to the bottom or right edge on `--z-dock` and `.app` gives up exactly that space (`block-size` less `--ft-dock-h`, `margin-inline-end` of `--ft-dock-w`), so opening, closing or dragging the dock moves only the app's bottom or right edge and rebuilds nothing. The `.app` rule is `:root[data-ft-dock][data-ft-dock-side] .app` so it wins over `shell.css` and over `home.css`'s `:root[data-menus="window"] .app` whatever order the sheets load in, and it subtracts `--fl-menubar-h` (0 when the bar is not in the window) as that rule does. The three sheets are imported by `dock-adapter.ts`.
