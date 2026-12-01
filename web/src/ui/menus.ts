@@ -221,6 +221,7 @@ export function mountMenus(host: HTMLElement, run: (id: string) => void, isEnabl
     if (!host.classList.contains("fl-menubar")) host.classList.add("fl-menubar");
     host.hidden = true;
     void new NativeMenus(menuHost, () => MENUS).build().catch(() => {
+      document.documentElement.setAttribute("data-menus", "window");
       host.hidden = false;
       inWindow();
     });
