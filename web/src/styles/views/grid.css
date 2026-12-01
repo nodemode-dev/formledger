@@ -305,10 +305,10 @@
 
 @container df (max-width: 799px) {
   .grid {
-    --grid-c-item: 128px;
+    --grid-c-item: 112px;
     --grid-c-qty: 64px;
-    --grid-c-price: 96px;
-    --grid-c-tax: 112px;
-    --grid-c-num: 104px;
+    --grid-c-price: 88px;
+    --grid-c-tax: 96px;
+    --grid-c-num: 96px;
   }
 }

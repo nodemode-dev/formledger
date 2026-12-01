@@ -224,6 +224,8 @@ const KEYS: Record<string, string> = {
   "nav.back": MAC ? "⌘[" : "Ctrl+[",
   "nav.forward": MAC ? "⌘]" : "Ctrl+]",
   "file.print": MAC ? "⌥⌘P" : "Ctrl+Alt+P",
+  "app.preferences": MAC ? "⌘," : "Ctrl+,",
+  "view.dock": MAC ? "⌘J" : "Ctrl+J",
 };
 
 let palette: Palette | null = null;

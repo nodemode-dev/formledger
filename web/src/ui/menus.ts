@@ -67,7 +67,7 @@ export const MENUS: MenuDef[] = [
     items: [
       { id: "shell.toggleSidebar", label: "Toggle Sidebar", keys: "Mod+\\" },
       { id: "shell.theme.toggle", label: "Toggle Dark Mode", keys: "Mod+Shift+L" },
-      { id: "view.dock", label: "Agent Dock" },
+      { id: "view.dock", label: "Agent Dock", keys: "Mod+J" },
       { id: "view.menus-in-window", label: "Menus in Window", check: true, on: "mac" },
       "-",
       { id: "nav.back", label: "Back", keys: "Mod+[" },
