@@ -7,7 +7,8 @@
 <p align="center">
   <b>Books for a small company; sales, purchases, payments and stock in one ledger.</b><br>
   Every sale, purchase, payment and stock movement is a numbered document<br>
-  that posts to shared ledgers for money and stock. Local-first, on your own machine.
+  that posts to shared ledgers for money and stock. Local-first, on your own machine,<br>
+  and scriptable from the command line.
 </p>
 
 <p align="center">
@@ -19,14 +20,23 @@
 </p>
 
 <p align="center">
-  <a href="#download">Download</a> ·
+  <a href="#download"><b>Download FormLedger</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
+<br>
+
 <p align="center">
-  <a href="#features">Features</a> · <a href="#everything-in-the-box">In the box</a> · <a href="#built-for-agents">Agents</a> · <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#download">Download</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#features">Features</a> ·
+  <a href="#everything-in-the-box">In the box</a> ·
+  <a href="#built-for-agents">Agents</a> ·
+  <a href="#network">Network</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#run-it-from-source">Run from source</a>
 </p>
+
+<br>
 
 <table>
   <tr>
@@ -36,6 +46,8 @@
     <td width="25%" valign="top"><h3>Scriptable</h3>A command line and an HTTP API drive the same books as the window.</td>
   </tr>
 </table>
+
+<br>
 
 ## Features
 
@@ -62,7 +74,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme. See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
+    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme · from 0.15.0, a menu bar (in the window on Windows and Linux, the system menu on macOS), a Home start screen and Preferences. See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
     <td width="33%" valign="top"><h4>Reports</h4>Trial balance · general ledger · profit and loss · balance sheet · receivables and payables aging · stock balance and value</td>
     <td width="33%" valign="top"><h4>Taking figures out</h4>CSV of every list and report · PDF of quotes, orders, invoices, purchase documents and customer statements · a read-only SQLite snapshot of the books. See <a href="docs/EXPORT.md"><code>docs/EXPORT.md</code></a>, <a href="docs/PRINT.md"><code>docs/PRINT.md</code></a> and <a href="docs/SNAPSHOT.md"><code>docs/SNAPSHOT.md</code></a></td>
   </tr>
@@ -80,21 +92,49 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
+From 0.15.0 the window also has an agent dock: a terminal panel beside the books where you can open a shell or an agent program installed on your computer, opened from the View menu. FormLedger has no MCP server yet; an agent drives the books through the command line above.
+
+## Network
+
+FormLedger keeps the books on your own computer.
+
+- **The server** listens on `127.0.0.1:8340` and answers this computer only. `FORMLEDGER_ADDR` changes the address; an address other machines can reach is your choice to make. `FORMLEDGER_TLS_CERT` with `FORMLEDGER_TLS_KEY`, or `FORMLEDGER_ACME_DOMAINS`, serve it over HTTPS.
+- **The desktop app** starts its own copy of the server on a loopback address, which stays on this computer.
+- **Nothing calls out.** The window loads no font, script or image from another host, and the server makes no outbound request of its own, apart from the certificate authority when you set `FORMLEDGER_ACME_DOMAINS`.
+- **The command line** talks only to the server at `FORMLEDGER_URL`, with an app token.
+- **The agent dock** (from 0.15.0) runs a shell and agent programs on this computer. What those programs send over the network is up to them and to you.
+
+Security reports go through [`SECURITY.md`](SECURITY.md).
+
 ## Under the hood
 
 - **Go server:** one process is the only writer to the database; amounts are whole numbers of a currency's minor unit, never floats.
 - **Encryption at rest:** the database is encrypted when you give the server a key (`formledger keygen`, then `FORMLEDGER_KEY_FILE`); `formledger encrypt` converts an existing ledger. Without a key the ledger is stored plain, and the server says so when it starts. See [`docs/ENCRYPTION.md`](docs/ENCRYPTION.md).
 - **Web client:** vanilla TypeScript and Vite, with no UI framework, embedded into the server binary by `./build_app --server-only`.
-- **Desktop shell:** a Tauri shell in `src-tauri/` around the server binary, with a native menubar (File, Edit, View, Go, Window, Help). It has not been compiled yet, so the menubar has not been run.
+- **Desktop shell:** a Tauri 2 shell in `src-tauri/` around the server binary. From 0.15.0 the menu bar (File, Edit, View, Go, Window, Help) is drawn in the window on Windows and Linux, and macOS gets the system menu from the same list.
 - **Checks:** `./formledger check` runs gofmt, go vet and the web client's type check.
 
 ## Download
 
-Not released yet. The desktop app has not been compiled and there is no release to download. To use FormLedger now, run it from source below.
+Pick the file for your computer from the [Releases page](https://github.com/nodemode-dev/formledger/releases) of this repository. Each file is named `formledger-<version>-<platform>` with the kind of file at the end.
+
+| Your computer | File to download | What it is |
+|---|---|---|
+| Mac with Apple silicon (M1 or newer) | `formledger-<version>-macos-arm64.dmg` | Disk image. Open it and drag FormLedger to Applications. |
+| Mac with an Intel processor | `formledger-<version>-macos-x64.dmg` | The same for Intel Macs. |
+| Windows PC (64-bit Intel or AMD) | `formledger-<version>-windows-x64-setup.exe` | Installer. The one most people on Windows want. |
+| Windows PC (64-bit Intel or AMD) | `formledger-<version>-windows-x64.msi` | The same app as an MSI installer, for IT teams that install on many PCs. |
+| Linux PC (64-bit Intel or AMD) | `formledger-<version>-linux-x64.AppImage` | One file that runs on most Linux systems with no install. |
+| Linux PC (64-bit Intel or AMD) | `formledger-<version>-linux-x64.deb` | Package for Debian, Ubuntu, Linux Mint and Pop!_OS. |
+| Linux PC (64-bit Intel or AMD) | `formledger-<version>-linux-x64.rpm` | Package for Fedora, Red Hat, Rocky Linux and openSUSE. |
+
+Needs macOS 12 or newer on a Mac. `SHA256SUMS.txt` on the same page lists a checksum for every file, to confirm that a download arrived whole.
+
+All FormLedger builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
 ## Run it from source
 
-**Requires:** Go 1.26 and Node 22, the versions the checks use.
+**Requires:** Go 1.26 and Node 22, the versions the checks use. The desktop shell also needs Rust and the Tauri 2 system packages.
 
 ```sh
 git clone https://github.com/nodemode-dev/formledger.git
@@ -104,6 +144,8 @@ cd formledger
 ./build_app --server-only  # compiles bin/formledger with the web client inside
 ./formledger help          # every launcher command
 ```
+
+`./formledger desktop dev` opens the desktop window instead, with the server just compiled.
 
 On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 
@@ -123,9 +165,9 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 | `FORMLEDGER_KEY_HOME` | Folder where the server makes and keeps its own key (`formledger.key`) when no key file is given. The desktop app sets it to its app data folder. Losing that key loses the books: back it up (`docs/ENCRYPTION.md`) |
 
 > [!IMPORTANT]
-> **Status:** early. The ledger, selling, buying and stock work from the command line and over the server's routes. The window's screens for them are new and only partly checked in a browser, and the desktop app in `src-tauri/` has not been compiled.
+> **Status:** early. The ledger, selling, buying and stock work from the command line and over the server's routes. The window's screens for them are new and only partly checked in a browser; see [`CHANGELOG.md`](CHANGELOG.md).
 
-**Contributing:** see [`CONTRIBUTING.md`](CONTRIBUTING.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Security reports: [`SECURITY.md`](SECURITY.md).
+**Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Repository
 
@@ -135,7 +177,10 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 | `internal/` | The Go server: ledger, selling, buying, stock, reports, printing, roles, audit |
 | `web/` | The TypeScript and Vite client |
 | `src-tauri/` | The desktop shell around the server binary |
-| `docs/` | What each part does and the behaviors the app commits to |
+| `docs/` | What each part does and the behaviours the app commits to |
+| `formledger` · `build_app` | The launcher (`./formledger help`) and the build script behind it |
+
+Docs: [`docs/`](docs/) · Agents: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) · Contributing: [`BRANCHING.md`](BRANCHING.md)
 
 <br>
 
