@@ -139,7 +139,39 @@ export function formledgerDock(): DockAdapter {
   };
 }
 
+let sheetsAdopted = false;
+
+function adoptScriptStyles(): void {
+  if (sheetsAdopted) return;
+  sheetsAdopted = true;
+  const doc = document;
+  const make = doc.createElement.bind(doc) as (tag: string, options?: ElementCreationOptions) => HTMLElement;
+  const shim = (tag: string, options?: ElementCreationOptions): HTMLElement => {
+    if (tag.toLowerCase() !== 'style') return make(tag, options);
+    const holder = make('template');
+    const sheet = new CSSStyleSheet();
+    let css = '';
+    const drop = holder.remove.bind(holder);
+    Object.defineProperty(holder, 'textContent', {
+      configurable: true,
+      get: () => css,
+      set: (value: unknown) => {
+        css = value == null ? '' : String(value);
+        sheet.replaceSync(css);
+        if (!doc.adoptedStyleSheets.includes(sheet)) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      },
+    });
+    holder.remove = () => {
+      doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
+      drop();
+    };
+    return holder;
+  };
+  doc.createElement = shim as typeof doc.createElement;
+}
+
 export function mountDock(host: HTMLElement): DockControl {
+  adoptScriptStyles();
   reserveDock();
   const dock = new Dock(formledgerDock());
   const tell = (): void => { document.dispatchEvent(new CustomEvent('formledger:dock', { detail: { open: dock.isOpen() } })); };
