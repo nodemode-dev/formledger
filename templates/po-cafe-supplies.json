@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: weekly cafe supplies",
+  "description": "Milk, cups and lids ordered each week from a catering supplier.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "Deliver before 8 in the morning, back door.",
+  "lines": [
+    {"description": "Whole milk, 2 litre", "quantityMilli": 36000, "unitPrice": 165, "currentPrice": false, "account": "5100"},
+    {"description": "Oat drink, 1 litre", "quantityMilli": 24000, "unitPrice": 190, "currentPrice": false, "account": "5100"},
+    {"description": "Takeaway cups and lids, sleeve of 50", "quantityMilli": 10000, "unitPrice": 750, "currentPrice": false, "account": "5100"}
+  ]
+}

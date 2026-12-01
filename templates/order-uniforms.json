@@ -1,0 +1,13 @@
+{
+  "kind": "sales-order",
+  "name": "Sales order: staff uniforms",
+  "description": "Embroidered workwear by size, with a one-off setup charge for the logo.",
+  "category": "Sales orders",
+  "termsDays": 30,
+  "notes": "Sizes as listed on the customer's order form.",
+  "lines": [
+    {"description": "Polo shirt, embroidered", "quantityMilli": 40000, "unitPrice": 1650, "currentPrice": false, "account": "4100"},
+    {"description": "Fleece jacket, embroidered", "quantityMilli": 20000, "unitPrice": 3400, "currentPrice": false, "account": "4100"},
+    {"description": "Logo digitising, one-off", "quantityMilli": 1000, "unitPrice": 4500, "currentPrice": false, "account": "4100"}
+  ]
+}

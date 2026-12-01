@@ -1,0 +1,11 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: subcontractor",
+  "description": "A freelancer or subcontractor billing days worked on a client project.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "Client project: ",
+  "lines": [
+    {"description": "Subcontracted work, per day", "quantityMilli": 4000, "unitPrice": 52000, "currentPrice": false, "account": "5100"}
+  ]
+}

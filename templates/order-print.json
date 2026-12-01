@@ -1,0 +1,12 @@
+{
+  "kind": "sales-order",
+  "name": "Sales order: confirmed print job",
+  "description": "A print job confirmed from an accepted quote, ready to produce and invoice.",
+  "category": "Sales orders",
+  "termsDays": 30,
+  "notes": "Confirmed against the signed-off proof.",
+  "lines": [
+    {"description": "Flyers, A5, double sided", "quantityMilli": 2000000, "unitPrice": 6, "currentPrice": false, "account": "4100"},
+    {"description": "Posters, A2", "quantityMilli": 50000, "unitPrice": 320, "currentPrice": false, "account": "4100"}
+  ]
+}

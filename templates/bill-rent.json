@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: monthly rent",
+  "description": "A landlord's monthly rent bill, booked to rent expense.",
+  "category": "Overheads",
+  "termsDays": 0,
+  "notes": "",
+  "lines": [
+    {"description": "Rent for the month", "quantityMilli": 1000, "unitPrice": 150000, "currentPrice": false, "account": "6100"},
+    {"description": "Service charge", "quantityMilli": 1000, "unitPrice": 12000, "currentPrice": false, "account": "6100"}
+  ]
+}

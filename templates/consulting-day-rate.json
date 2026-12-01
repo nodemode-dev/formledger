@@ -1,0 +1,12 @@
+{
+  "kind": "sales-invoice",
+  "name": "Consulting invoice (day rate)",
+  "description": "Days of consulting at a day rate, with travel at cost on its own line.",
+  "category": "Professional services",
+  "termsDays": 30,
+  "notes": "Day rate as agreed in the engagement letter. Travel is billed at cost.",
+  "lines": [
+    {"description": "Consulting, per day", "quantityMilli": 5000, "unitPrice": 95000, "currentPrice": false, "account": "4100"},
+    {"description": "Travel and accommodation at cost", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4900"}
+  ]
+}

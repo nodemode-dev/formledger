@@ -1,0 +1,13 @@
+{
+  "kind": "sales-order",
+  "name": "Sales order: made-to-order furniture",
+  "description": "A commissioned piece with its finish and delivery, confirmed before making starts.",
+  "category": "Sales orders",
+  "termsDays": 14,
+  "notes": "Made to order in about six weeks. Finish samples are approved before making starts.",
+  "lines": [
+    {"description": "Oak dining table, 1.8 m, made to order", "quantityMilli": 1000, "unitPrice": 185000, "currentPrice": false, "account": "4100"},
+    {"description": "Hard wax oil finish", "quantityMilli": 1000, "unitPrice": 12000, "currentPrice": false, "account": "4100"},
+    {"description": "Delivery and placement", "quantityMilli": 1000, "unitPrice": 9000, "currentPrice": false, "account": "4900"}
+  ]
+}

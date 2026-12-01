@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: utilities",
+  "description": "Electricity, gas and water on one bill, booked to utilities.",
+  "category": "Overheads",
+  "termsDays": 14,
+  "notes": "",
+  "lines": [
+    {"description": "Electricity", "quantityMilli": 1000, "unitPrice": 18000, "currentPrice": false, "account": "6300"},
+    {"description": "Gas", "quantityMilli": 1000, "unitPrice": 9500, "currentPrice": false, "account": "6300"},
+    {"description": "Water and drainage", "quantityMilli": 1000, "unitPrice": 4200, "currentPrice": false, "account": "6300"}
+  ]
+}

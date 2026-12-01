@@ -1,0 +1,13 @@
+{
+  "kind": "quote",
+  "name": "Quote: print run",
+  "description": "Printed matter by quantity, with proofs and delivery.",
+  "category": "Quotes",
+  "termsDays": 14,
+  "notes": "Valid for 14 days. Printing starts once the proof is signed off.",
+  "lines": [
+    {"description": "Booklet, 24 pages, A5, full colour", "quantityMilli": 500000, "unitPrice": 185, "currentPrice": false, "account": "4100"},
+    {"description": "Printed proof", "quantityMilli": 1000, "unitPrice": 2500, "currentPrice": false, "account": "4100"},
+    {"description": "Delivery to one address", "quantityMilli": 1000, "unitPrice": 3000, "currentPrice": false, "account": "4900"}
+  ]
+}

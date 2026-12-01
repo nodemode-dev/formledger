@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Trade counter account invoice",
+  "description": "Building supplies collected on a trade account, with the job reference in the notes.",
+  "category": "Products",
+  "termsDays": 30,
+  "notes": "Job reference: ",
+  "lines": [
+    {"description": "Timber, 2 by 4, 2.4 m", "quantityMilli": 40000, "unitPrice": 650, "currentPrice": false, "account": "4100"},
+    {"description": "Wood screws, box of 500", "quantityMilli": 4000, "unitPrice": 899, "currentPrice": false, "account": "4100"},
+    {"description": "Plasterboard sheet", "quantityMilli": 20000, "unitPrice": 1150, "currentPrice": false, "account": "4100"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Repair invoice (parts and labour)",
+  "description": "A workshop repair with diagnosis, labour and parts on separate lines.",
+  "category": "Repairs",
+  "termsDays": 0,
+  "notes": "Payable on collection. Repairs are guaranteed for 90 days.",
+  "lines": [
+    {"description": "Diagnosis", "quantityMilli": 1000, "unitPrice": 3500, "currentPrice": false, "account": "4100"},
+    {"description": "Workshop labour, per hour", "quantityMilli": 1500, "unitPrice": 6000, "currentPrice": false, "account": "4100"},
+    {"description": "Replacement parts", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4100"}
+  ]
+}

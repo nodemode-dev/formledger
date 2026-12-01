@@ -1,0 +1,12 @@
+{
+  "kind": "sales-invoice",
+  "name": "Bookkeeping service (monthly)",
+  "description": "A monthly bookkeeping fee with payroll runs and year-end work as extra lines.",
+  "category": "Professional services",
+  "termsDays": 14,
+  "notes": "Monthly fee covers up to 150 transactions.",
+  "lines": [
+    {"description": "Monthly bookkeeping and bank reconciliation", "quantityMilli": 1000, "unitPrice": 42000, "currentPrice": false, "account": "4100"},
+    {"description": "Payroll run", "quantityMilli": 2000, "unitPrice": 6500, "currentPrice": false, "account": "4100"}
+  ]
+}

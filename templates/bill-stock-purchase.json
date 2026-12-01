@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: goods for resale",
+  "description": "A supplier's invoice for goods bought to sell, booked to purchases.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "",
+  "lines": [
+    {"description": "Goods for resale", "quantityMilli": 20000, "unitPrice": 1250, "currentPrice": false, "account": "5100"},
+    {"description": "Carriage", "quantityMilli": 1000, "unitPrice": 1500, "currentPrice": false, "account": "5200"}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "sales-order",
+  "name": "Sales order: quarterly subscription boxes",
+  "description": "Three monthly boxes for a customer, confirmed and invoiced as one order.",
+  "category": "Sales orders",
+  "termsDays": 7,
+  "notes": "Boxes ship in the first week of each month.",
+  "lines": [
+    {"description": "Monthly box", "quantityMilli": 3000, "unitPrice": 3900, "currentPrice": false, "account": "4100"},
+    {"description": "Postage, per box", "quantityMilli": 3000, "unitPrice": 450, "currentPrice": false, "account": "4900"}
+  ]
+}

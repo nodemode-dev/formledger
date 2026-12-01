@@ -1,0 +1,13 @@
+{
+  "kind": "quote",
+  "name": "Quote: event catering",
+  "description": "Menu per guest, staff and hire for an event, for the customer to confirm.",
+  "category": "Quotes",
+  "termsDays": 14,
+  "notes": "Valid for 14 days. A 30 percent deposit secures the date.",
+  "lines": [
+    {"description": "Canapes, six per guest", "quantityMilli": 80000, "unitPrice": 1200, "currentPrice": false, "account": "4100"},
+    {"description": "Main buffet, per guest", "quantityMilli": 80000, "unitPrice": 2400, "currentPrice": false, "account": "4100"},
+    {"description": "Serving staff, per hour", "quantityMilli": 16000, "unitPrice": 2600, "currentPrice": false, "account": "4100"}
+  ]
+}

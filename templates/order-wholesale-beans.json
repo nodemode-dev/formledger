@@ -1,0 +1,12 @@
+{
+  "kind": "sales-order",
+  "name": "Sales order: standing coffee order",
+  "description": "A monthly standing order of roasted beans for a cafe customer.",
+  "category": "Sales orders",
+  "termsDays": 30,
+  "notes": "Standing order, roasted and delivered on the first Monday of the month.",
+  "lines": [
+    {"description": "Espresso blend, 1 kg bag", "quantityMilli": 20000, "unitPrice": 2200, "currentPrice": false, "account": "4100"},
+    {"description": "Decaf, 1 kg bag", "quantityMilli": 4000, "unitPrice": 2400, "currentPrice": false, "account": "4100"}
+  ]
+}

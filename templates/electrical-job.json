@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Electrical installation invoice",
+  "description": "Labour, materials and the safety certificate for an installation job.",
+  "category": "Trades and home services",
+  "termsDays": 14,
+  "notes": "The installation certificate is sent with this invoice.",
+  "lines": [
+    {"description": "Electrician, per hour", "quantityMilli": 8000, "unitPrice": 6800, "currentPrice": false, "account": "4100"},
+    {"description": "Cable, fittings and consumer unit", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4100"},
+    {"description": "Testing and installation certificate", "quantityMilli": 1000, "unitPrice": 9500, "currentPrice": false, "account": "4100"}
+  ]
+}

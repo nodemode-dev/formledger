@@ -1,0 +1,13 @@
+{
+  "kind": "quote",
+  "name": "Quote: house or office move",
+  "description": "Crew and van by the hour, packing materials and insurance cover.",
+  "category": "Quotes",
+  "termsDays": 14,
+  "notes": "Valid for 14 days. Hours beyond the estimate are billed at the same rate.",
+  "lines": [
+    {"description": "Van and crew of three, per hour", "quantityMilli": 7000, "unitPrice": 11000, "currentPrice": false, "account": "4100"},
+    {"description": "Boxes, tape and wrapping", "quantityMilli": 1000, "unitPrice": 8500, "currentPrice": false, "account": "4100"},
+    {"description": "Goods in transit cover", "quantityMilli": 1000, "unitPrice": 4000, "currentPrice": false, "account": "4900"}
+  ]
+}

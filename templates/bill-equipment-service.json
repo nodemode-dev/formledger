@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: equipment servicing",
+  "description": "A service visit for machines such as an espresso machine or a compressor.",
+  "category": "Overheads",
+  "termsDays": 30,
+  "notes": "",
+  "lines": [
+    {"description": "Service visit and labour", "quantityMilli": 1000, "unitPrice": 14500, "currentPrice": false, "account": "6400"},
+    {"description": "Seals, filters and parts", "quantityMilli": 1000, "unitPrice": 6800, "currentPrice": false, "account": "6400"}
+  ]
+}

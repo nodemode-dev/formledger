@@ -1,0 +1,11 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: premises cleaning",
+  "description": "A contract cleaner's monthly bill for the shop or office.",
+  "category": "Overheads",
+  "termsDays": 30,
+  "notes": "",
+  "lines": [
+    {"description": "Contract cleaning, per visit", "quantityMilli": 8000, "unitPrice": 6500, "currentPrice": false, "account": "6100"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: hardware restock",
+  "description": "Restocking tools and fixings from a trade wholesaler, with freight.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "Please quote this order number on the delivery note.",
+  "lines": [
+    {"description": "Claw hammer, 16 oz", "quantityMilli": 24000, "unitPrice": 1100, "currentPrice": false, "account": "5100"},
+    {"description": "Wood screws, box of 500", "quantityMilli": 60000, "unitPrice": 310, "currentPrice": false, "account": "5100"},
+    {"description": "Freight, per pallet", "quantityMilli": 1000, "unitPrice": 8500, "currentPrice": false, "account": "5200"}
+  ]
+}
