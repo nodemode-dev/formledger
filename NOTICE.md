@@ -27,6 +27,7 @@ Each component gets a row here with its license and its use before it is added.
 | Tauri 2 with the shell, dialog, opener and single-instance plugins | MIT OR Apache-2.0, per form.md's notices | desktop shell, which has not been compiled yet |
 | windows-sys, objc2, objc2-app-kit | the same crates form.md's shell uses; their licenses have not been read for this repository yet | desktop shell |
 | @tauri-apps/api 2.12.5 | Apache-2.0 OR MIT, read from the package's `license` field | web client, loaded only inside the desktop app: the macOS menu bar, the zoom steps and the window buttons of the menus |
+| @tauri-apps/cli 2.12.5 and its per-platform binary packages | Apache-2.0 OR MIT, read from the package's `license` field | building the desktop app (`build_app` runs it); not shipped |
 | @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0, the versions FormVis 2.9.0 ships | MIT, read from the packages' LICENSE: Copyright (c) 2017-2019 The xterm.js authors, (c) 2014-2016 SourceLair Private Company, (c) 2012-2013 Christopher Jeffrey | web client, the agent dock's terminal emulator, loaded when the first terminal tab opens |
 | github.com/creack/pty v1.1.24 | MIT, read from the module's LICENSE: Copyright (c) 2011 Keith Rarick | server, the pseudo-terminals behind the agent dock (macOS and Linux; Windows answers that it has none yet) |
 

@@ -84,11 +84,7 @@ say "done: bin/formledger$ext ($(du -h "bin/formledger$ext" | cut -f1))"
 
 [ -x "$HOME/.cargo/bin/rustc" ] && export PATH="$HOME/.cargo/bin:$PATH"
 command -v rustc >/dev/null 2>&1 || die "Rust is needed for the desktop app: install it from https://rustup.rs and run ./build_app again, or use --server-only"
-if [ ! -x web/node_modules/.bin/tauri ]; then
-  say "installing the Tauri CLI into web/node_modules (not saved to package.json)"
-  (cd web && npm install --no-save --no-audit --no-fund "@tauri-apps/cli@2.12.5")
-fi
-[ -x web/node_modules/.bin/tauri ] || die "the Tauri CLI could not be installed into web/node_modules: use --server-only, or run npm install --no-save @tauri-apps/cli@2.12.5 in web"
+[ -x web/node_modules/.bin/tauri ] || die "the Tauri CLI is not in web/node_modules: run npm ci in web, or use --server-only"
 triple="$(rustc -vV | awk '/^host:/ {print $2}')"
 mkdir -p src-tauri/binaries
 rm -f src-tauri/binaries/formledger-server-*

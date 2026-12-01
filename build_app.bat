@@ -46,12 +46,7 @@ del /q src-tauri\binaries\formledger-server-* 2>nul
 copy /y bin\formledger.exe "src-tauri\binaries\formledger-server-%TRIPLE%.exe" >nul || exit /b 1
 echo [build_app] server inside the app: src-tauri\binaries\formledger-server-%TRIPLE%.exe
 
-if not exist web\node_modules\.bin\tauri.cmd (
-  echo [build_app] installing the Tauri CLI into web\node_modules, not saved to package.json
-  pushd web & call npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.12.5 || (popd & exit /b 1)
-  popd
-)
-if not exist web\node_modules\.bin\tauri.cmd (echo [build_app] the Tauri CLI could not be installed into web\node_modules & exit /b 1)
+if not exist web\node_modules\.bin\tauri.cmd (echo [build_app] the Tauri CLI is not in web\node_modules: run npm ci in web & exit /b 1)
 
 findstr /c:"\"version\": \"%APPV%\"" src-tauri\tauri.conf.json >nul || (echo [build_app] src-tauri\tauri.conf.json does not carry version %APPV% & exit /b 1)
 echo [build_app] bundling %BUNDLES%
