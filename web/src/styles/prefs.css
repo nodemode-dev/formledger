@@ -1,0 +1,218 @@
+.prefs {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-6);
+}
+
+.prefs__nav {
+  position: sticky;
+  inset-block-start: var(--space-4);
+  display: grid;
+  row-gap: 2px;
+}
+
+.prefs__tab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  block-size: var(--row);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--text-nav);
+  color: var(--text-muted);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.prefs__tab:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.prefs__tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.prefs__tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--active);
+}
+
+.prefs__tabicon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--icon);
+  block-size: var(--icon);
+}
+
+.prefs__tab[aria-selected="true"] .prefs__tabicon {
+  color: var(--accent);
+}
+
+.prefs__tablabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prefs__pages {
+  display: grid;
+  row-gap: var(--space-8);
+  min-inline-size: 0;
+  padding-block-end: 40vh;
+}
+
+.prefs__sec {
+  display: grid;
+  row-gap: var(--space-4);
+  scroll-margin-block-start: var(--space-4);
+}
+
+.prefs__sechead {
+  margin: 0;
+  padding-block-end: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  border-block-end: 1px solid var(--border);
+}
+
+.prefs__group {
+  display: grid;
+  row-gap: var(--space-2);
+  justify-items: start;
+}
+
+.prefs__label {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.prefs__note {
+  max-inline-size: 64ch;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.prefs__note[hidden],
+.prefs__switch[hidden] {
+  display: none;
+}
+
+.prefs__seg .seg__btn[aria-checked="true"] {
+  color: var(--text);
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+
+.prefs__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.prefs__value {
+  min-inline-size: 8ch;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.prefs__swatches {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.prefs__swatch {
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+}
+
+.prefs__swatch[aria-checked="true"] {
+  border-color: var(--text);
+}
+
+.prefs__swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.prefs__swatch[data-accent-swatch="violet"] {
+  background: #9a8cff;
+}
+
+.prefs__swatch[data-accent-swatch="orange"] {
+  background: #fb923c;
+}
+
+.prefs__swatch[data-accent-swatch="blue"] {
+  background: #60a5fa;
+}
+
+.prefs__swatch[data-accent-swatch="green"] {
+  background: #4ade80;
+}
+
+.prefs__swatch[data-accent-swatch="rose"] {
+  background: #fb7185;
+}
+
+.prefs__swatch[data-accent-swatch="amber"] {
+  background: #fbbf24;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="violet"] {
+  background: #5a46e0;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="orange"] {
+  background: #c2410c;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="blue"] {
+  background: #1d4ed8;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="green"] {
+  background: #15803d;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="rose"] {
+  background: #be123c;
+}
+
+:root[data-theme="light"] .prefs__swatch[data-accent-swatch="amber"] {
+  background: #b45309;
+}
+
+.prefs__btn {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .prefs {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+
+  .prefs__nav {
+    position: static;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+  }
+}

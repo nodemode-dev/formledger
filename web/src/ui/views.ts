@@ -5,6 +5,7 @@ import { VIEW_ABOUT } from "./view-about";
 import { VIEW_ICONS } from "./view-icons";
 import { ALL_VIEWS } from "./views/index";
 import { HUB_OF, HUB_VIEWS } from "./hubs";
+import { prefsView } from "./prefs";
 
 const SIDEBAR: ReadonlyArray<[string, ReadonlyArray<[string, string]>]> = [
   ["Selling", [["quotes", "Quotes"], ["sales-orders", "Sales orders"], ["sales-invoices", "Sales invoices"], ["payments-in", "Payments received"]]],
@@ -73,7 +74,7 @@ export function mountViews(engine: Engine): void {
     },
   };
 
-  const defsAll = [...ALL_VIEWS, ...HUB_VIEWS];
+  const defsAll = [...ALL_VIEWS, ...HUB_VIEWS, prefsView()];
   const navLink = (id: string, title: string, hidden = false) => {
     const mark = h("span", { class: "sb-icon" });
     const icon = VIEW_ICONS[id];
