@@ -1,15 +1,121 @@
 :root {
+  --z-under: -1;
   --z-base: 0;
-  --z-raised: 100;
-  --z-sticky: 200;
-  --z-chrome: 300;
-  --z-dropdown: 400;
-  --z-scrim: 500;
-  --z-overlay: 600;
-  --z-popover: 700;
-  --z-toast: 800;
-  --z-tooltip: 900;
-  --z-debug: 1000;
+  --z-local-2: 2;
+  --z-local-4: 4;
+  --z-local-5: 5;
+  --z-raised: 8;
+  --z-selected: 9;
+  --z-sticky: 9;
+  --z-rail: 10;
+  --z-chrome: 100;
+  --z-menu: 200;
+  --z-temp: 500;
+  --z-companion: 800;
+  --z-dock: 850;
+  --z-taskbar: 900;
+  --z-modal: 1000;
+  --z-settings: 1500;
+  --z-context: 2000;
+  --z-toast: 3000;
+  --z-portal: 4000;
+  --z-home: 10000;
+  --z-home-modal: 10010;
+  --z-home-preview: 10100;
+  --z-account-panel: 10500;
+  --z-overlay: 50000;
+  --z-overlay-modal: 60000;
+  --z-debug: 100000;
+}
+
+:root {
+  --accent-color: var(--accent);
+  --accent-color-dim: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-color-hover: color-mix(in srgb, var(--accent) 82%, #ffffff);
+  --accent-intensity: 1;
+  --accent-soft: color-mix(in srgb, var(--accent) calc(20% * var(--accent-intensity)), var(--surface-2));
+  --accent-line: color-mix(in srgb, var(--accent) calc(48% * var(--accent-intensity)), var(--border-strong));
+  --accent-glow: color-mix(in srgb, var(--accent) calc(30% * var(--accent-intensity)), var(--surface-2));
+  --accent-ink: color-mix(in srgb, var(--accent) calc(80% * var(--accent-intensity)), var(--text));
+  --accent-tint: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-tint-strong: color-mix(in srgb, var(--accent) 10%, transparent);
+
+  --bg-primary: var(--sheet);
+  --bg-secondary: var(--surface);
+  --bg-tertiary: var(--surface-2);
+  --bg-node: var(--surface);
+  --bg-input: var(--surface-2);
+  --bg-hover: var(--hover);
+  --bg-scrim: rgba(0, 0, 0, 0.6);
+  --canvas-bg: var(--ground);
+  --border-color: var(--border);
+  --border-light: var(--border-strong);
+  --border-soft: var(--border);
+  --text-primary: var(--text);
+  --text-secondary: color-mix(in srgb, var(--text) 45%, var(--text-muted));
+  --text-on-accent: var(--on-accent);
+
+  --surface-0: var(--bg-primary);
+  --surface-1: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-tertiary));
+  --surface-field: var(--bg-input);
+  --surface-raised: color-mix(in srgb, var(--surface-2) 70%, var(--text) 8%);
+  --group-head: color-mix(in srgb, var(--bg-primary) 30%, #000);
+  --line-0: color-mix(in srgb, var(--bg-primary) 55%, #000);
+  --line-1: var(--border);
+  --line-2: var(--border-strong);
+  --line-3: color-mix(in srgb, var(--border-strong) 75%, var(--text-muted));
+  --cta-bg: #ffffff;
+  --cta-bg-hover: #f2f2f2;
+  --cta-text: #000000;
+
+  --ok: var(--success);
+  --ok-soft: color-mix(in srgb, var(--success) 60%, #ffffff);
+  --warn: var(--warning);
+  --danger-soft: color-mix(in srgb, var(--danger) 85%, #ffffff);
+  --danger-text: color-mix(in srgb, var(--danger) 55%, #ffffff);
+  --success-fill: #059669;
+  --success-fill-hover: #047857;
+  --danger-fill: #dc2626;
+  --danger-fill-hover: #b91c1c;
+
+  --glass-bg: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  --glass-border: color-mix(in srgb, var(--text) 16%, transparent);
+  --glass-highlight: color-mix(in srgb, var(--text) 12%, transparent);
+  --glass-filter: blur(40px) saturate(1.8);
+  --glass-shadow: 0 22px 56px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.2);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-window: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --ease-glass: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --space-5: 20px;
+  --space-7: 28px;
+
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  --font-ui: var(--font-sans);
+  --fs-9: 9px;
+  --fs-10: 10px;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+
+  --ctl-sm: 24px;
+  --ctl-md: 28px;
+  --ctl: 32px;
+  --ctl-lg: 36px;
+  --ctl-xl: 40px;
 }
 
 :root {
@@ -120,4 +226,21 @@
   --shadow-pop: 0 16px 40px rgba(40, 30, 10, 0.16), 0 0 0 1px var(--border-strong);
   --shadow-sheet: 0 1px 2px rgba(40, 30, 10, 0.05), 0 10px 30px rgba(40, 30, 10, 0.06);
   --sheet-highlight: rgba(255, 255, 255, 0.8);
+
+  --group-head: var(--bg-tertiary);
+  --line-0: var(--border);
+  --surface-raised: color-mix(in srgb, var(--surface-2) 88%, var(--text) 8%);
+  --cta-bg: var(--text);
+  --cta-bg-hover: color-mix(in srgb, var(--text) 85%, var(--bg-primary));
+  --cta-text: var(--bg-secondary);
+  --bg-input: var(--bg-secondary);
+  --bg-scrim: rgba(40, 36, 28, 0.45);
+  --ok-soft: var(--success);
+  --danger-soft: var(--danger);
+  --danger-text: var(--danger);
+  --shadow-sm: 0 2px 8px rgba(96, 90, 70, 0.12);
+  --shadow-lg: 0 4px 14px rgba(96, 90, 70, 0.16);
+  --shadow-window: 0 18px 44px rgba(96, 90, 70, 0.22);
+  --glass-bg: color-mix(in srgb, var(--sheet) 86%, transparent);
+  --glass-shadow: 0 18px 44px rgba(96, 90, 70, 0.22), 0 2px 8px rgba(96, 90, 70, 0.12);
 }
