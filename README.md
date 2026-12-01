@@ -201,6 +201,15 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
+## Demos and templates
+
+| What | Where | How it opens |
+| --- | --- | --- |
+| 3 demos: Larkspur Lane Cafe, Halftone Field Design Studio, Ironbark Hardware and Supply | [`demos/`](demos/README.md) | each is a data folder with three months of posted selling, buying, stock and payments; copy it and start `FORMLEDGER_DATA=<the copy> ./formledger`, then sign in with the `about.json` email and the password `formledger-demo` |
+| 48 document templates: 20 sales invoices by trade, 8 quotes, 5 sales orders, 6 purchase orders, 9 supplier bills | [`templates/`](templates/README.md) | each file is posted to `/api/templates` as it is, then shows on the Templates screen, where Use opens a new draft |
+
+Every company, person and address in them is invented. They are Apache-2.0, as FormLedger.
+
 ## Repository
 
 | Path | What it is |
