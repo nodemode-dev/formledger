@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: inbound freight",
+  "description": "A haulier's bill for goods brought in, booked to freight in.",
+  "category": "Purchasing",
+  "termsDays": 14,
+  "notes": "",
+  "lines": [
+    {"description": "Pallet delivery", "quantityMilli": 2000, "unitPrice": 8500, "currentPrice": false, "account": "5200"},
+    {"description": "Tail-lift surcharge", "quantityMilli": 1000, "unitPrice": 2500, "currentPrice": false, "account": "5200"}
+  ]
+}

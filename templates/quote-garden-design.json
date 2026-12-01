@@ -1,0 +1,13 @@
+{
+  "kind": "quote",
+  "name": "Quote: garden design and planting",
+  "description": "A planting plan, ground preparation and plants for a garden.",
+  "category": "Quotes",
+  "termsDays": 30,
+  "notes": "Valid for 30 days. Plant prices may change with the season.",
+  "lines": [
+    {"description": "Site survey and planting plan", "quantityMilli": 1000, "unitPrice": 48000, "currentPrice": false, "account": "4100"},
+    {"description": "Ground preparation, per square metre", "quantityMilli": 60000, "unitPrice": 900, "currentPrice": false, "account": "4100"},
+    {"description": "Plants, supplied and planted", "quantityMilli": 1000, "unitPrice": 120000, "currentPrice": false, "account": "4100"}
+  ]
+}

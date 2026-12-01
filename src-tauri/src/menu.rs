@@ -59,7 +59,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let app_menu = SubmenuBuilder::new(app, "FormLedger")
         .about(None)
         .separator()
-        .item(&item(app, "cmd:nav.account", "Settings...", Some("CmdOrCtrl+,"))?)
+        .item(&item(app, "cmd:app.preferences", "Preferences...", Some("CmdOrCtrl+,"))?)
         .separator()
         .services()
         .separator()
@@ -101,7 +101,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .item(&item(app, "cmd:nav.back", "Back", Some("CmdOrCtrl+["))?)
         .item(&item(app, "cmd:nav.forward", "Forward", Some("CmdOrCtrl+]"))?)
-        .item(&item(app, "cmd:nav.home", "Home", None)?)
+        .item(&item(app, "cmd:app.home", "Home", None)?)
         .item(&item(app, "cmd:go.dashboards", "Dashboards", None)?)
         .separator()
         .item(&item(app, "zoom:in", "Zoom In", Some("CmdOrCtrl+="))?)
@@ -112,7 +112,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .fullscreen()
         .build()?;
     let go = SubmenuBuilder::new(app, "Go")
-        .item(&item(app, "cmd:nav.home", "Home", None)?)
+        .item(&item(app, "cmd:app.home", "Home", None)?)
         .item(&item(app, "cmd:go.dashboards", "Dashboards", None)?)
         .item(&item(app, "cmd:go.templates", "Templates", None)?)
         .separator()
@@ -147,6 +147,26 @@ fn step(current: f64, up: bool) -> f64 {
     }
 }
 
+fn apply_zoom<R: Runtime>(app: &AppHandle<R>, window: &tauri::WebviewWindow<R>, how: &str) {
+    let zoom = app.state::<Zoom>();
+    let mut z = zoom.0.lock().unwrap();
+    *z = match how {
+        "in" => step(*z, true),
+        "out" => step(*z, false),
+        _ => 1.0,
+    };
+    let _ = window.set_zoom(*z);
+}
+
+#[tauri::command]
+pub fn zoom<R: Runtime>(app: AppHandle<R>, window: tauri::WebviewWindow<R>, how: String) -> Result<(), String> {
+    if !matches!(how.as_str(), "in" | "out" | "reset") {
+        return Err(format!("unknown zoom step {how}"));
+    }
+    apply_zoom(&app, &window, &how);
+    Ok(())
+}
+
 pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -158,16 +178,7 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
         return;
     }
     match id {
-        "zoom:in" | "zoom:out" | "zoom:reset" => {
-            let zoom = app.state::<Zoom>();
-            let mut z = zoom.0.lock().unwrap();
-            *z = match id {
-                "zoom:in" => step(*z, true),
-                "zoom:out" => step(*z, false),
-                _ => 1.0,
-            };
-            let _ = window.set_zoom(*z);
-        }
+        "zoom:in" | "zoom:out" | "zoom:reset" => apply_zoom(app, &window, &id[5..]),
         "app:reload" => {
             let _ = window.eval("location.reload()");
         }

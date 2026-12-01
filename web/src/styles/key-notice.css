@@ -2,7 +2,7 @@
   position: fixed;
   inset-block-end: var(--space-6);
   inset-inline-end: var(--space-6);
-  z-index: var(--z-popover);
+  z-index: var(--z-context);
   inline-size: min(28rem, calc(100vw - 2 * var(--space-6)));
   padding: var(--space-4);
   background: var(--surface);

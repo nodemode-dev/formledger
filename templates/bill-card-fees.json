@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: card terminal fees",
+  "description": "A monthly statement from a card payment provider, booked to bank charges.",
+  "category": "Overheads",
+  "termsDays": 0,
+  "notes": "",
+  "lines": [
+    {"description": "Card terminal rental", "quantityMilli": 1000, "unitPrice": 1900, "currentPrice": false, "account": "6500"},
+    {"description": "Transaction fees for the month", "quantityMilli": 1000, "unitPrice": 8600, "currentPrice": false, "account": "6500"}
+  ]
+}

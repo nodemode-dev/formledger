@@ -136,8 +136,11 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   const cancelBtn = button("Cancel document", GLYPHS.cancel);
   const amendBtn = button("Amend", GLYPHS.amend);
   saveBtn.classList.add("df-btn--save");
+  saveBtn.title = "Save draft";
   cancelBtn.classList.add("df-btn--cancel");
+  cancelBtn.title = "Cancel document";
   amendBtn.classList.add("df-btn--amend");
+  amendBtn.title = "Amend";
   const makeBtns = new Map(spec.makes.map((m) => [m.key, button(m.label, GLYPHS.make)]));
   const actions = h("div", { class: "df-actions" }, saveBtn, confirmBtn, cancelBtn, amendBtn, h("span", { class: "df-actions__gap" }), ...makeBtns.values());
 

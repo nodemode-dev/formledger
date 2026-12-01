@@ -1,0 +1,12 @@
+{
+  "kind": "sales-invoice",
+  "name": "Office cleaning contract (monthly)",
+  "description": "Scheduled cleaning visits for a month, with consumables at a fixed charge.",
+  "category": "Trades and home services",
+  "termsDays": 30,
+  "notes": "Visits as scheduled in the service agreement.",
+  "lines": [
+    {"description": "Cleaning visit, three hours", "quantityMilli": 12000, "unitPrice": 7800, "currentPrice": false, "account": "4100"},
+    {"description": "Consumables and supplies", "quantityMilli": 1000, "unitPrice": 4500, "currentPrice": false, "account": "4100"}
+  ]
+}

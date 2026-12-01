@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Equipment rental invoice",
+  "description": "Hire of equipment by the day, delivery and collection, and a damage waiver.",
+  "category": "Rental",
+  "termsDays": 7,
+  "notes": "Equipment remains our property and must be returned clean.",
+  "lines": [
+    {"description": "Equipment hire, per day", "quantityMilli": 3000, "unitPrice": 6500, "currentPrice": false, "account": "4100"},
+    {"description": "Delivery and collection", "quantityMilli": 1000, "unitPrice": 4000, "currentPrice": false, "account": "4100"},
+    {"description": "Damage waiver", "quantityMilli": 1000, "unitPrice": 1500, "currentPrice": false, "account": "4900"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: kitchen produce",
+  "description": "Fresh produce and dry goods for a restaurant or bakery kitchen.",
+  "category": "Purchasing",
+  "termsDays": 14,
+  "notes": "Chilled items delivered at 5 degrees or below.",
+  "lines": [
+    {"description": "Strong bread flour, 16 kg sack", "quantityMilli": 10000, "unitPrice": 1450, "currentPrice": false, "account": "5100"},
+    {"description": "Unsalted butter, 10 kg block", "quantityMilli": 3000, "unitPrice": 8900, "currentPrice": false, "account": "5100"},
+    {"description": "Free-range eggs, tray of 30", "quantityMilli": 12000, "unitPrice": 720, "currentPrice": false, "account": "5100"}
+  ]
+}

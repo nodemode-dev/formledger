@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Handmade goods to a stockist",
+  "description": "Handmade products sold at trade price to a shop that resells them.",
+  "category": "Products",
+  "termsDays": 30,
+  "notes": "Trade prices. Recommended retail price is twice the trade price.",
+  "lines": [
+    {"description": "Hand-thrown mug", "quantityMilli": 24000, "unitPrice": 1100, "currentPrice": false, "account": "4100"},
+    {"description": "Linen tea towel", "quantityMilli": 30000, "unitPrice": 700, "currentPrice": false, "account": "4100"},
+    {"description": "Packing and courier", "quantityMilli": 1000, "unitPrice": 1800, "currentPrice": false, "account": "4900"}
+  ]
+}

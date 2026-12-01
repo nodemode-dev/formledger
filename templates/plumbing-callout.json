@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Plumbing call-out invoice",
+  "description": "A call-out charge, labour by the hour and parts fitted.",
+  "category": "Trades and home services",
+  "termsDays": 7,
+  "notes": "Parts carry the maker's warranty; our workmanship is guaranteed for 12 months.",
+  "lines": [
+    {"description": "Call-out charge", "quantityMilli": 1000, "unitPrice": 8500, "currentPrice": false, "account": "4100"},
+    {"description": "Labour, per hour", "quantityMilli": 2000, "unitPrice": 7000, "currentPrice": false, "account": "4100"},
+    {"description": "Parts fitted", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4100"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Photography session invoice",
+  "description": "A session fee, edited images and prints, each on its own line.",
+  "category": "Creative",
+  "termsDays": 14,
+  "notes": "Images are licensed for the use agreed at booking.",
+  "lines": [
+    {"description": "Session fee, half day", "quantityMilli": 1000, "unitPrice": 45000, "currentPrice": false, "account": "4100"},
+    {"description": "Edited images", "quantityMilli": 20000, "unitPrice": 1500, "currentPrice": false, "account": "4100"},
+    {"description": "Prints, 8 by 10 inches", "quantityMilli": 4000, "unitPrice": 2500, "currentPrice": false, "account": "4100"}
+  ]
+}

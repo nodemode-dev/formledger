@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: workshop raw materials",
+  "description": "Timber, finishes and abrasives for a joinery or furniture workshop.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "Timber kiln dried to 10 percent or less.",
+  "lines": [
+    {"description": "Oak board, per cubic metre", "quantityMilli": 1500, "unitPrice": 165000, "currentPrice": false, "account": "5100"},
+    {"description": "Hard wax oil, 2.5 litre", "quantityMilli": 4000, "unitPrice": 6200, "currentPrice": false, "account": "5100"},
+    {"description": "Sanding discs, box of 100", "quantityMilli": 6000, "unitPrice": 2400, "currentPrice": false, "account": "5100"}
+  ]
+}

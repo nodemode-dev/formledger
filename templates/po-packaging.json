@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: packaging",
+  "description": "Boxes, mailers and labels for shipping orders to customers.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "",
+  "lines": [
+    {"description": "Shipping box, medium, pack of 50", "quantityMilli": 10000, "unitPrice": 2900, "currentPrice": false, "account": "5100"},
+    {"description": "Paper mailer, pack of 100", "quantityMilli": 5000, "unitPrice": 3400, "currentPrice": false, "account": "5100"},
+    {"description": "Shipping labels, roll of 500", "quantityMilli": 4000, "unitPrice": 1600, "currentPrice": false, "account": "5100"}
+  ]
+}

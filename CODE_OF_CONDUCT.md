@@ -26,7 +26,7 @@ for the project elsewhere.
 Report anything that breaks this code by opening an
 [issue](https://github.com/nodemode-dev/formledger/issues), or by reaching the
 maintainers on GitHub: the [nodemode-dev](https://github.com/nodemode-dev)
-organization, [@nodemode-ai](https://github.com/nodemode-ai) and
+organisation, [@nodemode-ai](https://github.com/nodemode-ai) and
 [@gbarnai](https://github.com/gbarnai).
 
 ## What happens next

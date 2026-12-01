@@ -209,9 +209,10 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
 
   function writeHint(r: Row): void {
     const label = r.line.itemId || !o.accountFor ? "" : o.accountFor(r.line.description.trim());
+    const text = r.line.description.trim();
+    setAttr(r.desc, "title", text ? (label ? `${text}. Posts to ${label}` : text) : label ? `Posts to ${label}` : null);
     if (r.hint.textContent === label) return;
     setText(r.hint, label);
-    setAttr(r.desc, "title", label ? `Posts to ${label}` : null);
     r.hint.parentElement?.classList.toggle("has-account", Boolean(label));
   }
 

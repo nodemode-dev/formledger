@@ -1,0 +1,11 @@
+{
+  "kind": "sales-invoice",
+  "name": "Design project milestone invoice",
+  "description": "One stage of a fixed-price design project, named by milestone.",
+  "category": "Creative",
+  "termsDays": 14,
+  "notes": "Milestone billing as set out in the project proposal.",
+  "lines": [
+    {"description": "Milestone 2 of 4: concepts and first round of changes", "quantityMilli": 1000, "unitPrice": 180000, "currentPrice": false, "account": "4100"}
+  ]
+}

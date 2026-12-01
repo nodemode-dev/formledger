@@ -355,7 +355,7 @@ fn main() {
         })
         .manage(menu::Zoom(Mutex::new(1.0)))
         .on_menu_event(menu::handle)
-        .invoke_handler(tauri::generate_handler![reveal::app_ready])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, menu::zoom])
         .setup(|app| {
             reveal::round_splash(app.handle());
             if cfg!(target_os = "macos") {

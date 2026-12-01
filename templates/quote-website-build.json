@@ -1,0 +1,14 @@
+{
+  "kind": "quote",
+  "name": "Quote: website build",
+  "description": "A small business website: design, build, content entry and launch.",
+  "category": "Quotes",
+  "termsDays": 30,
+  "notes": "This quote is valid for 30 days. Half is invoiced on acceptance, half at launch.",
+  "lines": [
+    {"description": "Design, home page and two page layouts", "quantityMilli": 1000, "unitPrice": 160000, "currentPrice": false, "account": "4100"},
+    {"description": "Build, up to eight pages", "quantityMilli": 1000, "unitPrice": 220000, "currentPrice": false, "account": "4100"},
+    {"description": "Content entry, per page", "quantityMilli": 8000, "unitPrice": 4500, "currentPrice": false, "account": "4100"},
+    {"description": "Launch and one month of support", "quantityMilli": 1000, "unitPrice": 30000, "currentPrice": false, "account": "4100"}
+  ]
+}

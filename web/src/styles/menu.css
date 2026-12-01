@@ -1,0 +1,192 @@
+@property --menu-more {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.fl-menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  block-size: var(--ctl-md);
+  min-inline-size: 0;
+}
+
+.fl-menubar[hidden],
+.has-native-menus .fl-menubar {
+  display: none;
+}
+
+.fl-menu-btn {
+  block-size: var(--ctl-md);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.fl-menu-btn:hover,
+.fl-menu-btn.is-open,
+.fl-menu-btn:focus-visible {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.is-menu-mnemonics .fl-menu-btn::first-letter {
+  text-decoration: underline;
+}
+
+.fl-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+  min-inline-size: 232px;
+  padding: var(--space-1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  pointer-events: auto;
+}
+
+.fl-menu[hidden] {
+  display: none;
+}
+
+.fl-menu:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.fl-menu-list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --menu-more: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%)));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%)));
+  transition: --menu-more 160ms ease-out;
+}
+
+.fl-menu-more {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  inline-size: 56px;
+  block-size: 12px;
+  margin-left: -28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.fl-menu-more svg {
+  inline-size: 12px;
+  block-size: 8px;
+}
+
+.fl-menu.has-more > .fl-menu-list {
+  --menu-more: 1;
+  scroll-padding-block-end: min(88px, 40%);
+  transition-duration: 490ms;
+}
+
+.fl-menu.has-more > .fl-menu-more {
+  opacity: 1;
+  transition-duration: 490ms;
+}
+
+.fl-menu.no-fade > .fl-menu-list,
+.fl-menu.no-fade > .fl-menu-more {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-menu-list,
+  .fl-menu-more {
+    transition: none;
+  }
+}
+
+.fl-menu-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  inline-size: 100%;
+  block-size: var(--row);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-14);
+  text-align: start;
+  cursor: default;
+}
+
+.fl-menu-item:hover:not(:disabled),
+.fl-menu-item:focus:not(:disabled),
+.fl-menu-sub.is-open:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.fl-menu-item:disabled {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.fl-menu-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fl-menu-check {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+.fl-menu-item.is-checked .fl-menu-check {
+  visibility: visible;
+}
+
+.fl-menu-keys {
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.fl-menu-sub .fl-menu-keys {
+  display: inline-flex;
+  margin-inline-end: calc(var(--space-1) * -1);
+}
+
+.fl-menu-sep {
+  block-size: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+}

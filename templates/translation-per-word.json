@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Translation invoice (per word)",
+  "description": "Words translated at a per-word rate, with proofreading and a rush fee line.",
+  "category": "Professional services",
+  "termsDays": 30,
+  "notes": "Word count taken from the source document.",
+  "lines": [
+    {"description": "Translation, per source word", "quantityMilli": 4200000, "unitPrice": 12, "currentPrice": false, "account": "4100"},
+    {"description": "Proofreading by a second translator", "quantityMilli": 1000, "unitPrice": 9000, "currentPrice": false, "account": "4100"},
+    {"description": "Rush delivery within 48 hours", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4100"}
+  ]
+}

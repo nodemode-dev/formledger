@@ -1,0 +1,14 @@
+{
+  "kind": "quote",
+  "name": "Quote: kitchen refit",
+  "description": "Strip-out, fitting, worktops and making good, priced as separate stages.",
+  "category": "Quotes",
+  "termsDays": 30,
+  "notes": "Valid for 30 days. Appliances are supplied by the customer unless listed.",
+  "lines": [
+    {"description": "Strip-out and disposal of the old kitchen", "quantityMilli": 1000, "unitPrice": 65000, "currentPrice": false, "account": "4100"},
+    {"description": "Fit units, per linear metre", "quantityMilli": 6000, "unitPrice": 18000, "currentPrice": false, "account": "4100"},
+    {"description": "Worktops, supplied and fitted", "quantityMilli": 1000, "unitPrice": 140000, "currentPrice": false, "account": "4100"},
+    {"description": "Plastering, tiling and making good", "quantityMilli": 1000, "unitPrice": 90000, "currentPrice": false, "account": "4100"}
+  ]
+}

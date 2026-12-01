@@ -1,0 +1,12 @@
+{
+  "kind": "sales-invoice",
+  "name": "Tutoring package invoice",
+  "description": "A block of lessons paid in advance, with learning materials.",
+  "category": "Education",
+  "termsDays": 7,
+  "notes": "Lessons cancelled with less than 24 hours' notice are counted as taken.",
+  "lines": [
+    {"description": "One-to-one lesson, 60 minutes", "quantityMilli": 10000, "unitPrice": 4500, "currentPrice": false, "account": "4100"},
+    {"description": "Workbooks and practice papers", "quantityMilli": 1000, "unitPrice": 2400, "currentPrice": false, "account": "4100"}
+  ]
+}

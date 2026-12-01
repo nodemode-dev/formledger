@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Event catering invoice",
+  "description": "Food per guest, staff hours and equipment hire for an event.",
+  "category": "Food and hospitality",
+  "termsDays": 14,
+  "notes": "Final guest numbers as confirmed three days before the event.",
+  "lines": [
+    {"description": "Buffet menu, per guest", "quantityMilli": 60000, "unitPrice": 2800, "currentPrice": false, "account": "4100"},
+    {"description": "Serving staff, per hour", "quantityMilli": 12000, "unitPrice": 2600, "currentPrice": false, "account": "4100"},
+    {"description": "Crockery, linen and urns hire", "quantityMilli": 1000, "unitPrice": 15000, "currentPrice": false, "account": "4100"}
+  ]
+}

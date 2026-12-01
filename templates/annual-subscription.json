@@ -1,0 +1,12 @@
+{
+  "kind": "sales-invoice",
+  "name": "Annual subscription invoice",
+  "description": "A yearly licence or membership billed once, with extra seats on their own line.",
+  "category": "Subscriptions",
+  "termsDays": 30,
+  "notes": "Covers twelve months from the invoice date.",
+  "lines": [
+    {"description": "Annual subscription, base plan", "quantityMilli": 1000, "unitPrice": 120000, "currentPrice": false, "account": "4100"},
+    {"description": "Additional seats, per year", "quantityMilli": 3000, "unitPrice": 18000, "currentPrice": false, "account": "4100"}
+  ]
+}

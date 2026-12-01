@@ -1,0 +1,12 @@
+{
+  "kind": "purchase-invoice",
+  "name": "Supplier bill: software subscriptions",
+  "description": "Monthly software seats and storage, booked to office supplies.",
+  "category": "Overheads",
+  "termsDays": 0,
+  "notes": "",
+  "lines": [
+    {"description": "Software seats, per user", "quantityMilli": 3000, "unitPrice": 2400, "currentPrice": false, "account": "6400"},
+    {"description": "Cloud storage, 2 TB", "quantityMilli": 1000, "unitPrice": 1000, "currentPrice": false, "account": "6400"}
+  ]
+}

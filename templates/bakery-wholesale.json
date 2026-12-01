@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Bakery wholesale invoice (weekly)",
+  "description": "A week of bread and pastries delivered to a shop or cafe.",
+  "category": "Food and hospitality",
+  "termsDays": 14,
+  "notes": "Standing order, delivered before 7 each morning.",
+  "lines": [
+    {"description": "Sourdough loaf", "quantityMilli": 42000, "unitPrice": 380, "currentPrice": false, "account": "4100"},
+    {"description": "Butter croissant", "quantityMilli": 84000, "unitPrice": 140, "currentPrice": false, "account": "4100"},
+    {"description": "Seeded rye loaf", "quantityMilli": 21000, "unitPrice": 420, "currentPrice": false, "account": "4100"}
+  ]
+}

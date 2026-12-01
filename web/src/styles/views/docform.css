@@ -6,6 +6,7 @@
   --df-kind-w: 168px;
   --df-field-min: 160px;
   --df-party-w: 280px;
+  --df-date-w: 128px;
   --df-error-h: calc(var(--text-sm) * var(--leading) * 2);
   --df-actions-h: calc(var(--control) + var(--space-4));
   --df-chrome: calc(var(--topbar-h) + var(--space-6) * 2 + var(--space-4) + var(--page-head, max(var(--control), var(--text-lg) * var(--leading))));
@@ -14,6 +15,7 @@
   row-gap: var(--space-3);
   block-size: max(calc(100dvh - var(--df-chrome)), calc(var(--row) * 16));
   min-inline-size: 0;
+  container: df / inline-size;
 }
 
 .df-head {
@@ -28,6 +30,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-3);
   align-items: center;
+  container-type: inline-size;
 }
 
 .page__heading > .page__eyebrow {
@@ -36,6 +39,10 @@
 
 .page__heading > .page__lead {
   grid-area: 3 / 1 / 4 / 3;
+}
+
+.page__heading:has(> .df-title) > .page__lead {
+  max-inline-size: min(72ch, 100cqw);
 }
 
 .page__heading > .page__title.df-number {
@@ -209,6 +216,7 @@
 }
 
 .df-btn {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -260,6 +268,11 @@
 
 .df .grid__c-desc {
   position: relative;
+  container-type: inline-size;
+}
+
+.df .grid__c-desc .grid__input {
+  text-overflow: ellipsis;
 }
 
 .df .grid__hint {
@@ -267,7 +280,7 @@
   inset-block-start: 50%;
   inset-inline-end: var(--space-2);
   transform: translateY(-50%);
-  inline-size: 45%;
+  inline-size: min(45%, 14ch);
   overflow: hidden;
   color: var(--text-muted);
   text-align: end;
@@ -278,5 +291,52 @@
 }
 
 .df .grid__c-desc.has-account .grid__input {
-  padding-inline-end: calc(45% + var(--space-2));
+  padding-inline-end: calc(min(45%, 14ch) + var(--space-2));
+}
+
+@container (max-width: 239px) {
+  .df .grid__hint {
+    display: none;
+  }
+
+  .df .grid__c-desc.has-account .grid__input {
+    padding-inline-end: var(--space-2);
+  }
+}
+
+@container df (max-width: 1107px) {
+  .df-fields {
+    grid-template-columns: repeat(4, minmax(var(--df-date-w), 1fr));
+  }
+
+  .df-field--party {
+    grid-column: span 2;
+  }
+
+  .df-field--notes {
+    grid-column: span 3;
+  }
+
+  .df-fields--ref .df-field--notes {
+    grid-column: span 2;
+  }
+}
+
+@container df (max-width: 959px) {
+  .df-actions .df-btn--save,
+  .df-actions .df-btn--cancel,
+  .df-actions .df-btn--amend {
+    padding-inline: var(--space-2);
+  }
+
+  .df-actions .df-btn--save .df-btn__label,
+  .df-actions .df-btn--cancel .df-btn__label,
+  .df-actions .df-btn--amend .df-btn__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
 }

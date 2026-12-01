@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.15.0
+
+FormLedger gets the family's menu bar, a Home start screen, Preferences and the agent dock, and takes on the family look.
+
+### New
+- **A menu bar in the window on Windows and Linux:** FormLedger, File, Edit, View, Go, Window and Help, made from the same list as the commands in the command palette. Alt or F10 opens it; the arrow keys, Home, End and the first letter of an item move through it. A menu opens under the bar and is never taller than three quarters of the window; a long one scrolls and shows a small hint at its foot while more rows lie below.
+- **macOS: the system menu,** made from the same list, with Preferences under FormLedger. View > Menus in Window puts the bar in the window instead, from the next start.
+- **Home** is a start screen: the FormLedger mark and name, a greeting, six cards for the first things to do (new sales invoice, new quote, new purchase invoice, record a payment, open the general ledger, start from a template), and under them the figures and last invoices that Home showed before.
+- **Preferences** (Cmd or Ctrl plus comma, Edit > Preferences on Windows and Linux, FormLedger > Preferences on macOS, or the Preferences button on Home): theme Dark, Light or Match the system, six accent colours, the agent dock switch and the app lock. Theme and accent are in place from the first frame, so the window does not flash.
+- **Agent dock** (View > Agent Dock, or Cmd or Ctrl plus J): a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex and Cursor. A program that is not installed shows its install line. Only the owner of the books can open it, and only from this computer.
+- **Three demo companies** in `demos/`: Larkspur Lane Cafe, Halftone Field Design Studio and Ironbark Hardware and Supply. Each is a data folder with three months of posted selling, buying, stock and payments. Copy one, start FormLedger with `FORMLEDGER_DATA` set to the copy, and sign in with the email in its `about.json` and the password `formledger-demo`. Every company, person and address in them is invented.
+- **48 document templates** in `templates/` for the Templates screen: 20 sales invoices by trade, 8 quotes, 5 sales orders, 6 purchase orders and 9 supplier bills. Each file is posted to `/api/templates` as it is; Use opens a new draft from it.
+
+### Improved
+- The window follows the family's colour, spacing and type names, with a light theme built on them, glass on the menus and the command palette, and one stacking order for menus, palette, dock, dialogs and notices. Debit, credit and chart colours are as they were.
+- The Agent Dock menu row shows its key (Cmd or Ctrl plus J) and the command palette shows keys for the dock and for Preferences.
+
+### Fixed
+- **With the agent dock open,** the links in the sidebar could sit under Reports, Setup and Templates and the user chip, and the list could not scroll. The list now scrolls above them.
+- **A line with no item** showed only the first word or two of its description in the line grid. It now shows its text, and the full text is its hover title.
+- **A sales or purchase document in a narrow window** cut the year off its date fields and wrapped the buttons along its foot onto a second row. The dates now show whole and the buttons stay on one row down to a window 1000 pixels wide, with their names as hover titles where only an icon fits. The line under the title now ends before the buttons, and the Description column of the lines no longer shrinks to a single letter.
+
+### Changed
+- Windows and Linux: the menu bar is drawn by the window. Before, the system drew the native menu as a bar of its own above it.
+- The Settings menu item is called Preferences.
+
+### Known issues
+- macOS: the system menu and Menus in Window were not run on a Mac.
+- Windows: the dock's tabs cannot open a terminal yet; the dock says so.
+- Home has no Open or recent ledgers, because FormLedger keeps one company in its data folder and has no import.
+- Preferences does not show the company settings (the instance name, negative stock, the goods received account and the purchases account); the server has no route for them yet.
+- Still open from 0.14.0: a desktop ledger with no chart of accounts does not point you to Setup from Home; an empty ledger shows 0.00 with no currency code; the account shown on a line with no item is 5100 or 4100 even if the setting names another; reading the snapshot from FormCel's window was not checked.
+
+### Under the hood
+- Build: `build_app` takes `--config`, as FormCompiler passes it; the Tauri command line is a pinned dev dependency of `web` (2.12.5); CI also runs on `compile_v*` branches. New dependencies are `@xterm/xterm` 6.0.0, `@xterm/addon-fit` 0.11.0, `@tauri-apps/api` 2.12.5 and `github.com/creack/pty` 1.1.24, each with a row in `NOTICE.md`.
+- Checked: gofmt, `go build`, `go vet`, `tsc --noEmit` and `npm run build` pass, and the server answers `/api/health`. There are no Go or window tests in the repository. The Linux desktop build was run on the release tree, before the last window fixes (the sidebar, the free line and the key hints, which change window styles and a few lines of window code, not the Rust, the build scripts or the server): it made `FormLedger_0.15.0_amd64.deb` (10.17 MiB, package version 0.15.0) and `FormLedger_0.15.0_amd64.AppImage` (84.50 MiB). Under a virtual display the AppImage started, and its server answered `/api/health` with v0.15.0. A demo (Larkspur Lane Cafe) was served by the built binary and opened in headless Chrome with the content security policy enforced, with no violations. The window itself was not photographed, so it is not verified. In headless Chrome with the CPU slowed four times, the menus stayed under the bar and under three quarters of the window at four window sizes, Home and Preferences drew with the final theme and accent on the first frame with no layout shift, and the dock opened and closed in one step. The dock's terminal was run against the server's own content security policy with no violations. The sales and purchase forms were looked at under the same slowdown at 1000, 1200, 1440 and 1871 pixels, dark and light, and the sidebar with the dock open was looked at at 1280 by 720, 1000 by 480 and 1440 by 900, with the dock at the bottom and at the right. All 48 templates were loaded with an app token and each made a draft, and the three demo companies were opened on this branch's server and their Home shows their invoices.
+- Not run: a Mac (the system menu, Menus in Window, the `.dmg`), Windows (the build, the installer, the in-window bar, the dock), the `.rpm`, a live terminal under the content security policy, the build after the last window fixes, and a look at the installed Linux window. The macOS Cmd+J accelerator was not run.
+
 ## 0.14.0
 
 Lists and reports get their column widths back, the first screen of the desktop app is filled in, and a line with no item posts to a named account.

@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Website hosting and care plan (monthly)",
+  "description": "Hosting, updates and a block of support hours, billed each month in advance.",
+  "category": "Subscriptions",
+  "termsDays": 14,
+  "notes": "Billed monthly in advance. Unused support hours do not carry over.",
+  "lines": [
+    {"description": "Managed hosting, one site", "quantityMilli": 1000, "unitPrice": 4500, "currentPrice": false, "account": "4100"},
+    {"description": "Updates, backups and monitoring", "quantityMilli": 1000, "unitPrice": 6000, "currentPrice": false, "account": "4100"},
+    {"description": "Support hours included", "quantityMilli": 2000, "unitPrice": 7500, "currentPrice": false, "account": "4100"}
+  ]
+}

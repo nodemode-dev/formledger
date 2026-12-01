@@ -1,0 +1,13 @@
+{
+  "kind": "purchase-order",
+  "name": "Purchase order: office supplies",
+  "description": "Paper, toner and stationery for the office, booked to office supplies.",
+  "category": "Purchasing",
+  "termsDays": 30,
+  "notes": "",
+  "lines": [
+    {"description": "Copier paper, box of five reams", "quantityMilli": 4000, "unitPrice": 2600, "currentPrice": false, "account": "6400"},
+    {"description": "Toner cartridge, black", "quantityMilli": 2000, "unitPrice": 7800, "currentPrice": false, "account": "6400"},
+    {"description": "Notebooks, pens and folders", "quantityMilli": 1000, "unitPrice": 4500, "currentPrice": false, "account": "6400"}
+  ]
+}

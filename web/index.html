@@ -8,9 +8,10 @@
     <title>FormLedger</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta name="theme-color" content="#08080a" />
-    <script>(function(){var d=document.documentElement,p="auto",t,hr=new Date().getHours();d.setAttribute("data-daypart",hr<12?"morning":hr<18?"afternoon":"evening");try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
+    <script>(function(){var d=document.documentElement,p="auto",a="violet",w=false,t,hr=new Date().getHours();d.setAttribute("data-daypart",hr<12?"morning":hr<18?"afternoon":"evening");try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s;var c=localStorage.getItem("formledger.accent");if(c==="violet"||c==="orange"||c==="blue"||c==="green"||c==="rose"||c==="amber")a=c;w=localStorage.getItem("formledger.menusInWindow")==="1"}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.setAttribute("data-accent",a);d.setAttribute("data-menus","__TAURI_INTERNALS__" in window&&/Mac/.test(navigator.platform)&&!w?"native":"window");if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
     <link rel="preload" href="/src/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/home.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -59,6 +60,7 @@
         <button class="btn btn--primary" type="submit">Create my account</button>
       </form>
     </main>
+    <header class="fl-menubar-host fl-menubar" data-ref="menubar-host" aria-label="Menu bar"></header>
     <div id="app" class="app">
       <aside class="sidebar" aria-label="Sidebar">
         <div class="sidebar__inner">
@@ -121,19 +123,26 @@
         </header>
         <div class="scroller" data-ref="views">
           <section class="view view--home" aria-labelledby="home-title">
-            <div class="home">
+            <div class="home home--dash">
               <header class="home__head">
                 <div class="home__intro">
-                  <p class="home__eyebrow">FormLedger</p>
+                  <p class="home__brand"><img class="home__brand-mark" src="/favicon.png" alt="" width="26" height="26" /><span>FormLedger</span><span class="home__brand-by" translate="no">by nodemode.ai</span></p>
                   <h1 class="home__title" id="home-title"><span data-daypart="morning">Good morning</span><span data-daypart="afternoon">Good afternoon</span><span data-daypart="evening">Good evening</span></h1>
                   <p class="home__lead">What customers owe you, what you owe suppliers, your cash, and the last invoices on each side.</p>
                 </div>
                 <div class="home__actions">
-                  <a class="btn btn--primary" href="#/sales-doc?kind=invoice">New invoice</a>
-                  <a class="btn btn--quiet" href="#/payment-in?new=1">Record payment</a>
+                  <a class="btn btn--quiet" href="#/preferences">Preferences</a>
                 </div>
               </header>
-              <div class="empty">
+              <nav class="home-start" aria-label="Start">
+                <a class="home-start__card" href="#/sales-doc?kind=invoice" data-primary><span class="home-start__icon"><i data-icon="receipt"></i></span><span class="home-start__name">New sales invoice</span><span class="home-start__about">Bill a customer</span></a>
+                <a class="home-start__card" href="#/sales-doc?kind=quote"><span class="home-start__icon"><i data-icon="quote"></i></span><span class="home-start__name">New quote</span><span class="home-start__about">Price work before it is sold</span></a>
+                <a class="home-start__card" href="#/purchase-doc?kind=invoice"><span class="home-start__icon"><i data-icon="document"></i></span><span class="home-start__name">New purchase invoice</span><span class="home-start__about">Record a supplier's bill</span></a>
+                <a class="home-start__card" href="#/payment-in?new=1"><span class="home-start__icon"><i data-icon="scales"></i></span><span class="home-start__name">Record payment</span><span class="home-start__about">Money received from a customer</span></a>
+                <a class="home-start__card" href="#/general-ledger"><span class="home-start__icon"><i data-icon="report"></i></span><span class="home-start__name">Open the general ledger</span><span class="home-start__about">Every posting, account by account</span></a>
+                <a class="home-start__card" href="#/templates"><span class="home-start__icon"><i data-icon="template"></i></span><span class="home-start__name">Start from a template</span><span class="home-start__about">Documents you use again</span></a>
+              </nav>
+              <div class="empty" data-ref="home-body">
                 <p class="empty__title">Nothing here yet</p>
               </div>
             </div>
@@ -185,6 +194,7 @@
     </div>
     <div class="menu" role="menu" data-ref="user-menu" data-side="top" hidden>
       <a class="menu__item" role="menuitem" href="/" data-ref="nav-account"><i data-icon="user"></i><span class="menu__label">Account</span><span class="menu__hint" data-ref="who-role"></span></a>
+      <a class="menu__item" role="menuitem" href="#/preferences"><i data-icon="settings"></i><span class="menu__label">Preferences</span></a>
       <div class="menu__sep" role="separator"></div>
       <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="auto"><i data-icon="monitor"></i><span class="menu__label">System theme</span><span class="menu__check">&#10003;</span></button>
       <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="light"><i data-icon="sun"></i><span class="menu__label">Light</span><span class="menu__check">&#10003;</span></button>
@@ -192,6 +202,7 @@
       <div class="menu__sep" role="separator"></div>
       <button class="menu__item" role="menuitem" type="button" data-ref="signout"><i data-icon="logout"></i><span class="menu__label">Sign out</span></button>
     </div>
+    <div class="fl-dock-host" data-ref="dock-host"></div>
     <div id="overlay-root"></div>
     <div id="toast-root" aria-live="polite"></div>
   </body>

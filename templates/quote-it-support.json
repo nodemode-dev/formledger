@@ -1,0 +1,12 @@
+{
+  "kind": "quote",
+  "name": "Quote: IT support contract",
+  "description": "A yearly support contract per device, with onboarding as a one-off line.",
+  "category": "Quotes",
+  "termsDays": 30,
+  "notes": "Valid for 30 days. Response within four working hours.",
+  "lines": [
+    {"description": "Support per device, per month, for 12 months", "quantityMilli": 180000, "unitPrice": 2500, "currentPrice": false, "account": "4100"},
+    {"description": "Onboarding and device audit", "quantityMilli": 1000, "unitPrice": 60000, "currentPrice": false, "account": "4100"}
+  ]
+}

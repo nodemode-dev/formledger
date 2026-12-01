@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Wholesale coffee invoice",
+  "description": "Roasted beans by the kilogram for a cafe or office, with delivery.",
+  "category": "Food and hospitality",
+  "termsDays": 30,
+  "notes": "Roasted to order. Best within six weeks of the roast date.",
+  "lines": [
+    {"description": "Espresso blend, 1 kg bag", "quantityMilli": 12000, "unitPrice": 2200, "currentPrice": false, "account": "4100"},
+    {"description": "Single origin filter, 1 kg bag", "quantityMilli": 4000, "unitPrice": 2800, "currentPrice": false, "account": "4100"},
+    {"description": "Delivery", "quantityMilli": 1000, "unitPrice": 1200, "currentPrice": false, "account": "4900"}
+  ]
+}

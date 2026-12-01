@@ -35,6 +35,22 @@ export interface CommandSpec {
   risky?: boolean;
 }
 
+export type ShellCommandId = "app.home" | "app.preferences" | "view.dock" | "view.menus-in-window";
+
+export interface ShellCommandSpec {
+  id: ShellCommandId;
+  label: string;
+  group: string;
+  keys: string[];
+}
+
+export const SHELL_COMMANDS: readonly ShellCommandSpec[] = [
+  { id: "app.home", label: "Home", group: "Navigation", keys: [] },
+  { id: "app.preferences", label: "Preferences", group: "FormLedger", keys: ["Mod+,"] },
+  { id: "view.dock", label: "Agent dock", group: "View", keys: [] },
+  { id: "view.menus-in-window", label: "Menus in window", group: "View", keys: [] },
+];
+
 export class Commands {
   onChange: (() => void) | null = null;
   keysOf: ((id: string) => string[]) | null = null;

@@ -1,0 +1,13 @@
+{
+  "kind": "sales-invoice",
+  "name": "Garden maintenance visit",
+  "description": "Crew hours on site, green waste removal and plants supplied.",
+  "category": "Trades and home services",
+  "termsDays": 14,
+  "notes": "Green waste is taken to a composting site.",
+  "lines": [
+    {"description": "Crew hours on site", "quantityMilli": 6000, "unitPrice": 5500, "currentPrice": false, "account": "4100"},
+    {"description": "Green waste removal, per load", "quantityMilli": 1000, "unitPrice": 6000, "currentPrice": false, "account": "4100"},
+    {"description": "Plants and materials supplied", "quantityMilli": 1000, "unitPrice": 0, "currentPrice": false, "account": "4100"}
+  ]
+}

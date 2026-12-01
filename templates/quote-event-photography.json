@@ -1,0 +1,13 @@
+{
+  "kind": "quote",
+  "name": "Quote: event photography",
+  "description": "Coverage by the hour, an edited gallery and an optional printed album.",
+  "category": "Quotes",
+  "termsDays": 30,
+  "notes": "Valid for 30 days. The album is optional and can be removed.",
+  "lines": [
+    {"description": "Photographer, per hour of coverage", "quantityMilli": 6000, "unitPrice": 15000, "currentPrice": false, "account": "4100"},
+    {"description": "Edited online gallery", "quantityMilli": 1000, "unitPrice": 35000, "currentPrice": false, "account": "4100"},
+    {"description": "Printed album, 30 pages", "quantityMilli": 1000, "unitPrice": 42000, "currentPrice": false, "account": "4100"}
+  ]
+}

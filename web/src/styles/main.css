@@ -1,6 +1,7 @@
 @import "./fonts.css";
 @import "../ui/theme/tokens.css";
 @import "./base.css";
+@import "./scrollbars.css";
 @import "./shell.css";
 @import "./overlays.css";
 @import "./account.css";

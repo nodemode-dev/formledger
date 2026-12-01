@@ -1,12 +1,17 @@
 import type { Engine, Health } from "../engine";
-import { money } from "../engine/format";
-import { byId, delayedIndicator, h, ref, setAttr, setText } from "./dom";
+import { byId, delayedIndicator, ref, setAttr, setText } from "./dom";
 import { openPalette } from "./command-palette";
 import { writeSnapshot } from "./snapshot-action";
 import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
+import { mountHome } from "./home";
+import { attachDock, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
+import { applyTheme, followSystem, setTheme, type ThemePref } from "./themes";
 import { hashFor, mountViews } from "./views";
+import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
+import { mountMenus } from "./menus";
+import { mountDock, reserveDock } from "../dock-adapter";
 
 const SERVER_TOAST = "server-health";
 
@@ -56,17 +61,6 @@ function bindStatus(engine: Engine): void {
   });
 }
 
-const THEME_KEY = "formledger.theme";
-
-function applyTheme(pref: string): void {
-  const d = document.documentElement;
-  const light = pref === "light" || (pref === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
-  d.setAttribute("data-theme", light ? "light" : "dark");
-  d.setAttribute("data-theme-pref", pref);
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", light ? "#f3f1ed" : "#08080a");
-  document.querySelectorAll<HTMLElement>("[data-theme-choice]").forEach((b) => setAttr(b, "aria-checked", b.dataset.themeChoice === pref ? "true" : "false"));
-}
-
 function bindUserMenu(engine: Engine): void {
   const chip = ref<HTMLButtonElement>("user-chip");
   const menu = ref("user-menu");
@@ -88,14 +82,7 @@ function bindUserMenu(engine: Engine): void {
   chip.addEventListener("click", () => (menu.hidden ? open() : close()));
   menu.addEventListener("click", (e) => {
     const choice = (e.target as HTMLElement).closest<HTMLElement>("[data-theme-choice]")?.dataset.themeChoice;
-    if (choice) {
-      try {
-        localStorage.setItem(THEME_KEY, choice);
-      } catch {
-        /* storage off */
-      }
-      applyTheme(choice);
-    }
+    if (choice === "light" || choice === "dark" || choice === "auto") setTheme(choice);
     close();
   });
   document.addEventListener("pointerdown", (e) => {
@@ -107,11 +94,8 @@ function bindUserMenu(engine: Engine): void {
       chip.focus();
     }
   });
-  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
-    const pref = document.documentElement.getAttribute("data-theme-pref") || "auto";
-    if (pref === "auto") applyTheme(pref);
-  });
-  applyTheme(document.documentElement.getAttribute("data-theme-pref") || "auto");
+  followSystem();
+  applyTheme();
   engine.state.watch(
     "me",
     (me) => {
@@ -174,115 +158,6 @@ function bindNav(engine: Engine): void {
   );
 }
 
-interface Tile {
-  value: HTMLElement;
-  note: HTMLElement;
-}
-
-interface RecentDoc {
-  id: string;
-  number?: string | null;
-  date: string;
-  status: string;
-  total: number;
-  currency: string;
-  customerName?: string;
-  supplierName?: string;
-}
-
-const RECENT_ROWS = 5;
-
-const TONES: Record<string, string> = { draft: "muted", confirmed: "info", open: "info", posted: "ok", paid: "ok", part_paid: "warn", partly_paid: "warn", overdue: "warn", cancelled: "bad" };
-
-function tile(label: string, view: string, note: string): [HTMLAnchorElement, Tile] {
-  const value = h("span", { class: "tile__value num" });
-  const noteEl = h("span", { class: "tile__note", text: note });
-  const el = h("a", { class: "tile", attrs: { href: `#/${view}` } }, h("span", { class: "tile__label", text: label }), value, noteEl);
-  return [el, { value, note: noteEl }];
-}
-
-function recentBlock(title: string, view: string, form: string, emptyText: string): { el: HTMLElement; fill(docs: RecentDoc[]): void; fail(): void } {
-  const rows = Array.from({ length: RECENT_ROWS }, () => {
-    const num = h("span", { class: "recent__num" });
-    const party = h("span", { class: "recent__party" });
-    const date = h("span", { class: "recent__date" });
-    const badge = h("span", { class: "badge", attrs: { "data-tone": "muted" } });
-    const total = h("span", { class: "recent__total num" });
-    const a = h("a", { class: "recent__row", attrs: { href: `#/${view}`, "data-idle": "" } }, num, party, date, badge, total);
-    return { a, num, party, date, badge, total };
-  });
-  const empty = h("p", { class: "recent__empty", text: "" });
-  const list = h("div", { class: "recent__list" }, ...rows.map((r) => r.a), empty);
-  const el = h(
-    "section",
-    { class: "recent" },
-    h("header", { class: "recent__head" }, h("h2", { class: "recent__title", text: title }), h("a", { class: "recent__all", attrs: { href: `#/${view}` }, text: "View all" })),
-    list,
-  );
-  const fill = (docs: RecentDoc[]) => {
-    rows.forEach((r, i) => {
-      const d = docs[i];
-      setAttr(r.a, "data-idle", d ? null : "");
-      setAttr(r.a, "href", d ? hashFor(form, { id: d.id }) : `#/${view}`);
-      setText(r.num, d ? d.number || "Draft" : "");
-      setText(r.party, d ? d.customerName || d.supplierName || "" : "");
-      setText(r.date, d ? d.date : "");
-      const status = d ? d.status.replace(/_/g, " ") : "";
-      setText(r.badge, status.charAt(0).toUpperCase() + status.slice(1));
-      setAttr(r.badge, "data-tone", d ? TONES[d.status] ?? "muted" : "muted");
-      setText(r.total, d ? money(d.total) : "");
-    });
-    setText(empty, docs.length ? "" : emptyText);
-  };
-  const fail = () => {
-    fill([]);
-    setText(empty, "This list could not be loaded.");
-  };
-  return { el, fill, fail };
-}
-
-function mountHome(engine: Engine): void {
-  const home = document.querySelector<HTMLElement>(".view--home .home");
-  const placeholder = home?.querySelector(".empty");
-  if (!home || !placeholder) return;
-  home.classList.add("home--dash");
-  const [owedEl, owed] = tile("Owed to you", "receivables-ageing", "Open customer balances");
-  const oweEl = tile("You owe", "payables-ageing", "Open supplier balances");
-  const cashEl = tile("Cash and bank", "balance-sheet", "Cash and bank accounts");
-  const sales = recentBlock("Last sales invoices", "sales-invoices", "sales-doc", "No sales invoices yet. Start one from Sales invoices.");
-  const buys = recentBlock("Last purchase invoices", "purchase-invoices", "purchase-doc", "No purchase invoices yet. Start one from Purchase invoices.");
-  placeholder.replaceWith(h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0]), h("div", { class: "recents" }, sales.el, buys.el));
-
-  const api = engine.api;
-  const amount = (t: Tile, p: Promise<number>) =>
-    p.then(
-      (v) => setText(t.value, money(v)),
-      () => setText(t.value, "Not available"),
-    );
-  let seq = 0;
-  const load = () => {
-    const me = engine.state.get("me");
-    if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me) return;
-    const mine = ++seq;
-    const live = () => mine === seq;
-    void amount(owed, api.call<{ customers: number }>("GET", "/api/receivables/reconcile").then((r) => r.customers));
-    void amount(oweEl[1], api.call<{ suppliers: number }>("GET", "/api/payables/reconcile").then((r) => r.suppliers));
-    void amount(
-      cashEl[1],
-      api.call<{ cash: { total: number } }>("GET", "/api/reports/balances").then((r) => r.cash.total),
-    );
-    api
-      .call<{ docs: RecentDoc[] }>("GET", `/api/sales/docs?kind=invoice&limit=${RECENT_ROWS}`)
-      .then((r) => live() && sales.fill(r.docs), () => live() && sales.fail());
-    api
-      .call<{ docs: RecentDoc[] }>("GET", `/api/purchase/docs?kind=invoice&limit=${RECENT_ROWS}`)
-      .then((r) => live() && buys.fill(r.docs), () => live() && buys.fail());
-  };
-  engine.state.watch("route", load);
-  engine.state.watch("screen", load);
-  engine.state.watch("me", load);
-}
-
 function bindCommands(engine: Engine): void {
   const inApp = () => engine.state.get("screen") === "app";
   const go = (id: string, params?: Record<string, string>) => () => {
@@ -312,16 +187,33 @@ function bindCommands(engine: Engine): void {
     setAttr(app, "data-sidebar", app.dataset.sidebar === "hidden" ? null : "hidden");
   });
   add("shell.theme.toggle", "Toggle dark mode", "View", () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* storage off */
-    }
-    applyTheme(next);
+    const next: ThemePref = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    setTheme(next);
   });
+  const shell: Record<ShellCommandId, () => void> = {
+    "app.home": () => engine.commands.run("nav.home"),
+    "app.preferences": go("preferences"),
+    "view.dock": () => toggleDock(),
+    "view.menus-in-window": () => {
+      const on = !menusInWindow();
+      setMenusInWindow(on);
+      toast({ tone: "info", message: on ? "The menus move into the window when FormLedger starts again." : "The menus move to the macOS menu bar when FormLedger starts again." });
+    },
+  };
+  for (const spec of SHELL_COMMANDS) {
+    const macOnly = spec.id === "view.menus-in-window";
+    engine.commands.register({
+      id: spec.id,
+      label: () => spec.label,
+      group: () => spec.group,
+      mutates: false,
+      enabled: () => inApp() && (!macOnly || IS_MAC),
+      hidden: () => macOnly && !IS_MAC,
+      run: shell[spec.id],
+    });
+  }
   add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>
-    toast({ tone: "info", message: "Search: Ctrl or Cmd+P. Find a command: Ctrl or Cmd+Shift+P. Print: Ctrl or Cmd+Alt+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Back and forward: Ctrl or Cmd+[ and ]." }),
+    toast({ tone: "info", message: "Search: Ctrl or Cmd+P. Find a command: Ctrl or Cmd+Shift+P. Print: Ctrl or Cmd+Alt+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Preferences: Ctrl or Cmd+comma. Back and forward: Ctrl or Cmd+[ and ]." }),
   );
   ref<HTMLButtonElement>("nav-search").addEventListener("click", () => engine.commands.run("palette.open"));
   document.addEventListener("keydown", (e) => {
@@ -329,7 +221,7 @@ function bindCommands(engine: Engine): void {
     if (!mod) return;
     const k = e.key.toLowerCase();
     const p = e.code === "KeyP";
-    const id = e.altKey ? (p && !e.shiftKey ? "file.print" : null) : p ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : null;
+    const id = e.altKey ? (p && !e.shiftKey ? "file.print" : null) : p ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : !e.shiftKey && e.key === "," ? "app.preferences" : null;
     if (!id || !inApp()) return;
     e.preventDefault();
     engine.commands.run(id);
@@ -339,7 +231,17 @@ function bindCommands(engine: Engine): void {
   };
 }
 
+function mountShell(engine: Engine): void {
+  const enabled = (id: string) => {
+    const c = engine.commands.get(id);
+    return !!c && c.enabled?.() !== false;
+  };
+  mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
+  attachDock(mountDock(ref("dock-host")));
+}
+
 export function mountApp(engine: Engine): void {
+  reserveDock();
   bindCommands(engine);
   bindNav(engine);
   bindUserMenu(engine);
@@ -349,4 +251,5 @@ export function mountApp(engine: Engine): void {
   mountAccount(engine);
   mountKeyNotice(engine);
   mountViews(engine);
+  mountShell(engine);
 }
