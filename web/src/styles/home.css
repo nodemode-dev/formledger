@@ -6,7 +6,8 @@
   --fl-menubar-h: 30px;
 }
 
-.fl-menubar-host {
+:root:not([data-menus="window"]) .fl-menubar-host,
+:root:not([data-screen="app"]) .fl-menubar-host {
   display: none;
 }
 
