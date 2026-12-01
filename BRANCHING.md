@@ -45,8 +45,11 @@ This repository has no release workflow and builds no release artifacts: packagi
 1. On a `chore/release-vX.Y.Z` branch, bump the version everywhere it is written:
    - `VERSION := vX.Y.Z` in `Makefile`
    - `"version"` in `web/package.json` and `web/package-lock.json`
-   - `"version"` in `src-tauri/tauri.conf.json`
-   - the "latest release" row of the supported-versions table in `SECURITY.md`
+   - `"version"` in `src-tauri/tauri.conf.json`, `version` in `src-tauri/Cargo.toml` and the `formledger-desktop` entry of `src-tauri/Cargo.lock`
+   - `Version` in `internal/app/version.go`
+   - the version badge in `README.md`
+
+   The supported-versions table in `SECURITY.md` says "Latest release" and needs no change.
 2. Commit it as `chore(release): vX.Y.Z (x.y.z)` and merge it into `main` through a pull request.
 3. A maintainer hands the new `main` to FormCompiler, which builds and publishes the release.
 
