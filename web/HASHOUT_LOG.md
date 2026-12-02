@@ -964,7 +964,7 @@ The 48 templates were each posted with a write-scope app token to a fresh compan
 ### index.html, src/styles/shell.css, src/ui/app.ts · the agent and gear buttons at the top right
 - refers-to: index.html :: .topbar__tools; src/styles/shell.css :: .topbar, .topbar__tools; src/ui/app.ts :: bindTools
 - kind: rationale
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The Form shell standard, line 1: the top bar ends with FormPortal's icon buttons, the agent (robot) button and then the gear. Both SVGs are FormPortal's `index.html` lines 39 and 59 byte for byte (checked with a string compare), and the button style is FormPortal's `.top .icon-btn` (30 px square, 1 px raised edge, 7 px radius, 6 px gap, 16 px glyph at stroke 1.7), mapped to FormLedger's tokens. The top bar grid gains a third `auto` column, so the crumbs keep their `minmax(0, 1fr)` and nothing in the first two columns moves. The right padding goes from `--space-4` to `--space-3` so the gear sits as close to the edge as FormPortal's.
 
@@ -973,7 +973,7 @@ The robot button runs `view.dock`, the same command as View, Agent Dock and Ctrl
 ### src/ui/prefs-dialog.ts, src/styles/prefs-dialog.css · Preferences as FormVis's floating dialog with the wire
 - refers-to: src/ui/prefs-dialog.ts :: mountPrefsDialog; src/ui/prefs.ts :: prefSections; src/ui/views.ts :: apply; src/ui/app.ts :: app.preferences; index.html :: [data-prefs-open]
 - kind: rationale, removed-code
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The Form shell standard, line 2: Preferences is a floating dialog, never a page. Ported by hand from FormVis 2.9.0 `ui/app-dialogs.ts` (`SettingsDialog`, `markSection`, `drawWire`) and `styles/dialogs.css` 155 to 195, through FormPortal's port in `extensions/prefs/index.ts`, which uses a native `<dialog>` with `showModal()`. The native dialog gives the dimmed window (`::backdrop`, `--bg-scrim`), the top layer (no z-index needed for the frame, so the one scale is untouched), an inert window behind it and Esc through the `cancel` event. A Tab and Shift+Tab handler wraps focus inside the dialog, so the browser chrome is never reached either. A click whose target is the dialog itself (the backdrop) closes it. So do the close button, Done, a route change and leaving the app screen (sign out, lock).
 
@@ -1003,21 +1003,21 @@ Removed from `src/ui/views.ts`: `import { prefsView } from "./prefs";` and `cons
 ### src/dock-adapter.ts · the Antigravity tab
 - refers-to: src/dock-adapter.ts :: PROGRAMS, KINDS, record, formledgerDock
 - kind: rationale, removed-code
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The dock module (FormVis's, under `src/dock/`) already carries Antigravity: its row in `agents.ts`, its glyph and its strings, and the `K` type parameter FormVis's adapter uses (`DockAdapter<'antigravity'>`). FormLedger's adapter left it out, so the shell standard's line 3 (Claude Code, Codex, Cursor and Antigravity tabs when installed) failed. The adapter now names `Extra = 'antigravity'`, adds it to the built-in tabs, to the status it reads from `/api/agent/status` and to the terminal kinds it accepts back, and opens it through `POST /api/terminal/agent` like Codex and Cursor. The engine side is in `internal/HASHOUT_LOG.md`. Removed: `const PROGRAMS: readonly DockProgram[] = ['claude', 'codex', 'cursor'];`, `const KINDS: readonly PtyKind[] = ['shell', 'claude', 'codex', 'cursor', 'agent'];`, `tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor'] })` and the tour lines "Codex and Cursor each get a button of their own here", which now name Antigravity too.
 
 ### src/ui/prefs-dialog.ts · the rail first in focus order, and the trap's list
 - refers-to: src/ui/prefs-dialog.ts :: mountPrefsDialog, FOCUSABLE
 - kind: warning-context, removed-code
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 Found in the throttled check: Tab from the active rail tab left the dialog for the page body. Two causes. The rail was appended after the footer, so the active tab was the last tabbable node in DOM order; and the trap's selector counted the inactive rail tabs (`tabindex="-1"`, roving focus), so its "last" was a tab that Tab never lands on and the wrap never fired. The rail is now the dialog's first child (it is absolutely placed, so the grid of head, pages and foot is unchanged), giving the order rail, close, section, Done, and the selector drops anything with `tabindex="-1"`. After: 25 Tabs and 10 Shift+Tabs all stayed inside, at 1440 by 900 and 1000 by 700. Removed: `h("dialog", { ... }, head, pages, foot, rail, port)` and `"button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"`.
 
 ### index.html, src/ui/traffic-lights.ts, src/styles/shell.css, src/styles/home.css · the traffic-light inset
 - refers-to: index.html :: pre-paint script, [data-tauri-drag-region]; src/ui/traffic-lights.ts :: watchTrafficLights; src/ui/theme/tokens.css :: --fl-traffic-w, --fl-sidebar-w-lights; src/styles/shell.css :: .sidebar__head; src/styles/home.css :: .fl-menubar-host
 - kind: rationale
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The Form shell standard, line 5, with the overlay title bar the shell now asks for on macOS (`src-tauri/HASHOUT_LOG.md`). The pre-paint script sets `data-fl-lights="inset"` in the macOS Tauri window, on the same test it already uses for `data-menus` (`__TAURI_INTERNALS__` and a Mac platform), so the inset is in the first frame. The server hashes the inline script for its CSP when it serves the page, so the longer script needs no other change. `--fl-traffic-w` is 78 px, FormVis's `--cv-traffic-w`. With the menus in the macOS menu bar it is the sidebar head's start padding; with Menus in Window it is the in-window menu bar's start padding instead, because that bar is then the top row. `watchTrafficLights` asks `isFullscreen()` on every resize (the later answer wins) and sets `full`, which drops the padding, or `inset` again. That is FormCite's `traffic-lights.ts`, renamed.
 

@@ -357,7 +357,7 @@ Edits, one hand edit per region, removed lines quoted:
 ### src/main.rs, capabilities/main.json · the overlay title bar on macOS
 - refers-to: src/main.rs :: open_main (the `WebviewWindowBuilder` chain); capabilities/main.json :: main-ready
 - kind: rationale, removed-code, warning-context
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The Form shell standard, line 5: on macOS the top-left content starts right of the traffic lights, 78 px in, set before first paint and dropped in full screen. FormVis, FormPortal and FormCite draw their own top row under the lights with `TitleBarStyle::Overlay` and `hidden_title(true)`; FormLedger 0.15.0 kept the system title bar, so its window had a grey title strip above the page that no other Form app has. The builder is now bound to `builder`, and under `#[cfg(target_os = "macos")]` it gets the overlay style and a hidden title before `build()`. Windows and Linux are unchanged. The page's side is in `web/HASHOUT_LOG.md`: the pre-paint `data-fl-lights` attribute, the 78 px inset, and `data-tauri-drag-region` on the top bar, the sidebar head and the in-window menu bar.
 
@@ -370,6 +370,6 @@ Removed: `let window = WebviewWindowBuilder::new(handle, "main", WebviewUrl::Ext
 ### src/menu.rs · the first menu bar matches the page's list
 - refers-to: src/menu.rs :: build
 - kind: rationale
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 `menu::build` is the macOS menu bar from launch until the page has built its own from `web/src/ui/menus.ts` (`MENUS`, through `NativeMenus.build` and `setAsAppMenu`), and the one left if that build fails. It lacked three items the page's list has: FormLedger > Account (`cmd:nav.account`), View > Agent Dock (`cmd:view.dock`, Cmd+J) and View > Menus in Window (`cmd:view.menus-in-window`). They are added in the page's order and run through `window.__formledgerRun` like every other `cmd:` item. Menus in Window is a plain item here, not a check item, because the shell cannot read the page's `localStorage` choice; the page's menu, which replaces this one, shows the check. Checked with `cargo check` on Linux. The page's own build was checked in a stand-in macOS shell: 7 menus (FormLedger, File, Edit, View, Go, Window, Help), the 5 Go submenus, 55 command items and the predefined items, set as the app menu once.

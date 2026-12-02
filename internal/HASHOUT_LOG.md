@@ -1955,6 +1955,6 @@ RFC 6455 server side only: the handshake through `http.ResponseController.Hijack
 ### internal/dock/programs.go, internal/dock/module.go · Antigravity as the fourth agent program
 - refers-to: internal/dock/programs.go :: programs; internal/dock/module.go :: openAgent
 - kind: rationale, removed-code
-- logged: v0.15.1 · 2026-12-02 (EST)
+- logged: v0.15.1 · 2026-12-01 (EST)
 
 The Form shell standard, line 3, lists Claude Code, Codex, Cursor and Antigravity tabs when installed. FormLedger 0.15.0 had the first three only. Antigravity is FormVis's fourth program (`backend/app/services/agent_lookup.py`): the executable `agy`, the install line `curl -fsSL https://antigravity.google/cli/install.sh | bash`. It joins `programs`, so `/api/agent/status` now answers `{claude,codex,cursor,antigravity}` and `POST /api/terminal/agent` takes `kind: antigravity`. It is looked for on `PATH` and the same install folders as the others and has no sign-in probe, so `signedIn` is null ("cannot tell"). FormVis writes an MCP entry into Antigravity's own folder for its tab; FormLedger has no MCP server, so nothing is written, as for the other programs. Removed: the refusal text `"the agent program must be codex or cursor"`, now `"the agent program must be codex, cursor or antigravity"`.
