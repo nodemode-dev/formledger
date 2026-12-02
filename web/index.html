@@ -60,11 +60,11 @@
         <button class="btn btn--primary" type="submit">Create my account</button>
       </form>
     </main>
-    <header class="fl-menubar-host fl-menubar" data-ref="menubar-host" aria-label="Menu bar" data-tauri-drag-region></header>
+    <header class="fl-menubar-host fl-menubar" data-ref="menubar-host" aria-label="Menu bar" data-tauri-drag-region="deep"></header>
     <div id="app" class="app">
       <aside class="sidebar" aria-label="Sidebar">
         <div class="sidebar__inner">
-          <header class="sidebar__head" data-tauri-drag-region>
+          <header class="sidebar__head" data-tauri-drag-region="deep">
             <span class="ws-switch">
               <img class="ws-tile" src="/favicon.png" alt="" width="24" height="24" />
               <span class="ws-switch__name">FormLedger</span>
@@ -110,7 +110,7 @@
         </div>
       </aside>
       <main class="sheet">
-        <header class="topbar" data-tauri-drag-region>
+        <header class="topbar" data-tauri-drag-region="deep">
           <span class="topbar__nav">
             <button class="icon-btn" type="button" data-ref="nav-back" aria-label="Back" disabled><i data-icon="back"></i></button>
             <button class="icon-btn" type="button" data-ref="nav-forward" aria-label="Forward" disabled><i data-icon="forward"></i></button>
