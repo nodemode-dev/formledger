@@ -366,3 +366,10 @@ The window can only be moved by those drag regions now, so the remote capability
 Not ported: FormVis's `traffic_lights.rs`, which moves the lights with AppKit so they sit centred in its 38 px title row. Without it the lights keep AppKit's overlay position, near the top left of FormLedger's 44 px sidebar head, which the 78 px inset clears whatever their height. Verified: `cargo check` on Linux after the change (the macOS lines are not compiled there). Not verified: a macOS build and launch.
 
 Removed: `let window = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))` (now `let builder = ...`) and the chain's closing `.build()?;`, now `let window = builder.build()?;` after the macOS line.
+
+### src/menu.rs · the first menu bar matches the page's list
+- refers-to: src/menu.rs :: build
+- kind: rationale
+- logged: v0.15.1 · 2026-12-02 (EST)
+
+`menu::build` is the macOS menu bar from launch until the page has built its own from `web/src/ui/menus.ts` (`MENUS`, through `NativeMenus.build` and `setAsAppMenu`), and the one left if that build fails. It lacked three items the page's list has: FormLedger > Account (`cmd:nav.account`), View > Agent Dock (`cmd:view.dock`, Cmd+J) and View > Menus in Window (`cmd:view.menus-in-window`). They are added in the page's order and run through `window.__formledgerRun` like every other `cmd:` item. Menus in Window is a plain item here, not a check item, because the shell cannot read the page's `localStorage` choice; the page's menu, which replaces this one, shows the check. Checked with `cargo check` on Linux. The page's own build was checked in a stand-in macOS shell: 7 menus (FormLedger, File, Edit, View, Go, Window, Help), the 5 Go submenus, 55 command items and the predefined items, set as the app menu once.
