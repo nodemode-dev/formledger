@@ -1,8 +1,7 @@
-import type { Me } from "../engine";
+import type { Engine, Me } from "../engine";
 import { h, setAttr, setText } from "./dom";
-import { iconNode, type IconName } from "./icons";
+import type { IconName } from "./icons";
 import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEME_CHOICES } from "./themes";
-import type { ViewContext, ViewDef } from "./views";
 import "../styles/prefs.css";
 
 export interface DockControl {
@@ -59,7 +58,7 @@ export function setDockShown(on: boolean): void {
   else dock?.close();
 }
 
-interface Section {
+export interface Section {
   id: string;
   title: string;
   icon: IconName;
@@ -129,8 +128,7 @@ function agents(): HTMLElement[] {
   return [group("Dock", row.el, note("The dock holds the agent terminals beside your books. View, Agent Dock shows or hides it as well."))];
 }
 
-function security(ctx: ViewContext): HTMLElement[] {
-  const engine = ctx.engine;
+function security(engine: Engine): HTMLElement[] {
   const row = switchRow("Ask for the owner's password when the window opens", (on) => {
     row.box.disabled = true;
     engine.commands
@@ -155,57 +153,12 @@ function security(ctx: ViewContext): HTMLElement[] {
   return [group("App lock", row.el, off), group("Account", note("Your name, email, role and the people invited to these books are on the Account page."), account)];
 }
 
-export function prefsView(): ViewDef {
-  return {
-    id: "preferences",
-    title: "Preferences",
-    group: "Setup",
-    nav: false,
-    icon: "settings",
-    mount(host, ctx) {
-      const all: Section[] = [
-        { id: "appearance", title: "Appearance", icon: "sun", body: appearance() },
-        { id: "menus", title: "Menus in Window", icon: "layers", body: menus(), hidden: !IS_MAC },
-        { id: "agents", title: "Agents", icon: "monitor", body: agents() },
-        { id: "security", title: "Security", icon: "lock", body: security(ctx) },
-      ];
-      const sections = all.filter((s) => !s.hidden);
-      const nav = h("nav", { class: "prefs__nav", attrs: { role: "tablist", "aria-label": "Preferences sections", "aria-orientation": "vertical" } });
-      const pages = h("div", { class: "prefs__pages" });
-      const tabs = new Map<string, HTMLButtonElement>();
-      const pick = (id: string) => {
-        for (const [k, t] of tabs) setAttr(t, "aria-selected", String(k === id));
-      };
-      for (const [i, s] of sections.entries()) {
-        const tab = h("button", { class: "prefs__tab", attrs: { type: "button", role: "tab", id: `prefs-tab-${s.id}`, "aria-controls": `prefs-${s.id}`, "aria-selected": String(i === 0) } }, h("span", { class: "prefs__tabicon" }, iconNode(s.icon)), h("span", { class: "prefs__tablabel", text: s.title }));
-        const page = h("section", { class: "prefs__sec", attrs: { id: `prefs-${s.id}`, role: "tabpanel", "aria-labelledby": `prefs-tab-${s.id}`, "data-section": s.id } }, h("h2", { class: "prefs__sechead", text: s.title }), ...s.body);
-        tab.addEventListener("click", () => {
-          pick(s.id);
-          page.scrollIntoView({ block: "start", behavior: "smooth" });
-        });
-        tabs.set(s.id, tab);
-        nav.append(tab);
-        pages.append(page);
-      }
-      nav.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-        const list = [...tabs.values()];
-        const at = list.indexOf(document.activeElement as HTMLButtonElement);
-        if (at < 0) return;
-        e.preventDefault();
-        list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]?.focus();
-      });
-      host.append(h("div", { class: "prefs" }, nav, pages));
-      const scroller = host.closest<HTMLElement>("[data-ref='views']");
-      const spy = new IntersectionObserver(
-        (entries) => {
-          const top = entries.filter((en) => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-          const id = (top?.target as HTMLElement | undefined)?.dataset.section;
-          if (id) pick(id);
-        },
-        { root: scroller, rootMargin: "0px 0px -60% 0px" },
-      );
-      pages.querySelectorAll(".prefs__sec").forEach((p) => spy.observe(p));
-    },
-  };
+export function prefSections(engine: Engine): Section[] {
+  const all: Section[] = [
+    { id: "appearance", title: "Appearance", icon: "sun", body: appearance() },
+    { id: "menus", title: "Menus in Window", icon: "layers", body: menus(), hidden: !IS_MAC },
+    { id: "agents", title: "Agents", icon: "monitor", body: agents() },
+    { id: "security", title: "Security", icon: "lock", body: security(engine) },
+  ];
+  return all.filter((s) => !s.hidden);
 }

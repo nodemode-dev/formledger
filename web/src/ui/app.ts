@@ -12,8 +12,11 @@ import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
 import { mountDock, reserveDock } from "../dock-adapter";
+import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
 
 const SERVER_TOAST = "server-health";
+
+let prefsDialog: PrefsDialog | null = null;
 
 function statusText(health: Health): string {
   switch (health.phase) {
@@ -192,7 +195,7 @@ function bindCommands(engine: Engine): void {
   });
   const shell: Record<ShellCommandId, () => void> = {
     "app.home": () => engine.commands.run("nav.home"),
-    "app.preferences": go("preferences"),
+    "app.preferences": () => prefsDialog?.open(),
     "view.dock": () => toggleDock(),
     "view.menus-in-window": () => {
       const on = !menusInWindow();
@@ -253,6 +256,7 @@ function mountShell(engine: Engine): void {
   };
   mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
   attachDock(mountDock(ref("dock-host")));
+  prefsDialog = mountPrefsDialog(engine);
 }
 
 export function mountApp(engine: Engine): void {

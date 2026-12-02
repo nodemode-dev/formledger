@@ -969,3 +969,33 @@ The 48 templates were each posted with a write-scope app token to a fresh compan
 The Form shell standard, line 1: the top bar ends with FormPortal's icon buttons, the agent (robot) button and then the gear. Both SVGs are FormPortal's `index.html` lines 39 and 59 byte for byte (checked with a string compare), and the button style is FormPortal's `.top .icon-btn` (30 px square, 1 px raised edge, 7 px radius, 6 px gap, 16 px glyph at stroke 1.7), mapped to FormLedger's tokens. The top bar grid gains a third `auto` column, so the crumbs keep their `minmax(0, 1fr)` and nothing in the first two columns moves. The right padding goes from `--space-4` to `--space-3` so the gear sits as close to the edge as FormPortal's.
 
 The robot button runs `view.dock`, the same command as View, Agent Dock and Ctrl or Cmd+J. Its pressed look is CSS on `:root[data-ft-dock="open"]`, which `reserveDock` sets before the dock mounts, so a dock saved open shows the pressed button on the first app frame with no class change after. `aria-pressed` follows the `formledger:dock` event the adapter already sends. The gear carries `data-prefs-open` and `aria-haspopup="dialog"`, as FormPortal's does; one delegated click listener runs `app.preferences` for every `[data-prefs-open]`, so the Home button and the user menu item can carry the same attribute. The sidebar head is unchanged: icon, name and version only.
+
+### src/ui/prefs-dialog.ts, src/styles/prefs-dialog.css · Preferences as FormVis's floating dialog with the wire
+- refers-to: src/ui/prefs-dialog.ts :: mountPrefsDialog; src/ui/prefs.ts :: prefSections; src/ui/views.ts :: apply; src/ui/app.ts :: app.preferences; index.html :: [data-prefs-open]
+- kind: rationale, removed-code
+- logged: v0.15.1 · 2026-12-02 (EST)
+
+The Form shell standard, line 2: Preferences is a floating dialog, never a page. Ported by hand from FormVis 2.9.0 `ui/app-dialogs.ts` (`SettingsDialog`, `markSection`, `drawWire`) and `styles/dialogs.css` 155 to 195, through FormPortal's port in `extensions/prefs/index.ts`, which uses a native `<dialog>` with `showModal()`. The native dialog gives the dimmed window (`::backdrop`, `--bg-scrim`), the top layer (no z-index needed for the frame, so the one scale is untouched), an inert window behind it and Esc through the `cancel` event. A Tab and Shift+Tab handler wraps focus inside the dialog, so the browser chrome is never reached either. A click whose target is the dialog itself (the backdrop) closes it. So do the close button, Done, a route change and leaving the app screen (sign out, lock).
+
+The rail floats 28 px left of the panel (`inset-inline-end: calc(100% + var(--space-7))`), FormVis's 232 px, and folds to 76 px icons below 1040 px wide, where the panel moves in to 112 px. The wire is FormVis's: an SVG at the frame's origin with a shade path and a line path, from the active tab's right edge along a trunk in the gap to the port on the panel's left edge at the header divider. It is redrawn on rAF from a ResizeObserver on the frame, window resize and every section change, and only the two `d` attributes and the port's `transform` change, each only when its value differs. FormVis and FormPortal stack every section and scroll-spy them; the standard asks for one section at a time, so each card is `hidden` unless current and the pages scroll back to the top on a switch. The frame has a fixed size (`min(780px, 100vw - 300px)` by `min(86vh, 620px)`), so switching sections changes nothing outside the pages box. FormVis opens and closes its dialogs with no transition (`Dialog.open` and `close` only flip `hidden`), and this does the same.
+
+Every setting stays: Appearance (theme, accent), Menus in Window (macOS only), Agents ("Show the agent dock", the `formledger.agentDock` state the dock already restores before it mounts) and Security (the app lock, which goes through the engine's `account.lock` command, and the Account link). `prefs.ts` keeps the section builders and exports `prefSections(engine)`; `security` takes the engine instead of a view context. Every way in opens the dialog: the gear, Ctrl or Cmd+comma, the FormLedger menu (macOS) or Edit menu (Windows, Linux) Preferences item, the palette, Home's Preferences button and the user menu item (both now `button[data-prefs-open]` instead of links), and an old `#/preferences` link, which `views.ts` turns back into the hash of the view showing and then opens the dialog.
+
+Removed from `src/ui/prefs.ts`, the page view and its scroll spy:
+
+```
+export function prefsView(): ViewDef {
+  return {
+    id: "preferences",
+    title: "Preferences",
+    group: "Setup",
+    nav: false,
+    icon: "settings",
+    mount(host, ctx) {
+      ...
+      host.append(h("div", { class: "prefs" }, nav, pages));
+      const scroller = host.closest<HTMLElement>("[data-ref='views']");
+      const spy = new IntersectionObserver(
+```
+
+Removed from `src/ui/views.ts`: `import { prefsView } from "./prefs";` and `const defsAll = [...ALL_VIEWS, ...HUB_VIEWS, prefsView()];`. Removed from `src/ui/app.ts`: `"app.preferences": go("preferences"),`. Removed from `src/styles/prefs.css`: the page layout rules `.prefs`, `.prefs__nav`, `.prefs__tab` and its states, `.prefs__tabicon`, `.prefs__tablabel`, `.prefs__pages` (with `padding-block-end: 40vh`), `.prefs__sec`, `.prefs__sechead` and the `max-width: 760px` media query. Removed from `index.html`: `<a class="btn btn--quiet" href="#/preferences">Preferences</a>` and `<a class="menu__item" role="menuitem" href="#/preferences">`.
