@@ -5,7 +5,6 @@ import { VIEW_ABOUT } from "./view-about";
 import { VIEW_ICONS } from "./view-icons";
 import { ALL_VIEWS } from "./views/index";
 import { HUB_OF, HUB_VIEWS } from "./hubs";
-import { prefsView } from "./prefs";
 
 const SIDEBAR: ReadonlyArray<[string, ReadonlyArray<[string, string]>]> = [
   ["Selling", [["quotes", "Quotes"], ["sales-orders", "Sales orders"], ["sales-invoices", "Sales invoices"], ["payments-in", "Payments received"]]],
@@ -74,7 +73,7 @@ export function mountViews(engine: Engine): void {
     },
   };
 
-  const defsAll = [...ALL_VIEWS, ...HUB_VIEWS, prefsView()];
+  const defsAll = [...ALL_VIEWS, ...HUB_VIEWS];
   const navLink = (id: string, title: string, hidden = false) => {
     const mark = h("span", { class: "sb-icon" });
     const icon = VIEW_ICONS[id];
@@ -137,6 +136,11 @@ export function mountViews(engine: Engine): void {
     if (engine.state.get("screen") !== "app") return;
     const { id, params } = parse(location.hash);
     const next = views.get(id);
+    if (id === "preferences") {
+      history.replaceState(history.state, "", location.pathname + location.search + (active ? hashFor(active.def.id) : ""));
+      engine.commands.run("app.preferences");
+      return;
+    }
     if (!next) {
       if (id) history.replaceState(null, "", location.pathname + location.search);
       return;

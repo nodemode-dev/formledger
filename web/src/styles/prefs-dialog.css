@@ -1,0 +1,302 @@
+.cv-prefs-dlg {
+  --prefs-ctl: 30px;
+  inset-inline: 240px 0;
+  margin: auto;
+  inline-size: min(780px, calc(100vw - 300px));
+  block-size: min(86vh, 620px);
+  max-inline-size: none;
+  max-block-size: none;
+  padding: 0;
+  overflow: visible;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-window);
+}
+
+.cv-prefs-dlg::backdrop {
+  background: var(--bg-scrim);
+}
+
+.cv-prefs-dlg[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cv-prefs-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 44px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.cv-prefs-headicon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.cv-prefs-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--weight-semibold);
+}
+
+.cv-prefs-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--prefs-ctl);
+  block-size: var(--prefs-ctl);
+  padding: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.cv-prefs-close:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-color);
+}
+
+.cv-prefs-pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: var(--bg-primary);
+}
+
+.cv-prefs-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--border-color);
+}
+
+.cv-prefs-rail {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + var(--space-7));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 232px;
+  max-block-size: 100%;
+  padding: var(--space-2);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-window);
+}
+
+.cv-prefs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.cv-prefs-railtab {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  inline-size: 100%;
+  block-size: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  text-align: start;
+  white-space: nowrap;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.cv-prefs-railtab:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.cv-prefs-railtab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.cv-prefs-railtab.is-active {
+  color: var(--text-on-accent);
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.cv-prefs-tabicon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-color);
+}
+
+.cv-prefs-railtab.is-active .cv-prefs-tabicon {
+  color: currentColor;
+}
+
+.cv-prefs-tablabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-prefs-wire {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  z-index: var(--z-base);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cv-prefs-wire path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.cv-prefs-wire-shade {
+  stroke: #000;
+  stroke-opacity: 0.45;
+  stroke-width: 6px;
+  transform: translateY(3px);
+}
+
+.cv-prefs-wire-line {
+  stroke: var(--text-muted);
+  stroke-width: 2px;
+}
+
+.cv-prefs-port {
+  position: absolute;
+  inset-inline-start: -7px;
+  inset-block-start: -7px;
+  z-index: var(--z-selected);
+  inline-size: 14px;
+  block-size: 14px;
+  background: var(--bg-secondary);
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
+.cv-prefs-port::after {
+  position: absolute;
+  inset: 2px;
+  background: var(--text-muted);
+  border-radius: var(--radius-pill);
+  content: "";
+}
+
+.cv-prefs-sec {
+  flex: none;
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md), 0 0 0 1px color-mix(in srgb, var(--accent-color) 55%, transparent);
+}
+
+.cv-prefs-sec[hidden] {
+  display: none;
+}
+
+.cv-prefs-sechead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: var(--fs-13);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.cv-prefs-secicon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-color);
+}
+
+.cv-prefs-seclabel {
+  flex: 1 1 auto;
+}
+
+.cv-prefs-secbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.cv-prefs-secbody .prefs__group {
+  padding: 12px 14px 14px;
+  background: color-mix(in srgb, var(--bg-tertiary) 55%, var(--bg-secondary));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cv-prefs-secbody .prefs__label {
+  font-size: var(--fs-11);
+  letter-spacing: 0.07em;
+  color: var(--accent-color);
+}
+
+@media (max-width: 1040px) {
+  .cv-prefs-dlg {
+    inset-inline: 112px 0;
+    inline-size: calc(100vw - 152px);
+  }
+
+  .cv-prefs-rail {
+    inline-size: 76px;
+  }
+
+  .cv-prefs-nav {
+    align-items: center;
+  }
+
+  .cv-prefs-railtab {
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+  }
+
+  .cv-prefs-tablabel {
+    display: none;
+  }
+}

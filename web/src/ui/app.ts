@@ -12,8 +12,12 @@ import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
 import { mountDock, reserveDock } from "../dock-adapter";
+import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
+import { watchTrafficLights } from "./traffic-lights";
 
 const SERVER_TOAST = "server-health";
+
+let prefsDialog: PrefsDialog | null = null;
 
 function statusText(health: Health): string {
   switch (health.phase) {
@@ -192,7 +196,7 @@ function bindCommands(engine: Engine): void {
   });
   const shell: Record<ShellCommandId, () => void> = {
     "app.home": () => engine.commands.run("nav.home"),
-    "app.preferences": go("preferences"),
+    "app.preferences": () => prefsDialog?.open(),
     "view.dock": () => toggleDock(),
     "view.menus-in-window": () => {
       const on = !menusInWindow();
@@ -231,6 +235,21 @@ function bindCommands(engine: Engine): void {
   };
 }
 
+function bindTools(engine: Engine): void {
+  const dockBtn = ref<HTMLButtonElement>("dock-toggle");
+  dockBtn.addEventListener("click", () => engine.commands.run("view.dock"));
+  document.addEventListener("formledger:dock", (e) => {
+    const open = String((e as CustomEvent<{ open?: boolean }>).detail?.open === true);
+    if (dockBtn.getAttribute("aria-pressed") !== open) dockBtn.setAttribute("aria-pressed", open);
+  });
+  document.addEventListener("click", (e) => {
+    const opener = (e.target as Element | null)?.closest?.("[data-prefs-open]");
+    if (!opener) return;
+    e.preventDefault();
+    engine.commands.run("app.preferences");
+  });
+}
+
 function mountShell(engine: Engine): void {
   const enabled = (id: string) => {
     const c = engine.commands.get(id);
@@ -238,11 +257,14 @@ function mountShell(engine: Engine): void {
   };
   mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
   attachDock(mountDock(ref("dock-host")));
+  prefsDialog = mountPrefsDialog(engine);
 }
 
 export function mountApp(engine: Engine): void {
   reserveDock();
+  watchTrafficLights();
   bindCommands(engine);
+  bindTools(engine);
   bindNav(engine);
   bindUserMenu(engine);
   bindHistory(engine);

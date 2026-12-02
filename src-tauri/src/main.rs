@@ -137,7 +137,7 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
         .download_dir()
         .unwrap_or_else(|_| data_dir(handle));
     let finished = handle.clone();
-    let window = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
+    let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
         .title("FormLedger")
         .inner_size(width, height)
         .min_inner_size(MIN_LOGICAL.0, MIN_LOGICAL.1)
@@ -176,8 +176,10 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
                 true
             }
             _ => true,
-        })
-        .build()?;
+        });
+    #[cfg(target_os = "macos")]
+    let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+    let window = builder.build()?;
     reveal::conceal(&window);
     Ok(())
 }

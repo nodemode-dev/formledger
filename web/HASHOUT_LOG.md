@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.15.0
+Current build version: v0.15.1
 Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
 
 ---
@@ -960,3 +960,76 @@ Checked by script, opening a copy of each committed folder in this branch's engi
 - Receivables, payables and the stock ledger all agree with their ledger accounts.
 
 The 48 templates were each posted with a write-scope app token to a fresh company with the starter chart, as `templates/README.md` says. All 48 answered 201 and all 48 are listed. Each `POST /api/templates/{id}/use` answer was then saved as a real draft through `/api/sales/docs` or `/api/purchase/docs`, and all 48 drafts were saved.
+
+### index.html, src/styles/shell.css, src/ui/app.ts · the agent and gear buttons at the top right
+- refers-to: index.html :: .topbar__tools; src/styles/shell.css :: .topbar, .topbar__tools; src/ui/app.ts :: bindTools
+- kind: rationale
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+The Form shell standard, line 1: the top bar ends with FormPortal's icon buttons, the agent (robot) button and then the gear. Both SVGs are FormPortal's `index.html` lines 39 and 59 byte for byte (checked with a string compare), and the button style is FormPortal's `.top .icon-btn` (30 px square, 1 px raised edge, 7 px radius, 6 px gap, 16 px glyph at stroke 1.7), mapped to FormLedger's tokens. The top bar grid gains a third `auto` column, so the crumbs keep their `minmax(0, 1fr)` and nothing in the first two columns moves. The right padding goes from `--space-4` to `--space-3` so the gear sits as close to the edge as FormPortal's.
+
+The robot button runs `view.dock`, the same command as View, Agent Dock and Ctrl or Cmd+J. Its pressed look is CSS on `:root[data-ft-dock="open"]`, which `reserveDock` sets before the dock mounts, so a dock saved open shows the pressed button on the first app frame with no class change after. `aria-pressed` follows the `formledger:dock` event the adapter already sends. The gear carries `data-prefs-open` and `aria-haspopup="dialog"`, as FormPortal's does; one delegated click listener runs `app.preferences` for every `[data-prefs-open]`, so the Home button and the user menu item can carry the same attribute. The sidebar head is unchanged: icon, name and version only.
+
+### src/ui/prefs-dialog.ts, src/styles/prefs-dialog.css · Preferences as FormVis's floating dialog with the wire
+- refers-to: src/ui/prefs-dialog.ts :: mountPrefsDialog; src/ui/prefs.ts :: prefSections; src/ui/views.ts :: apply; src/ui/app.ts :: app.preferences; index.html :: [data-prefs-open]
+- kind: rationale, removed-code
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+The Form shell standard, line 2: Preferences is a floating dialog, never a page. Ported by hand from FormVis 2.9.0 `ui/app-dialogs.ts` (`SettingsDialog`, `markSection`, `drawWire`) and `styles/dialogs.css` 155 to 195, through FormPortal's port in `extensions/prefs/index.ts`, which uses a native `<dialog>` with `showModal()`. The native dialog gives the dimmed window (`::backdrop`, `--bg-scrim`), the top layer (no z-index needed for the frame, so the one scale is untouched), an inert window behind it and Esc through the `cancel` event. A Tab and Shift+Tab handler wraps focus inside the dialog, so the browser chrome is never reached either. A click whose target is the dialog itself (the backdrop) closes it. So do the close button, Done, a route change and leaving the app screen (sign out, lock).
+
+The rail floats 28 px left of the panel (`inset-inline-end: calc(100% + var(--space-7))`), FormVis's 232 px, and folds to 76 px icons below 1040 px wide, where the panel moves in to 112 px. The wire is FormVis's: an SVG at the frame's origin with a shade path and a line path, from the active tab's right edge along a trunk in the gap to the port on the panel's left edge at the header divider. It is redrawn on rAF from a ResizeObserver on the frame, window resize and every section change, and only the two `d` attributes and the port's `transform` change, each only when its value differs. FormVis and FormPortal stack every section and scroll-spy them; the standard asks for one section at a time, so each card is `hidden` unless current and the pages scroll back to the top on a switch. The frame has a fixed size (`min(780px, 100vw - 300px)` by `min(86vh, 620px)`), so switching sections changes nothing outside the pages box. FormVis opens and closes its dialogs with no transition (`Dialog.open` and `close` only flip `hidden`), and this does the same.
+
+Every setting stays: Appearance (theme, accent), Menus in Window (macOS only), Agents ("Show the agent dock", the `formledger.agentDock` state the dock already restores before it mounts) and Security (the app lock, which goes through the engine's `account.lock` command, and the Account link). `prefs.ts` keeps the section builders and exports `prefSections(engine)`; `security` takes the engine instead of a view context. Every way in opens the dialog: the gear, Ctrl or Cmd+comma, the FormLedger menu (macOS) or Edit menu (Windows, Linux) Preferences item, the palette, Home's Preferences button and the user menu item (both now `button[data-prefs-open]` instead of links), and an old `#/preferences` link, which `views.ts` turns back into the hash of the view showing and then opens the dialog.
+
+Removed from `src/ui/prefs.ts`, the page view and its scroll spy:
+
+```
+export function prefsView(): ViewDef {
+  return {
+    id: "preferences",
+    title: "Preferences",
+    group: "Setup",
+    nav: false,
+    icon: "settings",
+    mount(host, ctx) {
+      ...
+      host.append(h("div", { class: "prefs" }, nav, pages));
+      const scroller = host.closest<HTMLElement>("[data-ref='views']");
+      const spy = new IntersectionObserver(
+```
+
+Removed from `src/ui/views.ts`: `import { prefsView } from "./prefs";` and `const defsAll = [...ALL_VIEWS, ...HUB_VIEWS, prefsView()];`. Removed from `src/ui/app.ts`: `"app.preferences": go("preferences"),`. Removed from `src/styles/prefs.css`: the page layout rules `.prefs`, `.prefs__nav`, `.prefs__tab` and its states, `.prefs__tabicon`, `.prefs__tablabel`, `.prefs__pages` (with `padding-block-end: 40vh`), `.prefs__sec`, `.prefs__sechead` and the `max-width: 760px` media query. Removed from `index.html`: `<a class="btn btn--quiet" href="#/preferences">Preferences</a>` and `<a class="menu__item" role="menuitem" href="#/preferences">`.
+
+### src/dock-adapter.ts · the Antigravity tab
+- refers-to: src/dock-adapter.ts :: PROGRAMS, KINDS, record, formledgerDock
+- kind: rationale, removed-code
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+The dock module (FormVis's, under `src/dock/`) already carries Antigravity: its row in `agents.ts`, its glyph and its strings, and the `K` type parameter FormVis's adapter uses (`DockAdapter<'antigravity'>`). FormLedger's adapter left it out, so the shell standard's line 3 (Claude Code, Codex, Cursor and Antigravity tabs when installed) failed. The adapter now names `Extra = 'antigravity'`, adds it to the built-in tabs, to the status it reads from `/api/agent/status` and to the terminal kinds it accepts back, and opens it through `POST /api/terminal/agent` like Codex and Cursor. The engine side is in `internal/HASHOUT_LOG.md`. Removed: `const PROGRAMS: readonly DockProgram[] = ['claude', 'codex', 'cursor'];`, `const KINDS: readonly PtyKind[] = ['shell', 'claude', 'codex', 'cursor', 'agent'];`, `tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor'] })` and the tour lines "Codex and Cursor each get a button of their own here", which now name Antigravity too.
+
+### src/ui/prefs-dialog.ts · the rail first in focus order, and the trap's list
+- refers-to: src/ui/prefs-dialog.ts :: mountPrefsDialog, FOCUSABLE
+- kind: warning-context, removed-code
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+Found in the throttled check: Tab from the active rail tab left the dialog for the page body. Two causes. The rail was appended after the footer, so the active tab was the last tabbable node in DOM order; and the trap's selector counted the inactive rail tabs (`tabindex="-1"`, roving focus), so its "last" was a tab that Tab never lands on and the wrap never fired. The rail is now the dialog's first child (it is absolutely placed, so the grid of head, pages and foot is unchanged), giving the order rail, close, section, Done, and the selector drops anything with `tabindex="-1"`. After: 25 Tabs and 10 Shift+Tabs all stayed inside, at 1440 by 900 and 1000 by 700. Removed: `h("dialog", { ... }, head, pages, foot, rail, port)` and `"button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"`.
+
+### index.html, src/ui/traffic-lights.ts, src/styles/shell.css, src/styles/home.css · the traffic-light inset
+- refers-to: index.html :: pre-paint script, [data-tauri-drag-region]; src/ui/traffic-lights.ts :: watchTrafficLights; src/ui/theme/tokens.css :: --fl-traffic-w, --fl-sidebar-w-lights; src/styles/shell.css :: .sidebar__head; src/styles/home.css :: .fl-menubar-host
+- kind: rationale
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+The Form shell standard, line 5, with the overlay title bar the shell now asks for on macOS (`src-tauri/HASHOUT_LOG.md`). The pre-paint script sets `data-fl-lights="inset"` in the macOS Tauri window, on the same test it already uses for `data-menus` (`__TAURI_INTERNALS__` and a Mac platform), so the inset is in the first frame. The server hashes the inline script for its CSP when it serves the page, so the longer script needs no other change. `--fl-traffic-w` is 78 px, FormVis's `--cv-traffic-w`. With the menus in the macOS menu bar it is the sidebar head's start padding; with Menus in Window it is the in-window menu bar's start padding instead, because that bar is then the top row. `watchTrafficLights` asks `isFullscreen()` on every resize (the later answer wins) and sets `full`, which drops the padding, or `inset` again. That is FormCite's `traffic-lights.ts`, renamed.
+
+With the inset, the head had 33 px too little for the icon, "FormLedger" and the version, and the name was cut with an ellipsis (measured in a stand-in macOS shell). With native menus the sidebar is `--fl-sidebar-w-lights`, 312 px instead of 264 px. It keys on the attribute being present, not on its value, so entering or leaving full screen does not change the sidebar's width. Measured after: icon and name from 86 to 215 px, version from 234 to 296 px, nothing cut; in full screen the head starts at 8 px. Windows, Linux and the browser have no `data-fl-lights` and keep 264 px.
+
+The window is moved by `data-tauri-drag-region="deep"` on the top bar, the sidebar head and the in-window menu bar. In Tauri 2.12.7's `drag.js` (the locked version), a bare attribute drags only on a press on that element itself, so the crumbs, the title, the brand and the version would not move the window; `deep` drags on any press in the row, and a button, link or other clickable element without the attribute still blocks the drag, so they keep clicking. In a browser the attribute does nothing.
+
+### src/styles/account.css, src/styles/prefs.css · the Form apps' toggle switch for every on/off setting
+- refers-to: src/styles/account.css :: .switch, .switch__text, .switch input[type="checkbox"]; src/styles/prefs.css :: .prefs__switch
+- kind: rationale, removed-code
+- logged: v0.15.1 · 2026-12-01 (EST)
+
+The coordinator's review of the 0.15.1 captures: "Show the agent dock" drew as a plain checkbox, and so did the app lock in Preferences > Security and on the Account page. The Form apps use a toggle switch. FormPortal styles the checkbox itself (`main.css` `.switch`: `appearance: none`, a 36 by 20 px track with radius 10 px, `--bg-tertiary` with a 1 px `--border-light` inset edge, a 16 px knob drawn by `::after` 2 px in, `--text-primary` with `--shadow-sm`, the accent track and a 16 px knob move when checked, and the focus outline). FormVis draws the same sizes with a track span and a knob span (`dialogs.css` `.cv-toggle`). FormLedger's markup is already `<label class="switch"><input type="checkbox" role="switch"><span class="switch__text">`, so FormPortal's rule is applied to that input and no DOM changes: the control is still a real checkbox with `role="switch"`, inside its label (a click on the text toggles it), Space toggles it, the existing `.switch input:focus-visible` ring applies, `:disabled` fades it as FormVis does, and the colours are tokens, so dark and light follow. The row puts the text left and the switch right, as FormVis's `cv-toggle-row` does; in Preferences the row stretches across its group (`.prefs__switch { justify-self: stretch }`), so every switch lines up at the group's right edge. The knob slides with `--dur-fast`, and not at all under reduced motion. The switch is 20 px tall, inside the text's line box, so no row changes height. Checked under 4x CPU throttling on a desktop-mode server (dark and light): every switch is 36 by 20 with `appearance: none`, the knob sits at translateX(16px) when on, Space and a click on the label both toggle the dock, and there was no layout shift in Preferences or on Account. The boolean fields of the Setup forms (`ui/views/masters.ts`) are record data, not settings, and keep their checkbox.
+
+Removed from `.switch`: `grid-template-columns: auto minmax(0, 1fr);` and `column-gap: var(--space-2);`, now `minmax(0, 1fr) auto` and `var(--space-4)`.

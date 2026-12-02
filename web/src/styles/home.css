@@ -25,6 +25,10 @@
   margin-inline-end: var(--ft-dock-w, 0px);
 }
 
+:root[data-fl-lights="inset"][data-menus="window"][data-screen="app"] .fl-menubar-host {
+  padding-inline-start: var(--fl-traffic-w);
+}
+
 :root[data-menus="window"] .app {
   block-size: calc(100dvh - var(--fl-menubar-h) - var(--ft-dock-h, 0px));
 }

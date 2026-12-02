@@ -8,7 +8,7 @@
     <title>FormLedger</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta name="theme-color" content="#08080a" />
-    <script>(function(){var d=document.documentElement,p="auto",a="violet",w=false,t,hr=new Date().getHours();d.setAttribute("data-daypart",hr<12?"morning":hr<18?"afternoon":"evening");try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s;var c=localStorage.getItem("formledger.accent");if(c==="violet"||c==="orange"||c==="blue"||c==="green"||c==="rose"||c==="amber")a=c;w=localStorage.getItem("formledger.menusInWindow")==="1"}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.setAttribute("data-accent",a);d.setAttribute("data-menus","__TAURI_INTERNALS__" in window&&/Mac/.test(navigator.platform)&&!w?"native":"window");if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
+    <script>(function(){var d=document.documentElement,p="auto",a="violet",w=false,t,hr=new Date().getHours();d.setAttribute("data-daypart",hr<12?"morning":hr<18?"afternoon":"evening");try{var s=localStorage.getItem("formledger.theme");if(s==="light"||s==="dark"||s==="auto")p=s;var c=localStorage.getItem("formledger.accent");if(c==="violet"||c==="orange"||c==="blue"||c==="green"||c==="rose"||c==="amber")a=c;w=localStorage.getItem("formledger.menusInWindow")==="1"}catch(e){}t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.setAttribute("data-accent",a);d.setAttribute("data-menus","__TAURI_INTERNALS__" in window&&/Mac/.test(navigator.platform)&&!w?"native":"window");if("__TAURI_INTERNALS__" in window&&/Mac/.test(navigator.platform))d.setAttribute("data-fl-lights","inset");if(t==="light"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f3f1ed"}})()</script>
     <link rel="preload" href="/src/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles/main.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
@@ -60,11 +60,11 @@
         <button class="btn btn--primary" type="submit">Create my account</button>
       </form>
     </main>
-    <header class="fl-menubar-host fl-menubar" data-ref="menubar-host" aria-label="Menu bar"></header>
+    <header class="fl-menubar-host fl-menubar" data-ref="menubar-host" aria-label="Menu bar" data-tauri-drag-region="deep"></header>
     <div id="app" class="app">
       <aside class="sidebar" aria-label="Sidebar">
         <div class="sidebar__inner">
-          <header class="sidebar__head">
+          <header class="sidebar__head" data-tauri-drag-region="deep">
             <span class="ws-switch">
               <img class="ws-tile" src="/favicon.png" alt="" width="24" height="24" />
               <span class="ws-switch__name">FormLedger</span>
@@ -110,7 +110,7 @@
         </div>
       </aside>
       <main class="sheet">
-        <header class="topbar">
+        <header class="topbar" data-tauri-drag-region="deep">
           <span class="topbar__nav">
             <button class="icon-btn" type="button" data-ref="nav-back" aria-label="Back" disabled><i data-icon="back"></i></button>
             <button class="icon-btn" type="button" data-ref="nav-forward" aria-label="Forward" disabled><i data-icon="forward"></i></button>
@@ -120,6 +120,10 @@
             <span class="crumbs__tile" aria-hidden="true"></span>
             <span class="topbar__title" data-ref="topbar-title">Home</span>
           </nav>
+          <span class="topbar__tools">
+            <button class="icon-btn" type="button" data-ref="dock-toggle" aria-label="Agent dock" title="Agent dock" aria-pressed="false" aria-keyshortcuts="Control+J Meta+J"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 5v3M9.5 13h.01M14.5 13h.01"/></svg></button>
+            <button class="icon-btn" type="button" data-prefs-open aria-label="Preferences" title="Preferences" aria-haspopup="dialog" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+          </span>
         </header>
         <div class="scroller" data-ref="views">
           <section class="view view--home" aria-labelledby="home-title">
@@ -131,7 +135,7 @@
                   <p class="home__lead">What customers owe you, what you owe suppliers, your cash, and the last invoices on each side.</p>
                 </div>
                 <div class="home__actions">
-                  <a class="btn btn--quiet" href="#/preferences">Preferences</a>
+                  <button class="btn btn--quiet" type="button" data-prefs-open>Preferences</button>
                 </div>
               </header>
               <nav class="home-start" aria-label="Start">
@@ -194,7 +198,7 @@
     </div>
     <div class="menu" role="menu" data-ref="user-menu" data-side="top" hidden>
       <a class="menu__item" role="menuitem" href="/" data-ref="nav-account"><i data-icon="user"></i><span class="menu__label">Account</span><span class="menu__hint" data-ref="who-role"></span></a>
-      <a class="menu__item" role="menuitem" href="#/preferences"><i data-icon="settings"></i><span class="menu__label">Preferences</span></a>
+      <button class="menu__item" role="menuitem" type="button" data-prefs-open><i data-icon="settings"></i><span class="menu__label">Preferences</span></button>
       <div class="menu__sep" role="separator"></div>
       <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="auto"><i data-icon="monitor"></i><span class="menu__label">System theme</span><span class="menu__check">&#10003;</span></button>
       <button class="menu__item" role="menuitemradio" type="button" data-theme-choice="light"><i data-icon="sun"></i><span class="menu__label">Light</span><span class="menu__check">&#10003;</span></button>
