@@ -179,7 +179,7 @@ func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Pri
 	}
 	prog, ok := programFor(b.Kind)
 	if !ok || prog.kind == "claude" {
-		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex or cursor")
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor or antigravity")
 	}
 	return m.openProgram(w, r, p, prog, nil, b.Cols, b.Rows)
 }

@@ -7,8 +7,9 @@ import './styles/terminal.css';
 export const DOCK_STORE_KEY = 'formledger.agentDock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 360, maxWidthShare: 0.6, defaultWidth: 440, keepWidth: 480 };
 const RIGHT_FROM = 900;
-const PROGRAMS: readonly DockProgram[] = ['claude', 'codex', 'cursor'];
-const KINDS: readonly PtyKind[] = ['shell', 'claude', 'codex', 'cursor', 'agent'];
+type Extra = 'antigravity';
+const PROGRAMS: ReadonlyArray<DockProgram | Extra> = ['claude', 'codex', 'cursor', 'antigravity'];
+const KINDS: ReadonlyArray<PtyKind | Extra> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'agent'];
 const WORDS = { app: 'FormLedger', noun: 'books', start: './formledger' };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -75,7 +76,7 @@ function socketChannel(socket: WebSocket): DockChannel {
 interface EngineTerminal { id: string; title: string; kind?: string; alive?: boolean; cwd?: string }
 interface EngineProgram { installed?: unknown; version?: unknown; install?: unknown; signedIn?: unknown; said?: unknown }
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
-const record = (x: EngineTerminal): DockTerminal => ({ id: x.id, title: x.title, alive: x.alive !== false, kind: KINDS.find((k) => k === x.kind) ?? 'shell', ...(x.cwd ? { tip: x.cwd } : {}) });
+const record = (x: EngineTerminal): DockTerminal<Extra> => ({ id: x.id, title: x.title, alive: x.alive !== false, kind: KINDS.find((k) => k === x.kind) ?? 'shell', ...(x.cwd ? { tip: x.cwd } : {}) });
 const tid = (id: string): string => `/api/terminal/${encodeURIComponent(id)}`;
 
 function errorKind(err: unknown): DockErrorKind | null {
@@ -88,15 +89,15 @@ function errorKind(err: unknown): DockErrorKind | null {
   return err.status === 502 || err.status === 503 || err.status === 504 ? 'unreachable' : null;
 }
 
-export function formledgerDock(): DockAdapter {
+export function formledgerDock(): DockAdapter<Extra> {
   return {
     words: { ...WORDS, example: 'list the unpaid sales invoices from last month', lead: 'Open a shell or an agent program beside your books.' },
     strings: {
       empty: 'No terminal is open. Start a shell with the plus button or Claude Code with the agent button.',
       tourPanelBody: 'This panel holds terminals and AI agent programs that can work beside your {noun}. It stays out of the way until you open it.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and starts on it.',
-      tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex and Cursor each get a button of their own here when they are on this computer.',
-      tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex and Cursor each get a button of their own here when they are on this computer.',
+      tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, Cursor and Antigravity each get a button of their own here when they are on this computer.',
+      tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, Cursor and Antigravity each get a button of their own here when they are on this computer.',
     },
     placement: {
       mode: 'own',
@@ -106,7 +107,7 @@ export function formledgerDock(): DockAdapter {
     },
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => (isMac ? e.metaKey && !e.ctrlKey && (e.code === 'KeyP' || e.key === ',' || e.key === '\\') : e.ctrlKey && !e.metaKey && ((e.shiftKey && e.code === 'KeyP') || e.key === ',')),
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor'] }),
+    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
     classes: { iconButton: 'icon-btn', button: 'btn', primaryButton: 'btn--primary', input: 'input', select: 'input', note: 'field__hint' },
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('formledger:theme', handler); },
@@ -127,9 +128,9 @@ export function formledgerDock(): DockAdapter {
       },
     },
     agentStatus: async () => {
-      let said: Partial<Record<DockProgram, EngineProgram>>;
+      let said: Partial<Record<DockProgram | Extra, EngineProgram>>;
       try { said = await call('/api/agent/status'); } catch { return null; }
-      const out: DockAgentStatus = {};
+      const out: DockAgentStatus<Extra> = {};
       for (const kind of PROGRAMS) {
         const s = said[kind];
         if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...(s.installed !== true && text(s.said) ? { note: text(s.said) } : {}) };

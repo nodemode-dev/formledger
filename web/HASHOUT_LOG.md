@@ -999,3 +999,10 @@ export function prefsView(): ViewDef {
 ```
 
 Removed from `src/ui/views.ts`: `import { prefsView } from "./prefs";` and `const defsAll = [...ALL_VIEWS, ...HUB_VIEWS, prefsView()];`. Removed from `src/ui/app.ts`: `"app.preferences": go("preferences"),`. Removed from `src/styles/prefs.css`: the page layout rules `.prefs`, `.prefs__nav`, `.prefs__tab` and its states, `.prefs__tabicon`, `.prefs__tablabel`, `.prefs__pages` (with `padding-block-end: 40vh`), `.prefs__sec`, `.prefs__sechead` and the `max-width: 760px` media query. Removed from `index.html`: `<a class="btn btn--quiet" href="#/preferences">Preferences</a>` and `<a class="menu__item" role="menuitem" href="#/preferences">`.
+
+### src/dock-adapter.ts · the Antigravity tab
+- refers-to: src/dock-adapter.ts :: PROGRAMS, KINDS, record, formledgerDock
+- kind: rationale, removed-code
+- logged: v0.15.1 · 2026-12-02 (EST)
+
+The dock module (FormVis's, under `src/dock/`) already carries Antigravity: its row in `agents.ts`, its glyph and its strings, and the `K` type parameter FormVis's adapter uses (`DockAdapter<'antigravity'>`). FormLedger's adapter left it out, so the shell standard's line 3 (Claude Code, Codex, Cursor and Antigravity tabs when installed) failed. The adapter now names `Extra = 'antigravity'`, adds it to the built-in tabs, to the status it reads from `/api/agent/status` and to the terminal kinds it accepts back, and opens it through `POST /api/terminal/agent` like Codex and Cursor. The engine side is in `internal/HASHOUT_LOG.md`. Removed: `const PROGRAMS: readonly DockProgram[] = ['claude', 'codex', 'cursor'];`, `const KINDS: readonly PtyKind[] = ['shell', 'claude', 'codex', 'cursor', 'agent'];`, `tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor'] })` and the tour lines "Codex and Cursor each get a button of their own here", which now name Antigravity too.

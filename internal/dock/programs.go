@@ -30,6 +30,7 @@ var programs = []program{
 	{kind: "claude", bin: "claude", title: "Claude Code", install: "npm install -g @anthropic-ai/claude-code"},
 	{kind: "codex", bin: "codex", title: "Codex", install: "npm install -g @openai/codex"},
 	{kind: "cursor", bin: "cursor-agent", title: "Cursor", install: "curl https://cursor.com/install -fsS | bash"},
+	{kind: "antigravity", bin: "agy", title: "Antigravity", install: "curl -fsSL https://antigravity.google/cli/install.sh | bash"},
 }
 
 func programFor(kind string) (program, bool) {
