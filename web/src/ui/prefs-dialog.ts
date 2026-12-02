@@ -5,7 +5,7 @@ import { prefSections } from "./prefs";
 import "../styles/prefs-dialog.css";
 
 const SVG = "http://www.w3.org/2000/svg";
-const FOCUSABLE = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+const FOCUSABLE = ":is(button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]):not([tabindex='-1'])";
 
 export interface PrefsDialog {
   open(section?: string): void;
@@ -31,7 +31,7 @@ export function mountPrefsDialog(engine: Engine): PrefsDialog {
   line.setAttribute("class", "cv-prefs-wire-line");
   wire.append(shade, line);
   const port = h("span", { class: "cv-prefs-port", attrs: { "aria-hidden": "true" } });
-  const dialog = h("dialog", { class: "cv-prefs-dlg", attrs: { "aria-labelledby": "prefs-title" } }, head, pages, foot, rail, port);
+  const dialog = h("dialog", { class: "cv-prefs-dlg", attrs: { "aria-labelledby": "prefs-title" } }, rail, head, pages, foot, port);
   dialog.append(wire);
 
   const tabs = new Map<string, HTMLButtonElement>();
