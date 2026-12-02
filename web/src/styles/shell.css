@@ -306,11 +306,48 @@ button.sb-item {
 
 .topbar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-2);
-  padding: 0 var(--space-4) 0 var(--space-2);
+  padding: 0 var(--space-3) 0 var(--space-2);
   border-block-end: 1px solid var(--border);
+}
+
+.topbar__tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.topbar__tools .icon-btn {
+  inline-size: 30px;
+  block-size: 30px;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+}
+
+.topbar__tools .icon-btn .ic {
+  inline-size: var(--icon);
+  block-size: var(--icon);
+}
+
+.topbar__tools .icon-btn:hover,
+.topbar__tools .icon-btn[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--active);
+}
+
+.topbar__tools .icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+:root[data-ft-dock="open"] .topbar__tools [data-ref="dock-toggle"] {
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-color: var(--accent-line);
 }
 
 .topbar__nav {

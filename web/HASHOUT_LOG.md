@@ -960,3 +960,12 @@ Checked by script, opening a copy of each committed folder in this branch's engi
 - Receivables, payables and the stock ledger all agree with their ledger accounts.
 
 The 48 templates were each posted with a write-scope app token to a fresh company with the starter chart, as `templates/README.md` says. All 48 answered 201 and all 48 are listed. Each `POST /api/templates/{id}/use` answer was then saved as a real draft through `/api/sales/docs` or `/api/purchase/docs`, and all 48 drafts were saved.
+
+### index.html, src/styles/shell.css, src/ui/app.ts · the agent and gear buttons at the top right
+- refers-to: index.html :: .topbar__tools; src/styles/shell.css :: .topbar, .topbar__tools; src/ui/app.ts :: bindTools
+- kind: rationale
+- logged: v0.15.1 · 2026-12-02 (EST)
+
+The Form shell standard, line 1: the top bar ends with FormPortal's icon buttons, the agent (robot) button and then the gear. Both SVGs are FormPortal's `index.html` lines 39 and 59 byte for byte (checked with a string compare), and the button style is FormPortal's `.top .icon-btn` (30 px square, 1 px raised edge, 7 px radius, 6 px gap, 16 px glyph at stroke 1.7), mapped to FormLedger's tokens. The top bar grid gains a third `auto` column, so the crumbs keep their `minmax(0, 1fr)` and nothing in the first two columns moves. The right padding goes from `--space-4` to `--space-3` so the gear sits as close to the edge as FormPortal's.
+
+The robot button runs `view.dock`, the same command as View, Agent Dock and Ctrl or Cmd+J. Its pressed look is CSS on `:root[data-ft-dock="open"]`, which `reserveDock` sets before the dock mounts, so a dock saved open shows the pressed button on the first app frame with no class change after. `aria-pressed` follows the `formledger:dock` event the adapter already sends. The gear carries `data-prefs-open` and `aria-haspopup="dialog"`, as FormPortal's does; one delegated click listener runs `app.preferences` for every `[data-prefs-open]`, so the Home button and the user menu item can carry the same attribute. The sidebar head is unchanged: icon, name and version only.
