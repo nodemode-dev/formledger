@@ -32,6 +32,14 @@
   padding-inline: var(--space-2);
 }
 
+:root[data-fl-lights]:not([data-menus="window"]) {
+  --sidebar-w: var(--fl-sidebar-w-lights);
+}
+
+:root[data-fl-lights="inset"]:not([data-menus="window"]) .sidebar__head {
+  padding-inline-start: var(--fl-traffic-w);
+}
+
 .sidebar__top,
 .sidebar__foot {
   display: grid;

@@ -353,3 +353,16 @@ Edits, one hand edit per region, removed lines quoted:
 - main.rs: `generate_handler![reveal::app_ready]` became `generate_handler![reveal::app_ready, menu::zoom]`.
 - build.rs: the app manifest's commands `&["app_ready"]` became `&["app_ready", "zoom"]`, which makes the `allow-zoom` permission.
 - capabilities/main.json (the remote capability for `http://127.0.0.1:*`): `"permissions": ["allow-app-ready"]` became `allow-app-ready`, `allow-zoom`, `core:menu:default` (build and set the app menu, set enabled and checked), and `core:window:allow-minimize`, `allow-toggle-maximize`, `allow-set-fullscreen`, `allow-is-fullscreen`, `allow-close` for the in-window Window menu and File > Close Window. The description says the same.
+
+### src/main.rs, capabilities/main.json · the overlay title bar on macOS
+- refers-to: src/main.rs :: open_main (the `WebviewWindowBuilder` chain); capabilities/main.json :: main-ready
+- kind: rationale, removed-code, warning-context
+- logged: v0.15.1 · 2026-12-02 (EST)
+
+The Form shell standard, line 5: on macOS the top-left content starts right of the traffic lights, 78 px in, set before first paint and dropped in full screen. FormVis, FormPortal and FormCite draw their own top row under the lights with `TitleBarStyle::Overlay` and `hidden_title(true)`; FormLedger 0.15.0 kept the system title bar, so its window had a grey title strip above the page that no other Form app has. The builder is now bound to `builder`, and under `#[cfg(target_os = "macos")]` it gets the overlay style and a hidden title before `build()`. Windows and Linux are unchanged. The page's side is in `web/HASHOUT_LOG.md`: the pre-paint `data-fl-lights` attribute, the 78 px inset, and `data-tauri-drag-region` on the top bar, the sidebar head and the in-window menu bar.
+
+The window can only be moved by those drag regions now, so the remote capability gains `core:window:allow-start-dragging` (the drag) and `core:window:allow-internal-toggle-maximize` (Tauri's drag script zooms the window on a double click). `allow-is-fullscreen` was already there and is what the page asks on resize to drop the inset in full screen.
+
+Not ported: FormVis's `traffic_lights.rs`, which moves the lights with AppKit so they sit centred in its 38 px title row. Without it the lights keep AppKit's overlay position, near the top left of FormLedger's 44 px sidebar head, which the 78 px inset clears whatever their height. Verified: `cargo check` on Linux after the change (the macOS lines are not compiled there). Not verified: a macOS build and launch.
+
+Removed: `let window = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))` (now `let builder = ...`) and the chain's closing `.build()?;`, now `let window = builder.build()?;` after the macOS line.

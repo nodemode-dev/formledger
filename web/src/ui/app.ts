@@ -13,6 +13,7 @@ import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
 import { mountDock, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
+import { watchTrafficLights } from "./traffic-lights";
 
 const SERVER_TOAST = "server-health";
 
@@ -261,6 +262,7 @@ function mountShell(engine: Engine): void {
 
 export function mountApp(engine: Engine): void {
   reserveDock();
+  watchTrafficLights();
   bindCommands(engine);
   bindTools(engine);
   bindNav(engine);
