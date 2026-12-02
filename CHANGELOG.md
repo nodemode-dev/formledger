@@ -1,6 +1,31 @@
 # Changelog
 
-## 0.15.0
+## 0.15.1
+
+FormLedger's window now matches the other Form apps at the top right, in Preferences and around the macOS traffic lights.
+
+### New
+- **Two buttons at the top right of the window:** the robot opens and closes the agent dock and stays lit while the dock is open, and the gear opens Preferences. They look and sit as they do in FormPortal.
+- **Antigravity in the agent dock:** a tab of its own next to Claude Code, Codex and Cursor when Antigravity's `agy` is installed on your computer, with its install line when it is not.
+
+### Changed
+- **Preferences is a floating dialog** over the dimmed window, not a page. Its sections (Appearance, Menus in Window on macOS, Agents and Security) sit in a rail at its left, a drawn line joins the chosen section to the panel, and one section shows at a time. Esc, Done, the close button or a click outside closes it, and Tab stays inside it while it is open. Every way in opens the dialog: the gear, Cmd or Ctrl plus comma, the Preferences menu item, the command palette, the Preferences button on Home and the item in the user menu. Every setting is where it was.
+- **On/off settings are toggle switches,** the same as in the other Form apps: Menus in Window, Show the agent dock and the app lock in Preferences, and the app lock on the Account page. The label sits on the left and the switch on the right. Clicking the label or pressing Space still turns it on or off.
+- **macOS:** the window has no grey title strip any more; the page runs to the top edge, as in the other Form apps. The traffic lights sit over the sidebar head, which starts 78 pixels in so the FormLedger name stays clear of them, and the sidebar is a little wider to keep the name and version whole. With Menus in Window on, the menu bar starts 78 pixels in instead. In full screen the inset goes away. The window is dragged by the top bar, the sidebar head or the menu bar.
+- **macOS:** the menu bar shown while the window first loads has Account, Agent Dock and Menus in Window, like the full menu bar that replaces it.
+
+### Fixed
+- The dock's tour named only Codex and Cursor as the other agent programs.
+
+### Known issues
+- macOS: none of the macOS changes were run on a Mac: the title bar, the traffic-light inset, dragging the window, full screen and the system menu. They were checked in a browser that pretends to be the macOS app.
+- Windows: the dock's tabs cannot open a terminal yet; the dock says so.
+- The rest of the 0.15.0 known issues still apply.
+
+### Under the hood
+- The dialog is a port of FormVis's Preferences dialog (`SettingsDialog` and its wire) through FormPortal's version of it, on a native `<dialog>`. The shell asks macOS for an overlay title bar and the window may now start a drag and toggle maximize (two new permissions in `capabilities/main.json`). The engine's agent status and `/api/terminal/agent` take `antigravity`.
+- Checked: `tsc --noEmit` (both configs), `npm run build`, `go build ./...`, `go vet ./...` and `cargo check` of the desktop shell on Linux pass. There are no Go, window or Rust tests in the repository. A demo company (Ironbark Hardware and Supply) was served by this branch's binary and opened in headless Chrome with the CPU slowed four times and the content security policy enforced: no layout shift on load (dark and light, with the dock saved open or closed), on opening and closing Preferences, on switching its sections or on opening and closing the dock; the dialog's frame stayed the same size and place on every section at 1440 by 900 and 1000 by 700. The switches were checked in a desktop-mode server, dark and light, in Preferences and on Account, with no layout shift. In a stand-in macOS shell the inset was on the first frame, went away in full screen and came back, and the system menu was built from the same list as the in-window bar with all seven menus. Home, the sales and purchase invoice lists, a sales invoice, the general ledger, the trial balance, profit and loss and Reports were looked at at 1440 by 900 and 1280 by 800: none needs more than a short scroll, and the general ledger with no account chosen says so under its account picker.
+- Not run: a Mac, Windows, a desktop build or installer.
 
 FormLedger gets the family's menu bar, a Home start screen, Preferences and the agent dock, and takes on the family look.
 

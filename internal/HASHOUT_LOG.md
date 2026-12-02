@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.15.0
+Current build version: v0.15.1
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
