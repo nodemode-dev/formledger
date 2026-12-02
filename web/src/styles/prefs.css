@@ -25,6 +25,10 @@
   display: none;
 }
 
+.prefs__switch {
+  justify-self: stretch;
+}
+
 .prefs__seg .seg__btn[aria-checked="true"] {
   color: var(--text);
   background: var(--accent-wash);
