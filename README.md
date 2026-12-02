@@ -94,9 +94,9 @@
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: light)" srcset="assets/screens/preferences-light.webp">
-        <img src="assets/screens/preferences.webp" alt="The Preferences screen with theme choices Dark, Light and Match the system, six accent colours, a Show the agent dock checkbox and a Security heading" width="100%">
+        <img src="assets/screens/preferences.webp" alt="The Preferences dialog floating over the window, its section rail at the left with Appearance, Agents and Security, a wire from the Appearance tab to the panel, and the theme choices Dark, Light and Match the system with six accent colours" width="100%">
       </picture>
-      <br><sub>Preferences, from 0.15.0: theme, accent, the agent dock and the app lock.</sub>
+      <br><sub>Preferences, from 0.15.1 a floating dialog: theme, accent, the agent dock and the app lock.</sub>
       <h3>Preferences</h3>Dark, light or the system's theme, six accents that leave debit, credit and chart colours alone, the agent dock and the app lock.
     </td>
   </tr>
@@ -106,7 +106,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme · from 0.15.0, a menu bar (in the window on Windows and Linux, the system menu on macOS), a Home start screen and Preferences (theme, accent, the agent dock and the app lock). See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
+    <td width="33%" valign="top"><h4>Window</h4>A list for every document type · one form with a line grid for sales and purchase documents · payments with allocation · setup lists · a dashboard of revenue, expenses, profit, cash and top customers by month · a command palette that reaches every screen · light, dark or system theme · from 0.15.0, a menu bar (in the window on Windows and Linux, the system menu on macOS), a Home start screen and Preferences (theme, accent, the agent dock and the app lock), from 0.15.1 a floating dialog opened by the gear at the top right. See <a href="docs/window/README.md"><code>docs/window/</code></a></td>
     <td width="33%" valign="top"><h4>Reports</h4>Trial balance · general ledger · profit and loss · balance sheet · receivables and payables aging · stock balance and value</td>
     <td width="33%" valign="top"><h4>Taking figures out</h4>CSV of every list and report · PDF of quotes, orders, invoices, purchase documents and customer statements · a read-only SQLite snapshot of the books. See <a href="docs/EXPORT.md"><code>docs/EXPORT.md</code></a>, <a href="docs/PRINT.md"><code>docs/PRINT.md</code></a> and <a href="docs/SNAPSHOT.md"><code>docs/SNAPSHOT.md</code></a></td>
   </tr>
@@ -124,7 +124,7 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock, opened from View, Agent Dock or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex and Cursor when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet. FormLedger has no MCP server yet; an agent drives the books through the command line above.
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor and, from 0.15.1, Antigravity when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet. FormLedger has no MCP server yet; an agent drives the books through the command line above.
 
 ## Network
 
