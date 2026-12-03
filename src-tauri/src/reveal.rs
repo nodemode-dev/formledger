@@ -7,7 +7,7 @@ use tauri::{Manager, Runtime, WebviewWindow};
 pub const SPLASH_MIN: Duration = Duration::from_millis(2600);
 pub const BACKGROUND: tauri::window::Color = tauri::window::Color(10, 10, 10, 255);
 const BAR_FINISH: Duration = Duration::from_millis(220);
-const FALLBACK: Duration = Duration::from_secs(20);
+const FALLBACK: Duration = Duration::from_secs(6);
 
 static LAUNCH: OnceLock<Instant> = OnceLock::new();
 static REVEALED: AtomicBool = AtomicBool::new(false);
