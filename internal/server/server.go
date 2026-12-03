@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"log/slog"
 
+	"github.com/nodemode-ai/formledger/internal/agent"
 	"github.com/nodemode-ai/formledger/internal/app"
 	"github.com/nodemode-ai/formledger/internal/auditapi"
 	"github.com/nodemode-ai/formledger/internal/auth"
@@ -55,6 +56,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s.Modules = []app.Module{
 		health{},
 		accounts.Module(),
+		agent.Module(accounts),
 		auditapi.Module(accounts.Audit(), accounts),
 		billing.Module(st, accounts),
 		coa.Module(st, accounts),
