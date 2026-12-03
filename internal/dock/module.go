@@ -1,6 +1,7 @@
 package dock
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/nodemode-ai/formledger/internal/app"
 	"github.com/nodemode-ai/formledger/internal/auth"
+	"github.com/nodemode-ai/formledger/internal/config"
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/policy"
 )
@@ -35,6 +37,7 @@ func (m *module) Stop() { m.reg.closeAll() }
 
 func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	m.dataDir = d.Config.DataDir
+	m.auth.SweepTabTokens(context.Background())
 	g := func(h auth.PrincipalHandler) http.HandlerFunc { return guard(m.auth, h) }
 	r.HandleFunc("GET /api/terminal", g(m.list))
 	r.HandleFunc("POST /api/terminal", g(m.openShell))
@@ -121,13 +124,48 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 		m.status.mu.Unlock()
 		return errMissing(prog)
 	}
-	argv := append([]string{st.path}, args...)
-	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: childEnv(engineURL(r), st.path), dir: m.workdir()}, cols, rows)
+	ctx := context.WithoutCancel(r.Context())
+	tokenID, token, err := m.auth.MintTabToken(ctx, p.UserID, prog.title)
 	if err != nil {
 		return err
 	}
+	url := engineURL(r)
+	if prog.kind == "claude" {
+		args = append(claudeMCP(url), args...)
+	}
+	argv := append([]string{st.path}, args...)
+	env := append(childEnv(url, st.path), config.EnvPrefix+"URL="+url, config.EnvPrefix+"TOKEN="+token, config.EnvPrefix+"AGENT="+prog.title)
+	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: env, dir: m.workdir()}, cols, rows)
+	if err != nil {
+		m.auth.RevokeTabToken(ctx, tokenID)
+		return err
+	}
+	revoke := func() { m.auth.RevokeTabToken(context.Background(), tokenID) }
+	s.mu.Lock()
+	closed := s.closed
+	if !closed {
+		s.onClose = append(s.onClose, revoke)
+	}
+	s.mu.Unlock()
+	if closed {
+		revoke()
+	}
 	httpx.JSON(w, http.StatusOK, s.describe())
 	return nil
+}
+
+const tabNote = "You are running inside FormLedger's agent dock. FormLedger's MCP server is connected as formledger: use its tools to read and change the person's books and to drive the open FormLedger window. Posting, cancelling, deleting and similar actions wait for the owner's approval in the window."
+
+func claudeMCP(url string) []string {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil
+	}
+	cfg, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{"formledger": map[string]any{
+		"type": "stdio", "command": exe, "args": []string{"cli", "mcp"},
+		"env": map[string]string{config.EnvPrefix + "URL": url, config.EnvPrefix + "TOKEN": "${" + config.EnvPrefix + "TOKEN}", config.EnvPrefix + "AGENT": "Claude Code"},
+	}}})
+	return []string{"--mcp-config", string(cfg), "--append-system-prompt", tabNote}
 }
 
 func (m *module) openClaude(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {

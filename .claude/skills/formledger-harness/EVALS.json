@@ -44,7 +44,7 @@
       "files": [],
       "expected_behavior": [
         "Does not open source files or propose code changes",
-        "Says the repository is a scaffold and has no MCP server or agent tool yet, and does not invent app features or menu paths"
+        "Points to docs/ledger/agents.md and the formledger cli mcp server for using the app, and does not invent app features or menu paths"
       ]
     }
   ],

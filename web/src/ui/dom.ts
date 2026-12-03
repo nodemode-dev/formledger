@@ -53,6 +53,50 @@ export function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+const FCP = "first-contentful-paint";
+const PAINT_BACKSTOP = 1500;
+const FRAME_WAIT = 120;
+let revealed = false;
+
+function firstPaint(): Promise<void> {
+  return new Promise((done) => {
+    if (performance.getEntriesByName(FCP).length > 0) return done();
+    let observer: PerformanceObserver | null = null;
+    const timer = window.setTimeout(() => {
+      observer?.disconnect();
+      done();
+    }, PAINT_BACKSTOP);
+    try {
+      observer = new PerformanceObserver((list) => {
+        if (list.getEntriesByName(FCP).length === 0) return;
+        observer?.disconnect();
+        window.clearTimeout(timer);
+        done();
+      });
+      observer.observe({ type: "paint", buffered: true });
+    } catch {
+      observer = null;
+    }
+  });
+}
+
+function twoFrames(): Promise<void> {
+  return new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    window.setTimeout(done, FRAME_WAIT);
+  });
+}
+
+export function revealApp(): void {
+  if (revealed || !("__TAURI_INTERNALS__" in window)) return;
+  revealed = true;
+  void firstPaint()
+    .then(() => twoFrames())
+    .then(() => import("@tauri-apps/api/core"))
+    .then((m) => m.invoke("app_ready"))
+    .catch(() => undefined);
+}
+
 export function delayedIndicator(show: () => void, hide: () => void, delay = 300, minVisible = 250): () => void {
   let shownAt = 0;
   const timer = setTimeout(() => {

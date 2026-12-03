@@ -34,6 +34,7 @@ export interface ViewDef {
   icon?: IconName;
   mount(host: HTMLElement, ctx: ViewContext, actions: HTMLElement): void;
   show?(params: URLSearchParams): void;
+  refresh?(): void;
   hide?(): void;
 }
 
@@ -185,7 +186,75 @@ export function mountViews(engine: Engine): void {
       },
     });
   }
+  const stale = new Set<Mounted>();
+  const refreshActive = () => {
+    if (!active) return;
+    stale.delete(active);
+    if (active.def.refresh) active.def.refresh();
+    else active.def.show?.(parse(location.hash).params);
+  };
+  document.addEventListener("formledger:live", () => {
+    for (const v of views.values()) if (v.ready && v !== active && v.def.refresh) stale.add(v);
+    refreshActive();
+  });
+  const ids = [...views.keys()].sort();
+  const current = () => {
+    const { id, params } = parse(location.hash);
+    const route = engine.state.get("route");
+    return { view: active ? active.def.id : route, title: active?.def.title ?? (route === "home" ? "Home" : route === "account" ? "Account" : ""), params: Object.fromEntries(params), hash: id ? location.hash : "" };
+  };
+  engine.commands.register({
+    id: "view.open",
+    label: () => "Open a page",
+    group: () => "Navigation",
+    description: "Open any page of the window. id opens one document, payment, receipt or delivery note; kind picks the kind of a new document (quote, order, invoice); status filters a list; from, to and asOf set a report's dates; template starts a document from a template.",
+    mutates: false,
+    enabled: () => engine.state.get("screen") === "app",
+    params: {
+      view: { type: "string", required: true, enum: ["home", "account", ...ids] },
+      id: { type: "string" },
+      kind: { type: "string" },
+      status: { type: "string" },
+      template: { type: "string" },
+      from: { type: "string", description: "YYYY-MM-DD" },
+      to: { type: "string", description: "YYYY-MM-DD" },
+      asOf: { type: "string", description: "YYYY-MM-DD" },
+    },
+    run: (p) => {
+      const view = String(p?.view ?? "");
+      if (view === "home" || view === "account") {
+        engine.commands.run(view === "home" ? "nav.home" : "nav.account");
+        return current();
+      }
+      const params: Record<string, string> = {};
+      for (const k of ["id", "kind", "status", "template", "from", "to", "asOf"]) if (typeof p?.[k] === "string" && p[k]) params[k] = p[k] as string;
+      location.hash = hashFor(view, params);
+      return { view, title: views.get(view)?.def.title ?? "", params, hash: location.hash };
+    },
+  });
+  engine.commands.register({
+    id: "view.current",
+    label: () => "What is on screen",
+    group: () => "Navigation",
+    description: "The open page, its title and its address parameters.",
+    mutates: false,
+    run: () => current(),
+  });
+  engine.commands.register({
+    id: "view.refresh",
+    label: () => "Refresh this page",
+    group: () => "View",
+    mutates: false,
+    enabled: () => engine.state.get("screen") === "app",
+    run: () => {
+      refreshActive();
+      return current();
+    },
+  });
   engine.state.watch("screen", () => apply());
   window.addEventListener("hashchange", apply);
+  window.addEventListener("hashchange", () => {
+    if (active && stale.has(active)) refreshActive();
+  });
   apply();
 }

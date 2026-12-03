@@ -10,7 +10,7 @@ FormLedger: a local-first business app that is the system of record for a small 
 
 `.claude/skills/formledger-harness/SKILL.md` holds the repo map, the commands, the ports, the rules of the build, the ledger invariants and the hand-back. Read it before changing anything. `docs/BEHAVIOURS.md` is the specification.
 
-There is no MCP server, CLI for agents or agent-facing tool yet.
+Agents that use FormLedger (not change it) connect with `./formledger cli mcp`, an MCP server on stdio that is a client of the running server with an app token. It reaches every engine route, every `formledger cli` command and every command of the open window, and the window shows their changes live. Posting, cancelling, allocating, amending, confirming, deleting, period locks, invitations and the app lock wait for the owner's approval in the window; sign-in, tokens and terminals are never reachable. `docs/ledger/agents.md` lists the tools. When you add a user action to the window, register it as a command with typed params in the engine's registry so agents get it too.
 
 ## Build and check
 

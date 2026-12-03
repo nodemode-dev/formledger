@@ -17,6 +17,18 @@ export interface AppState {
   inviteError: string;
   invites: Invite[];
   created: Created | null;
+  tokens: AppToken[];
+  newToken: AppToken | null;
+}
+
+export interface AppToken {
+  id: string;
+  name: string;
+  prefix: string;
+  scope: "read" | "write";
+  createdAt: number;
+  lastUsedAt: number;
+  token?: string;
 }
 
 export interface EngineOptions {
@@ -45,6 +57,8 @@ export function createEngine(options: EngineOptions): Engine {
     inviteError: "",
     invites: [],
     created: null,
+    tokens: [],
+    newToken: null,
   });
   const commands = new Commands();
   const api = new Api(options.fetch);
@@ -57,10 +71,17 @@ export function createEngine(options: EngineOptions): Engine {
     if (out) state.set("invites", out.invites ?? []);
   };
 
+  const loadTokens = async () => {
+    if (!state.get("me")) return state.set("tokens", []);
+    const out = await api.call<{ tokens: AppToken[] }>("GET", "/api/me/tokens").catch(() => null);
+    if (out) state.set("tokens", out.tokens ?? []);
+  };
+
   const enter = (me: Me) => {
     state.set("me", me);
     state.set("screen", "app");
     void loadInvites();
+    void loadTokens();
   };
 
   const resolve = async () => {
@@ -137,6 +158,8 @@ export function createEngine(options: EngineOptions): Engine {
       state.set("me", null);
       state.set("invites", []);
       state.set("created", null);
+      state.set("tokens", []);
+      state.set("newToken", null);
       state.set("route", "home");
       state.set("screen", "signin");
     },
@@ -190,12 +213,43 @@ export function createEngine(options: EngineOptions): Engine {
   });
 
   commands.register({
+    id: "tokens.create",
+    label: () => "Make an app token",
+    group: () => "Account",
+    enabled: () => state.get("screen") === "app",
+    params: { name: { type: "string", required: true }, scope: { type: "string", required: true, enum: ["read", "write"] } },
+    run: async (p) => {
+      const out = await api.call<AppToken>("POST", "/api/me/tokens", { name: str(p, "name"), scope: str(p, "scope") });
+      state.set("newToken", out);
+      await loadTokens();
+      return { id: out.id, name: out.name, scope: out.scope };
+    },
+  });
+
+  commands.register({
+    id: "tokens.revoke",
+    label: () => "Revoke an app token",
+    group: () => "Account",
+    enabled: () => state.get("screen") === "app",
+    params: { id: { type: "string", required: true } },
+    run: async (p) => {
+      const id = str(p, "id");
+      await api.call<void>("DELETE", `/api/me/tokens/${encodeURIComponent(id)}`);
+      if (state.get("newToken")?.id === id) state.set("newToken", null);
+      await loadTokens();
+    },
+  });
+
+  commands.register({
     id: "nav.account",
     label: () => "Account",
     group: () => "Navigation",
     mutates: false,
     enabled: () => state.get("screen") === "app",
-    run: () => state.set("route", "account"),
+    run: () => {
+      state.set("route", "account");
+      void loadTokens();
+    },
   });
   const health = new HealthMonitor(
     options.fetch,

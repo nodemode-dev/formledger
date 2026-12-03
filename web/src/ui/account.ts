@@ -1,4 +1,4 @@
-import { ApiError, type Engine, type Invite } from "../engine";
+import { ApiError, type AppToken, type Engine, type Invite } from "../engine";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode } from "./icons";
 
@@ -230,9 +230,59 @@ function bindPasswordToggles(): void {
   }
 }
 
+function bindTokens(engine: Engine): void {
+  const c = engine.commands;
+  const panel = ref("tokens");
+  const form = bindForm("token-new", (d) => c.invoke("tokens.create", { name: field(d, "name"), scope: field(d, "scope") }));
+  const value = ref<HTMLInputElement>("token-value");
+  const copy = ref<HTMLButtonElement>("token-copy");
+  const list = ref<HTMLUListElement>("tokens-list");
+  const empty = ref("tokens-empty");
+  const rows = new Map<string, { li: HTMLLIElement; used: HTMLElement }>();
+  const usedText = (t: AppToken) => `${t.scope}, ${t.prefix}..., ${t.lastUsedAt ? `last used ${new Date(t.lastUsedAt).toLocaleString()}` : "not used yet"}`;
+  engine.state.watch("me", (me) => (panel.hidden = !me), { immediate: true });
+  engine.state.watch("newToken", (t) => {
+    value.value = t?.token ?? "";
+    copy.disabled = !t?.token;
+    if (t) (form.elements.namedItem("name") as HTMLInputElement).value = "";
+  });
+  copy.addEventListener("click", () => {
+    value.select();
+    void navigator.clipboard?.writeText(value.value).catch(() => document.execCommand("copy"));
+    setText(copy, "Copied");
+    setTimeout(() => setText(copy, "Copy token"), 1500);
+  });
+  engine.state.watch("tokens", (tokens) => {
+    const ids = new Set(tokens.map((t) => t.id));
+    for (const [id, r] of rows) {
+      if (ids.has(id)) continue;
+      r.li.remove();
+      rows.delete(id);
+    }
+    for (const t of tokens) {
+      const have = rows.get(t.id);
+      if (have) {
+        setText(have.used, usedText(t));
+        continue;
+      }
+      const btn = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Revoke" });
+      const used = h("span", { class: "invite-row__role", text: usedText(t) });
+      const li = h("li", { class: "invite-row" }, h("span", { class: "invite-row__email", text: t.name }), used, btn);
+      btn.addEventListener("click", () => {
+        btn.disabled = true;
+        c.invoke("tokens.revoke", { id: t.id }).catch(() => (btn.disabled = false));
+      });
+      rows.set(t.id, { li, used });
+      list.append(li);
+    }
+    empty.hidden = rows.size > 0;
+  });
+}
+
 export function mountAccount(engine: Engine): void {
   bindPasswordToggles();
   bindGates(engine);
   bindFrame(engine);
   bindAccountForms(engine);
+  bindTokens(engine);
 }

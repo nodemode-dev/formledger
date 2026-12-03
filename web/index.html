@@ -191,6 +191,21 @@
                 </div>
                 <ul class="invites" data-ref="invites" aria-label="Open invitations"><li class="invite-empty" data-ref="invites-empty">No open invitations</li></ul>
               </section>
+              <section class="panel" data-ref="tokens" hidden aria-labelledby="tokens-title">
+                <h2 class="panel__title" id="tokens-title">App tokens</h2>
+                <p class="card__lead">An app token lets the command line, an MCP server or a script use these books as you. The agent dock makes one for each agent tab and withdraws it when the tab closes.</p>
+                <form class="form form--row" data-form="token-new" novalidate>
+                  <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="off" maxlength="80" required /></label>
+                  <label class="field"><span class="field__label">Scope</span><select class="input" name="scope"><option value="read">read</option><option value="write" selected>write</option></select></label>
+                  <button class="btn btn--primary" type="submit">Make token</button>
+                  <p class="form__error" data-error role="alert"></p>
+                </form>
+                <div class="link-row">
+                  <input class="input" data-ref="token-value" readonly aria-label="New app token" placeholder="A new token appears here once" />
+                  <button class="btn" type="button" data-ref="token-copy" disabled>Copy token</button>
+                </div>
+                <ul class="invites" data-ref="tokens-list" aria-label="App tokens"><li class="invite-empty" data-ref="tokens-empty">No app tokens</li></ul>
+              </section>
             </div>
           </section>
         </div>

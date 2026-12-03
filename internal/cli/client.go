@@ -23,6 +23,7 @@ type Client struct {
 	Base  string
 	Token string
 	HTTP  *http.Client
+	Agent string
 }
 
 type userError struct{ msg string }
@@ -33,6 +34,9 @@ func plain(format string, a ...any) error { return &userError{fmt.Sprintf(format
 
 func NewClient(tokenFile string) (*Client, error) {
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv(URLEnv)), "/")
+	if base == "" {
+		base = strings.TrimRight(strings.TrimSpace(os.Getenv("FORMLEDGER_ENGINE_URL")), "/")
+	}
 	if base == "" {
 		base = DefaultURL
 	}
@@ -51,6 +55,13 @@ func NewClient(tokenFile string) (*Client, error) {
 }
 
 func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessage, error) {
+	if c.Agent != "" && method != http.MethodGet && method != http.MethodHead {
+		return c.viaAgent(method, path, q, body)
+	}
+	return c.direct(method, path, q, body)
+}
+
+func (c *Client) direct(method, path string, q url.Values, body any) (json.RawMessage, error) {
 	u := c.Base + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -69,6 +80,9 @@ func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessag
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Accept", "application/json")
+	if c.Agent != "" {
+		req.Header.Set("X-FormLedger-Agent", c.Agent)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -107,6 +121,8 @@ func apiFailure(status int, method, path string, raw []byte) error {
 		return plain("the server refused the app token; check %s or the token file, or make a new token under Account", TokenEnv)
 	case status == http.StatusForbidden && code == "read_only":
 		return plain("this app token is read-only, so it may not change anything")
+	case code == "agent_blocked" || strings.HasPrefix(code, "consent_") || code == "no_window" || code == "no_command":
+		return plain("%s", msg)
 	case status == http.StatusForbidden && code == "session_only":
 		return plain("this needs a signed-in browser session; an app token may not do it")
 	case status == http.StatusForbidden:

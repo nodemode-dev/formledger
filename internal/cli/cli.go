@@ -57,11 +57,16 @@ func groups() []group {
 		{"statement", "profit and loss and the balance sheet", statementVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},
+		{"mcp", "an MCP server on standard input and output for Claude Code, Codex, Cursor and other agents", []verb{mcpVerb()}},
 	}
 }
 
 func Run(args []string, out, errw io.Writer) int {
-	e := &env{out: out, errw: errw}
+	return (&env{out: out, errw: errw}).run(args)
+}
+
+func (e *env) run(args []string) int {
+	out, errw := e.out, e.errw
 	if len(args) == 0 || isHelp(args[0]) || args[0] == "help" {
 		usage(out)
 		return 0

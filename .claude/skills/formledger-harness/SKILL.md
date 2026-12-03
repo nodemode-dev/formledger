@@ -14,7 +14,7 @@ FormLedger is a local-first business app that is the system of record for a smal
 
 This pack is for agents who change the repository. It is not about using the app. `docs/BEHAVIOURS.md` is the specification: every phase's exit criterion traces to a behaviour there, and nothing outside the repo is a source of behaviour. Outside reference products are never opened or copied.
 
-There is no MCP server or agent-facing tool yet; they are later phases. Do not add `.mcp.json` or describe agent tools until a phase builds them. `./formledger cli` is a client of the running server over HTTP with an app token (`FORMLEDGER_URL`, `FORMLEDGER_TOKEN`); it never opens the database, because one server process is the only writer.
+Agents use the app through `./formledger cli mcp` (stdio MCP, in `internal/cli/mcp.go`), the `internal/agent` module (`/api/agent/*`: routes, call, window commands, jobs, approval; `/api/live`: the change stream) and the window's command registry, bridged by `web/src/ui/agent-bridge.ts`; `docs/ledger/agents.md` is the reference. A new window action must be a registered command with typed params (`web/src/engine/agent.ts` holds the page actions), and a new money-moving, destructive or people route must fall in an approval class in `internal/agent/call.go`. There is no `.mcp.json`, because the server needs the user's own app token. `./formledger cli` is a client of the running server over HTTP with an app token (`FORMLEDGER_URL`, `FORMLEDGER_TOKEN`); it never opens the database, because one server process is the only writer.
 
 ## Repo map
 
@@ -31,7 +31,8 @@ There is no MCP server or agent-facing tool yet; they are later phases. Do not a
 | `internal/coa`, `internal/fiscal` | The chart of accounts with its starter chart; fiscal years, monthly periods and the period lock |
 | `internal/journal`, `internal/posting` | Draft entries and the triggers that protect posted rows; post and cancel, each one transaction, with gapless numbers |
 | `internal/reports` | Trial balance, general ledger, balances, period activity and the integrity check, all read-only SQL |
-| `internal/cli` | `./formledger cli`, the HTTP client |
+| `internal/cli` | `./formledger cli`, the HTTP client, and `cli mcp`, the agents' MCP server |
+| `internal/agent` | The agents' engine side: `/api/live` change stream, `/api/agent/*` routes, call, window commands, jobs and the owner's approval |
 | `docs/ledger/` | One page per ledger part, with routes and refusal codes |
 | `internal/customers`, `internal/items`, `internal/taxrates` | The parties and the things sold; tax is basis points, computed half-up per line |
 | `internal/series`, `internal/sales` | Gapless numbers for any document prefix; the sales document tables with their protecting triggers, drafts and server-side totals |

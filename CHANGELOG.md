@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0
+
+FormLedger opens in about three seconds on a Mac instead of twenty or more, and Claude Code and the other agents can now do everything you can in it.
+
+### Fixed
+- **Slow open on macOS.** The desktop app keeps its window hidden until the page says it is ready, and the page had stopped saying so, so every launch waited out a 20 second safety timer behind the splash. The page now says so as soon as it has drawn, and the safety timer is 6 seconds. Windows and Linux were not affected.
+
+### New
+- **Agents can do everything you can.** Every page action is a typed command (invoices and other documents, payments, stock, master data, cash, reports, the dashboard, templates, the menus and Preferences), 115 in all, that Claude Code and the other agents can list and run. A new `formledger cli mcp` server gives agents the ledger's data and every engine route, going through the running engine so it stays the only writer.
+- **Claude Code in the dock works with no setup.** Each agent tab gets its own access key, passed to it with the engine's address, and Claude Code is started with FormLedger's tools already connected. The key is listed under Account, App tokens, revoked when the tab closes, and cleaned up after a crash.
+- **App tokens in Account:** see your keys, make one (shown once, with Copy) and revoke any of them.
+- **The open page follows changes.** When an agent or the command line changes the books, the page you have open updates at once; a draft you are editing is kept, with a note.
+
+### Changed
+- **You approve the risky steps.** When an agent deletes, posts, cancels, allocates, amends or confirms, locks a period, invites someone, locks the app, signs out or quits, FormLedger asks you in the window first; with no window open the step is refused. Agents cannot sign in or create or revoke keys, and read-only keys stay read-only.
+
+### Known issues
+- The plain `formledger cli` run with your own token is not approval-gated; it is your scripted path. Only the agent tools are.
+- Codex, Cursor and Antigravity tabs get a key and the engine's address, but not yet the agent tools set up for them.
+- Part of a first launch on a Mac can be macOS checking the downloaded app; signing and notarisation are done when the app is built.
+
 ## 0.15.1
 
 FormLedger's window now matches the other Form apps at the top right, in Preferences and around the macOS traffic lights.

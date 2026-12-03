@@ -12,18 +12,20 @@ bin/formledger cli --help               the compiled binary
 
 | Setting | What it does |
 |---|---|
-| `FORMLEDGER_URL` | the server address, default `http://127.0.0.1:8340` |
+| `FORMLEDGER_URL` | the server address; unset, `FORMLEDGER_ENGINE_URL` (set in the agent dock's terminals), else `http://127.0.0.1:8340` |
 | `FORMLEDGER_TOKEN` | the app token, `fl_...` |
 | `--token-file FILE` | read the token from a file instead (it wins over the variable) |
 | `--table` | print a table instead of the server's JSON |
 
 Every command prints JSON on stdout, or a table with `--table`. A problem prints one plain sentence on stderr: no token, a refused token, a read-only token asked to change something, a role that may not do the action, a server that does not answer, or a server that does not know the command yet. Exit codes: 0 done, 1 refused or failed, 2 wrong usage. `--help` works at every level (`formledger cli journal --help`, `formledger cli journal new --help`).
 
+`formledger cli mcp` serves the same commands, every engine route and the open window's commands to Claude Code and other agents over MCP; see [agents.md](agents.md).
+
 ## Making the first app token
 
 A token cannot be made from the command line. `POST /api/me/tokens` needs a signed-in browser session, and an app token may not make another one; `formledger cli token` only prints these steps.
 
-The web app has no screen for app tokens yet, so for now a token is made with curl and a session cookie. The `fl_...` value is in the answer's `token` field and is shown once:
+In the window, Account, App tokens makes one (name and scope; the `fl_...` value is shown once) and lists and revokes them. The agent dock makes one for each agent tab by itself. Without the window, a token is made with curl and a session cookie; the `fl_...` value is in the answer's `token` field and is shown once:
 
 ```
 curl -c jar -H 'Content-Type: application/json' \

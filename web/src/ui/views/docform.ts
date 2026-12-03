@@ -79,7 +79,9 @@ function emptyTotals(): GridTotals {
   return { lines: [], subtotal: 0, tax: 0, total: 0 };
 }
 
-function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headActions: HTMLElement): (params: URLSearchParams) => void {
+type FormShow = ((params: URLSearchParams) => void) & { refresh(): void };
+
+function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headActions: HTMLElement): FormShow {
   const firstKind = spec.kinds[0]?.id ?? "order";
   let doc: Doc | null = null;
   let newKind = firstKind;
@@ -439,7 +441,26 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   reset(newKind);
 
-  return (params) => {
+  const linesOf = (d: Doc): GridLine[] => d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
+  const untouched = (d: Doc) =>
+    dateInput.value === d.date && dueInput.value === d.dueDate && refInput.value === d.reference && memoInput.value === d.memo && (party.get()?.id ?? "") === d.partyId && sameLines(grid.getLines(), linesOf(d));
+  const reload = () => {
+    const was = doc;
+    if (!was || running) return;
+    const seq = ++loadSeq;
+    void loadDoc(ctx.api, spec, was.id)
+      .then(async (d) => {
+        if (seq !== loadSeq || doc !== was) return;
+        if (was.status === "draft" && !untouched(was)) {
+          toast({ id: "doc-changed", tone: "info", message: "This document was changed elsewhere. Save your edits, or open it again to see the change." });
+          return;
+        }
+        await fill(d);
+      })
+      .catch(() => undefined);
+  };
+
+  const show = (params: URLSearchParams) => {
     const id = params.get("id");
     const tpl = params.get("template");
     if (!id && tpl) {
@@ -458,11 +479,12 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       if (seq === loadSeq) await fill(d);
     });
   };
+  return Object.assign(show, { refresh: reload });
 }
 
 function formView(family: Family): ViewDef {
   const spec = SPECS[family];
-  let show: ((params: URLSearchParams) => void) | null = null;
+  let show: FormShow | null = null;
   return {
     id: spec.view,
     title: spec.title,
@@ -473,6 +495,9 @@ function formView(family: Family): ViewDef {
     },
     show(params) {
       show?.(params);
+    },
+    refresh() {
+      show?.refresh();
     },
   };
 }
