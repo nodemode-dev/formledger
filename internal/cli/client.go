@@ -23,6 +23,7 @@ type Client struct {
 	Base  string
 	Token string
 	HTTP  *http.Client
+	Agent string
 }
 
 type userError struct{ msg string }
@@ -51,6 +52,13 @@ func NewClient(tokenFile string) (*Client, error) {
 }
 
 func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessage, error) {
+	if c.Agent != "" && method != http.MethodGet && method != http.MethodHead {
+		return c.viaAgent(method, path, q, body)
+	}
+	return c.direct(method, path, q, body)
+}
+
+func (c *Client) direct(method, path string, q url.Values, body any) (json.RawMessage, error) {
 	u := c.Base + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -69,6 +77,9 @@ func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessag
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Accept", "application/json")
+	if c.Agent != "" {
+		req.Header.Set("X-FormLedger-Agent", c.Agent)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
