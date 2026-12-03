@@ -63,6 +63,8 @@ export class ApiError extends Error {
   }
 }
 
+export const WINDOW_ID = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
 export class Api {
   constructor(private readonly fetchFn: FetchFn) {}
 
@@ -73,7 +75,7 @@ export class Api {
         method,
         cache: "no-store",
         credentials: "same-origin",
-        headers: body === undefined ? {} : { "content-type": "application/json" },
+        headers: body === undefined ? { "x-formledger-window": WINDOW_ID } : { "content-type": "application/json", "x-formledger-window": WINDOW_ID },
         body: body === undefined ? null : JSON.stringify(body),
       });
     } catch {

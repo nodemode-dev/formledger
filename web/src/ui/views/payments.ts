@@ -30,6 +30,7 @@ import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { mountExport } from "../parts/exportbtn";
 import { mountPicker } from "../parts/picker";
 import { emptyBlock, mountTable, statusTone } from "../parts/table";
+import { toast } from "../toast";
 import type { ViewContext, ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
@@ -126,7 +127,9 @@ function field(label: string, control: HTMLElement): HTMLElement {
   return h("label", { class: "field pay__field" }, h("span", { class: "field__label", text: label }), control);
 }
 
-function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: URLSearchParams) => void {
+type FormShow = ((params: URLSearchParams) => void) & { refresh(): void };
+
+function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const f: PayFamily = FAMILIES[dir];
   const formId = dir === "in" ? "payment-in" : "payment-out";
   const partyHost = h("div", { class: "pay__picker" });
@@ -446,11 +449,22 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): (params: U
     }
   };
 
-  return (params) => void open(params.get("id"));
+  const untouched = (p: Payment) => date.value === p.date && amount.value === money(p.amount) && account.value === p.account && memo.value === p.memo && [...rows.values()].every((r) => r.input.value === "");
+  const reload = () => {
+    const was = current;
+    if (!was) return;
+    if (was.status === "draft" && !untouched(was)) {
+      toast({ id: "payment-changed", tone: "info", message: "This payment was changed elsewhere. Save your edits, or open it again to see the change." });
+      return;
+    }
+    void open(was.id);
+  };
+
+  return Object.assign((params: URLSearchParams) => void open(params.get("id")), { refresh: reload });
 }
 
 function formView(dir: PayDir): ViewDef {
-  let show: ((p: URLSearchParams) => void) | null = null;
+  let show: FormShow | null = null;
   return {
     id: dir === "in" ? "payment-in" : "payment-out",
     title: dir === "in" ? "Payment received" : "Payment made",
@@ -461,6 +475,9 @@ function formView(dir: PayDir): ViewDef {
     },
     show(params) {
       show?.(params);
+    },
+    refresh() {
+      show?.refresh();
     },
   };
 }

@@ -9,7 +9,7 @@ import type { ViewContext, ViewDef } from "../views";
 
 const ICONS: Record<string, IconName> = { customers: "user", suppliers: "user" };
 
-function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): void } {
+function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): void; refresh(): void } {
   host.parentElement?.classList.add("page--fill");
   const root = h("div", { class: m.id === "accounts" ? "masters masters--tree" : "masters" });
   const listHost = h("div", { class: "masters__list" });
@@ -249,11 +249,15 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       void load();
       if (tree) loadCash();
     },
+    refresh() {
+      void load();
+      if (tree) loadCash();
+    },
   };
 }
 
 export const views: ViewDef[] = MASTERS.map((m) => {
-  let mounted: { show(): void } | null = null;
+  let mounted: { show(): void; refresh(): void } | null = null;
   return {
     id: m.id,
     title: m.title,
@@ -266,6 +270,9 @@ export const views: ViewDef[] = MASTERS.map((m) => {
     },
     show() {
       mounted?.show();
+    },
+    refresh() {
+      mounted?.refresh();
     },
   };
 });
