@@ -25,7 +25,7 @@ Every command prints JSON on stdout, or a table with `--table`. A problem prints
 
 A token cannot be made from the command line. `POST /api/me/tokens` needs a signed-in browser session, and an app token may not make another one; `formledger cli token` only prints these steps.
 
-The web app has no screen for app tokens yet, so for now a token is made with curl and a session cookie. The `fl_...` value is in the answer's `token` field and is shown once:
+In the window, Account, App tokens makes one (name and scope; the `fl_...` value is shown once) and lists and revokes them. The agent dock makes one for each agent tab by itself. Without the window, a token is made with curl and a session cookie; the `fl_...` value is in the answer's `token` field and is shown once:
 
 ```
 curl -c jar -H 'Content-Type: application/json' \

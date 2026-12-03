@@ -4,7 +4,11 @@ Claude Code, Codex, Cursor and other agents can do in FormLedger what a person c
 
 ## Connect an agent
 
-1. Under Account in the window, make an app token (read or write). See `./formledger cli token`.
+In the agent dock nothing needs setting up. Each agent tab (Claude Code, Codex, Cursor, Antigravity) gets its own write-scoped app token when it starts, named for example `Claude Code tab, FormLedger dock`, with `FORMLEDGER_TOKEN`, `FORMLEDGER_URL` and `FORMLEDGER_AGENT` in its environment, so `formledger cli` works in it at once. Claude Code also starts with the `formledger` MCP server in its `--mcp-config` and a short note saying it is there. The token is stored hashed, is listed under Account, App tokens, where the owner can revoke it, and is withdrawn when the tab closes; tokens left by a run that ended without closing its tabs are withdrawn when FormLedger next starts. Both show in the audit log as the FormLedger dock.
+
+Outside the dock:
+
+1. Under Account, App tokens, make an app token (read or write). It is shown once.
 2. Add the MCP server to the agent. For Claude Code:
 
 ```
