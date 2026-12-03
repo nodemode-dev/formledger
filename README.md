@@ -124,7 +124,9 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor and, from 0.15.1, Antigravity when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet. FormLedger has no MCP server yet; an agent drives the books through the command line above.
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor and, from 0.15.1, Antigravity when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet.
+
+From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, Cursor and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
 
 ## Network
 

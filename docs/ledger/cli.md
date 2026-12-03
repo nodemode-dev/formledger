@@ -12,12 +12,14 @@ bin/formledger cli --help               the compiled binary
 
 | Setting | What it does |
 |---|---|
-| `FORMLEDGER_URL` | the server address, default `http://127.0.0.1:8340` |
+| `FORMLEDGER_URL` | the server address; unset, `FORMLEDGER_ENGINE_URL` (set in the agent dock's terminals), else `http://127.0.0.1:8340` |
 | `FORMLEDGER_TOKEN` | the app token, `fl_...` |
 | `--token-file FILE` | read the token from a file instead (it wins over the variable) |
 | `--table` | print a table instead of the server's JSON |
 
 Every command prints JSON on stdout, or a table with `--table`. A problem prints one plain sentence on stderr: no token, a refused token, a read-only token asked to change something, a role that may not do the action, a server that does not answer, or a server that does not know the command yet. Exit codes: 0 done, 1 refused or failed, 2 wrong usage. `--help` works at every level (`formledger cli journal --help`, `formledger cli journal new --help`).
+
+`formledger cli mcp` serves the same commands, every engine route and the open window's commands to Claude Code and other agents over MCP; see [agents.md](agents.md).
 
 ## Making the first app token
 
