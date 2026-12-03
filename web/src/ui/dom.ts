@@ -53,6 +53,26 @@ export function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+const REVEAL_WAIT = 120;
+let revealed = false;
+
+function twoFrames(): Promise<void> {
+  return new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    window.setTimeout(done, REVEAL_WAIT);
+  });
+}
+
+export function revealApp(): void {
+  if (revealed || !("__TAURI_INTERNALS__" in window)) return;
+  revealed = true;
+  void twoFrames()
+    .then(() => twoFrames())
+    .then(() => import("@tauri-apps/api/core"))
+    .then((m) => m.invoke("app_ready"))
+    .catch(() => undefined);
+}
+
 export function delayedIndicator(show: () => void, hide: () => void, delay = 300, minVisible = 250): () => void {
   let shownAt = 0;
   const timer = setTimeout(() => {
