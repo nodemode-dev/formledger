@@ -161,6 +161,18 @@ const SHELL: Record<string, Shell> = {
   "help.notices": { run: () => void window.open(`${location.origin}/notices`), enabled: () => true },
 };
 
+export function shellEntries(): Array<{ id: string; label: string } & Shell> {
+  const labels = new Map<string, string>();
+  const walk = (items: MenuItem[]): void => {
+    for (const i of items) {
+      if (isSub(i)) walk(i.items);
+      else if (isCommand(i) && !labels.has(i.id)) labels.set(i.id, i.label.replace(/\.+$/, ""));
+    }
+  };
+  for (const d of MENUS) walk(typeof d.items === "function" ? d.items() : d.items);
+  return Object.entries(SHELL).map(([id, s]) => ({ id, label: labels.get(id) ?? id, ...s }));
+}
+
 function matches(e: KeyboardEvent, combo: string): boolean {
   const parts = keyParts(combo);
   const key = parts[parts.length - 1] ?? "";

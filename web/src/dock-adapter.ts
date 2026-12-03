@@ -1,5 +1,6 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
+import { consentFeed } from './ui/agent-bridge';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
@@ -112,6 +113,7 @@ export function formledgerDock(): DockAdapter<Extra> {
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('formledger:theme', handler); },
     errors: { message: (err) => (err instanceof DockError ? err.message : null), kind: errorKind },
+    consent: consentFeed,
     terminal: {
       list: async () => (await call<{ terminals: EngineTerminal[] }>('/api/terminal')).terminals.map(record),
       open: async (kind, o) => {

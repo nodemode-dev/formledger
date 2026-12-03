@@ -14,6 +14,7 @@ import { mountMenus } from "./menus";
 import { mountDock, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
 import { watchTrafficLights } from "./traffic-lights";
+import { mountAgentBridge } from "./agent-bridge";
 
 const SERVER_TOAST = "server-health";
 
@@ -274,4 +275,5 @@ export function mountApp(engine: Engine): void {
   mountKeyNotice(engine);
   mountViews(engine);
   mountShell(engine);
+  mountAgentBridge(engine);
 }
