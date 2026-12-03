@@ -295,6 +295,7 @@ func (m *module) ask(r *http.Request, p *policy.Principal, x *job, class, what s
 	if m.hub.windows(p.UserID) == 0 {
 		return httpx.Fail(http.StatusConflict, "consent_needs_window", "this action needs the owner's approval in the FormLedger window, and no window is open for this user: open FormLedger, then retry")
 	}
+	notes = append(notes, "Always allow covers "+class+" actions from this agent's credential until FormLedger restarts.")
 	a := m.consent.open(p.UserID, key, name, what, notes)
 	m.jobs.set(x, "waiting_consent")
 	m.hub.toUser(p.UserID, "consent", a)

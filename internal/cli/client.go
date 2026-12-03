@@ -35,6 +35,9 @@ func plain(format string, a ...any) error { return &userError{fmt.Sprintf(format
 func NewClient(tokenFile string) (*Client, error) {
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv(URLEnv)), "/")
 	if base == "" {
+		base = strings.TrimRight(strings.TrimSpace(os.Getenv("FORMLEDGER_ENGINE_URL")), "/")
+	}
+	if base == "" {
 		base = DefaultURL
 	}
 	token := strings.TrimSpace(os.Getenv(TokenEnv))
@@ -118,6 +121,8 @@ func apiFailure(status int, method, path string, raw []byte) error {
 		return plain("the server refused the app token; check %s or the token file, or make a new token under Account", TokenEnv)
 	case status == http.StatusForbidden && code == "read_only":
 		return plain("this app token is read-only, so it may not change anything")
+	case code == "agent_blocked" || strings.HasPrefix(code, "consent_") || code == "no_window" || code == "no_command":
+		return plain("%s", msg)
 	case status == http.StatusForbidden && code == "session_only":
 		return plain("this needs a signed-in browser session; an app token may not do it")
 	case status == http.StatusForbidden:
