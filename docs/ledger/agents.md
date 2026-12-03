@@ -49,7 +49,7 @@ These wait for the owner in the window's Consent dialog (Deny, Allow once, Alway
 
 Always allow covers that kind of action from that credential until FormLedger restarts. With no window open these are refused with `consent_needs_window`. Nothing in FormLedger sends mail or anything else off this computer.
 
-Never reachable by agents: sign-in, set-up, unlock, invitation acceptance, claiming the books, app tokens and the dock's terminals. A read-only token stays read-only on every path.
+Never reachable by agents: sign-in, set-up, unlock, invitation acceptance, claiming the books, app tokens and the dock's terminals. A read-only token stays read-only on every path: it may GET engine routes and run only the window's read commands (`view.current`, `prefs.get`, `cash.get`, `template.use`, the `*.get` and `*.list` commands, `payment.openInvoices`, `report.*` and `dashboard.*`). Every other window command is refused to it, including those that change only the window, such as `prefs.set`, the theme toggle and navigation (`view.open`, `go.*`, `nav.*`), because they change what the owner sees.
 
 ## Compact results and jobs
 

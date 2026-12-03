@@ -31,6 +31,24 @@ var (
 	riskyWords      = []string{"post", "cancel", "delete", "allocate", "amend", "confirm", "lock", "unlock"}
 )
 
+var (
+	readCommands     = map[string]bool{"view.current": true, "prefs.get": true, "cash.get": true, "template.use": true}
+	readPrefixes     = []string{"report.", "dashboard."}
+	readLastSegments = map[string]bool{"get": true, "list": true, "openInvoices": true}
+)
+
+func readCommand(id string) bool {
+	if readCommands[id] {
+		return true
+	}
+	for _, p := range readPrefixes {
+		if strings.HasPrefix(id, p) {
+			return true
+		}
+	}
+	return readLastSegments[id[strings.LastIndex(id, ".")+1:]]
+}
+
 func blocked(path string) bool {
 	for _, p := range blockedPrefixes {
 		if strings.HasPrefix(path, p) {
@@ -435,8 +453,8 @@ func (m *module) runCommand(w http.ResponseWriter, r *http.Request, p *policy.Pr
 	if !ok {
 		return httpx.Fail(http.StatusNotFound, "no_command", "no command has the id "+id+nearText(m.near(p.UserID, id)))
 	}
-	if c.Mutates && p.ReadOnly {
-		return httpx.ErrReadOnly
+	if p.ReadOnly && (c.Mutates || !readCommand(id)) {
+		return httpx.Fail(http.StatusForbidden, "read_only", "this credential is read-only: "+id+" changes the books or the window; a read-only token may run only read commands such as view.current, prefs.get, lists and reports")
 	}
 	if in.Params == nil {
 		in.Params = map[string]any{}
