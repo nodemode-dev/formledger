@@ -26,7 +26,7 @@ const (
 var (
 	blockedPrefixes = []string{"/api/auth/", "/api/setup", "/api/desktop/", "/api/account/claim", "/api/me/tokens", "/api/me/key-backed-up", "/api/terminal", "/api/agent", "/api/live"}
 	inviteAccept    = regexp.MustCompile(`^/api/invites/[^/]+/accept$`)
-	blockedCommands = map[string]bool{"session.setup": true, "session.login": true, "session.unlock": true, "invite.accept": true, "account.claim": true}
+	blockedCommands = map[string]bool{"session.setup": true, "session.login": true, "session.unlock": true, "invite.accept": true, "account.claim": true, "tokens.create": true, "tokens.revoke": true}
 	riskyCommands   = map[string]bool{"invites.create": true, "invites.revoke": true, "account.lock": true, "session.logout": true, "app.quit": true, "window.close": true, "app.reload": true}
 	riskyWords      = []string{"post", "cancel", "delete", "allocate", "amend", "confirm", "lock", "unlock"}
 )
