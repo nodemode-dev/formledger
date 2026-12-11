@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-ready",
-  "description": "The main window shows the page the bundled server serves on 127.0.0.1, a remote origin to Tauri. It may call app_ready, which tells the shell the page has drawn its first content, zoom, which steps the window's zoom for the View menu, and desktop_entry_status and desktop_entry_set, which report and change the Linux AppImage's applications menu entry. It may build the macOS menu bar from the page's menu list (core:menu:default) and, for the in-window Window menu, minimize, maximize, go full screen and close its own window. On macOS the title bar is an overlay, so the top bar, the sidebar head and the in-window menu bar are drag regions: the page may start a window drag and toggle maximize on a double click, and it asks whether the window is full screen to drop the traffic-light inset.",
+  "description": "The main window shows the page the bundled server serves on 127.0.0.1, a remote origin to Tauri. It may call app_ready, which tells the shell the page has drawn its first content, zoom, which steps the window's zoom for the View menu, desktop_entry_status and desktop_entry_set, which report and change the Linux AppImage's applications menu entry, and ui_scale_get and ui_scale_set, which read and change the interface size kept as the window's own page zoom. It may build the macOS menu bar from the page's menu list (core:menu:default) and, for the in-window Window menu, minimize, maximize, go full screen and close its own window. On macOS the title bar is an overlay, so the top bar, the sidebar head and the in-window menu bar are drag regions: the page may start a window drag and toggle maximize on a double click, and it asks whether the window is full screen to drop the traffic-light inset.",
   "windows": ["main"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [
@@ -9,6 +9,9 @@
     "allow-zoom",
     "allow-desktop-entry-status",
     "allow-desktop-entry-set",
+    "allow-ui-scale-get",
+    "allow-ui-scale-set",
+    "core:webview:allow-set-webview-zoom",
     "core:menu:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

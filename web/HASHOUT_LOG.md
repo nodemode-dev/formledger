@@ -1090,3 +1090,10 @@ The adapter's `install(kind, {cols, rows})` posts to `/api/terminal/install` and
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 After the first paint, `noticeEntry` asks the shell `desktop_entry_status` once (outside the desktop app there is no `__TAURI_INTERNALS__` and nothing is asked). Only when the outcome is `added`, the first start of an AppImage, the app's own toast says "FormLedger was added to your applications menu. You can remove it now or turn this off at any time in Preferences." for 15 s with a Remove action that calls `desktop_entry_set(false)` and replaces the toast with the result. No new overlay: the toast root and its layer already exist. FormLedger calls its settings Preferences, so the sentence names Preferences. Preferences, Appearance gains the group "Applications menu" with the switch "Add to the applications menu (AppImage)", shown only when the shell reports `appimage: true`; a failed change puts the switch back and shows a one-line note. The status is asked at start, long before Preferences can be opened, so the group is already shown or hidden when the dialog first draws.
+
+### src/ui/ui-scale.ts, src/main.ts, index.html · the interface size, before the first paint
+- refers-to: src/ui/ui-scale.ts :: bootScale, syncScale, setScale, scaleChord; src/main.ts; index.html :: the head script
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+`ui-scale.ts` is the family file, copied unchanged (key `formai.uiScale`, event `formai:ui-scale`, presets 75 to 150%, custom 50 to 200%). In the desktop app the shell applies the saved zoom as the page loads, and `syncScale` copies the shell's value into the page's key so the menus and Preferences show it. In a browser tab there is no shell, so the zoom is CSS `zoom` on the root: the head script in `index.html` sets it before the body is parsed (the same place that already sets the theme), and `bootScale` at the top of `main.ts` repeats it for a page that skipped the script. Both read the same key and clamp the same way, so they never disagree; a value of 1 writes nothing.
