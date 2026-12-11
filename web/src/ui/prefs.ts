@@ -1,7 +1,7 @@
 import type { Engine, Me } from "../engine";
 import { h, setAttr, setText } from "./dom";
 import type { IconName } from "./icons";
-import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEME_CHOICES } from "./themes";
+import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEMES } from "./themes";
 import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 import "../styles/prefs.css";
@@ -89,13 +89,15 @@ function switchRow(text: string, change: (on: boolean) => void): { el: HTMLEleme
 }
 
 function appearance(): HTMLElement[] {
-  const themes = h("div", { class: "seg prefs__seg", attrs: { role: "radiogroup", "aria-label": "Theme" } });
-  const current = readTheme();
-  for (const [id, label] of THEME_CHOICES) {
-    const b = h("button", { class: "seg__btn", text: label, attrs: { type: "button", role: "radio", "data-theme-choice": id, "aria-checked": String(id === current) } });
-    b.addEventListener("click", () => setTheme(id));
-    themes.append(b);
-  }
+  const themes = h("select", { class: "input prefs__theme", attrs: { "aria-label": "Theme" } });
+  const option = (id: string, label: string): HTMLOptionElement => h("option", { text: label, attrs: { value: id } });
+  themes.append(
+    option("auto", "Match the system (FormLedger Dark or Light)"),
+    h("optgroup", { attrs: { label: "Dark" } }, ...THEMES.filter((t) => !t.light).map((t) => option(t.id, t.label))),
+    h("optgroup", { attrs: { label: "Light" } }, ...THEMES.filter((t) => t.light).map((t) => option(t.id, t.label))),
+  );
+  themes.value = readTheme();
+  themes.addEventListener("change", () => setTheme(themes.value));
   const accents = h("div", { class: "prefs__swatches", attrs: { role: "radiogroup", "aria-label": "Accent" } });
   const swatches = ACCENTS.map((a) => {
     const b = h("button", { class: "prefs__swatch", attrs: { type: "button", role: "radio", title: a.label, "aria-label": a.label, "data-accent-swatch": a.id, "aria-checked": String(a.id === readAccent()) } });
@@ -105,12 +107,13 @@ function appearance(): HTMLElement[] {
   });
   const accentName = h("span", { class: "prefs__value", text: ACCENTS.find((a) => a.id === readAccent())?.label ?? "" });
   document.addEventListener("formledger:appearance", () => {
+    if (themes.value !== readTheme()) themes.value = readTheme();
     const now = readAccent();
     for (const s of swatches) setAttr(s, "aria-checked", String(s.dataset.accentSwatch === now));
     setText(accentName, ACCENTS.find((a) => a.id === now)?.label ?? "");
   });
   return [
-    group("Theme", themes, note("Match the system follows the light or dark appearance of this computer as it changes.")),
+    group("Theme", themes, note("26 themes, 20 dark and 6 light. FORM-DARK is the Form apps' own black theme and AMOLED Black is true black throughout. Match the system follows the light or dark appearance of this computer as it changes.")),
     group("Accent", h("div", { class: "prefs__row" }, accents, accentName), note("The accent marks the selected screen, links, focus and primary buttons. Debit, credit and chart colours stay as they are.")),
     note("Theme and accent are kept on this device and apply from the first frame the window draws."),
     interfaceSize(),

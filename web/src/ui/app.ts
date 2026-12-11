@@ -7,7 +7,7 @@ import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
 import { mountHome } from "./home";
 import { attachDock, installAgent, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
-import { applyTheme, followSystem, setTheme, type ThemePref } from "./themes";
+import { applyTheme, followSystem, setMode } from "./themes";
 import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
@@ -88,7 +88,7 @@ function bindUserMenu(engine: Engine): void {
   chip.addEventListener("click", () => (menu.hidden ? open() : close()));
   menu.addEventListener("click", (e) => {
     const choice = (e.target as HTMLElement).closest<HTMLElement>("[data-theme-choice]")?.dataset.themeChoice;
-    if (choice === "light" || choice === "dark" || choice === "auto") setTheme(choice);
+    if (choice === "light" || choice === "dark" || choice === "auto") setMode(choice);
     close();
   });
   document.addEventListener("pointerdown", (e) => {
@@ -193,8 +193,7 @@ function bindCommands(engine: Engine): void {
     setAttr(app, "data-sidebar", app.dataset.sidebar === "hidden" ? null : "hidden");
   });
   add("shell.theme.toggle", "Toggle dark mode", "View", () => {
-    const next: ThemePref = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    setTheme(next);
+    setMode(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
   const shell: Record<ShellCommandId, () => void> = {
     "app.home": () => engine.commands.run("nav.home"),
