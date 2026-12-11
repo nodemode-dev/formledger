@@ -67,6 +67,7 @@ type session struct {
 	cols, rows int
 	back       []string
 	size       int
+	total      int
 	subs       map[*sub]struct{}
 }
 
@@ -150,6 +151,7 @@ func (s *session) pump(tty *os.File, cmd *exec.Cmd, gen int) {
 func (s *session) keep(text string) {
 	s.back = append(s.back, text)
 	s.size += len(text)
+	s.total += len(text)
 	for s.size > scrollbackMax && len(s.back) > 1 {
 		s.size -= len(s.back[0])
 		s.back = s.back[1:]
