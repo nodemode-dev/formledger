@@ -38,6 +38,7 @@ func (m *module) Stop() { m.reg.closeAll() }
 func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	m.dataDir = d.Config.DataDir
 	m.auth.SweepTabTokens(context.Background())
+	sweepTabFiles(m.dataDir)
 	g := func(h auth.PrincipalHandler) http.HandlerFunc { return guard(m.auth, h) }
 	r.HandleFunc("GET /api/terminal", g(m.list))
 	r.HandleFunc("POST /api/terminal", g(m.openShell))
@@ -133,14 +134,30 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 	if prog.kind == "claude" {
 		args = append(claudeMCP(url), args...)
 	}
+	dir := m.workdir()
+	var forget []func()
+	if prog.kind == "grok" {
+		folder, err := grokConfig(m.dataDir, url, token)
+		if err != nil {
+			m.auth.RevokeTabToken(ctx, tokenID)
+			return err
+		}
+		dir = folder
+		forget = append(forget, func() { grokForget(folder, token) })
+	}
+	revoke := func() {
+		m.auth.RevokeTabToken(context.Background(), tokenID)
+		for _, f := range forget {
+			f()
+		}
+	}
 	argv := append([]string{st.path}, args...)
 	env := append(childEnv(url, st.path), config.EnvPrefix+"URL="+url, config.EnvPrefix+"TOKEN="+token, config.EnvPrefix+"AGENT="+prog.title)
-	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: env, dir: m.workdir()}, cols, rows)
+	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: env, dir: dir}, cols, rows)
 	if err != nil {
-		m.auth.RevokeTabToken(ctx, tokenID)
+		revoke()
 		return err
 	}
-	revoke := func() { m.auth.RevokeTabToken(context.Background(), tokenID) }
 	s.mu.Lock()
 	closed := s.closed
 	if !closed {
@@ -217,7 +234,7 @@ func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Pri
 	}
 	prog, ok := programFor(b.Kind)
 	if !ok || prog.kind == "claude" {
-		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor or antigravity")
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor, antigravity or grok")
 	}
 	return m.openProgram(w, r, p, prog, nil, b.Cols, b.Rows)
 }
