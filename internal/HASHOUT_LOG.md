@@ -2022,3 +2022,10 @@ On macOS and Linux the first route is the one taken; the only change there is th
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 Read through for the suite: a shell tab is the person's shell started alone as an argv list, with the home folder given as the process's working folder (`cmd.Dir`), so a folder with spaces is never a word cmd.exe reads and no app-made word reaches cmd.exe. Fixed: a `COMSPEC` that was quoted, padded or named no file was started as it was and the tab failed; now it is trimmed and checked, and otherwise the shell is `cmd.exe` on PATH, then PowerShell. Removed: `if c := os.Getenv("COMSPEC"); c != "" { return []string{c} }`.
+
+### internal/dock/module.go · messages from the window never ride the command line
+- refers-to: internal/dock/module.go :: openClaude; internal/dock/launch.go :: pasteOn, pasteOff
+- kind: fix, rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+FormLedger has no Chat pane (the adapter gives no `chat`), so the family's "Chat on standard input" has nothing to move here; the one place a person's words reach Claude Code is the dock's ask line, through `POST /api/terminal/claude` with `prompt`. A new tab takes it as its first prompt (the Windows route above types it in when cmd.exe would refuse it). A tab that is already running had it written as typed keys with each line break turned into `\n` and a final `\r`, so a message of several lines could be sent at its first line break by Claude Code's input box. It is now one bracketed paste (`ESC [200~` ... `ESC [201~`) and then `\r`, with any end-of-paste marker inside the text dropped so the text cannot close the paste early. Removed: `live.write(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n") + "\r")`.

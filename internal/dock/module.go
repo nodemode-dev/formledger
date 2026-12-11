@@ -225,7 +225,7 @@ func (m *module) openClaude(w http.ResponseWriter, r *http.Request, p *policy.Pr
 	if b.Resume == "" {
 		if live := m.reg.liveClaude(p.UserID); live != nil {
 			if b.Prompt != "" {
-				live.write(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n") + "\r")
+				live.write(pasteOn + strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n"), pasteOff, "") + pasteOff + "\r")
 			}
 			httpx.JSON(w, http.StatusOK, live.describe())
 			return nil
