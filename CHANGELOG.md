@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.17.0
+
+Grok joins the agent dock, any missing agent installs with one click, FormLedger gets 26 themes and an interface size, and the Windows and Linux desktop apps start and update more reliably.
+
+### New
+- **Grok is the fifth agent program.** The dock has a Grok tab next to Claude Code, Codex, Cursor and Antigravity when Grok is on your computer, with its own key and FormLedger's tools connected through a settings file in its own folder that only your user can read.
+- **Install buttons.** A program that is not on your computer has an Install button under More agents (Claude Code's note has one too). One click runs the maker's own installer in a dock tab, with the command shown, and opens the program when it is done. The command list has Install Claude Code, Codex, Cursor, Antigravity and Grok as well.
+- **The dock opens on Claude Code** when it is installed and nothing else is open.
+- **26 themes.** FormLedger Dark and Light stay, and 24 more join them, among them FORM-DARK, AMOLED Black in true black, and five more light themes. New on a computer with no saved theme: FORM-DARK, with the Violet accent. If you already chose a theme or an accent, you keep exactly what you chose; switch any time in Preferences, Appearance.
+- **Readable text on the accent.** Text on buttons and tabs in the accent colour is black or white, whichever reads better on that colour.
+- **Interface size.** Preferences, Appearance, Interface size: 75, 90, 100, 110, 125 or 150%, or any size from 50 to 200%. View, Zoom In, Zoom Out and Actual Size and Ctrl or Cmd with plus, minus and 0 change the same size, and it is kept between starts. It replaces the View menu's old zoom, which was lost at quit.
+- **Linux AppImage in the applications menu.** The AppImage adds itself to your applications menu with its icon the first time it starts and says so, with a Remove button. Preferences, Appearance has Add to the applications menu (AppImage) to turn it off at any time.
+- **About.** Preferences has an About section with the version, and Help, About FormLedger opens it. The sidebar's head reads FormLedger by nodemode.ai.
+
+### Fixed
+- **Windows: agent programs start without cmd.exe getting in the way.** Claude Code's connection settings go in a private file instead of on the command line, programs installed with npm start without the command interpreter, and words the command interpreter would change go through a file, a short path name or, for a first message, straight into the tab.
+- **Windows: the shell tab** starts your shell even when COMSPEC is quoted or wrong, falling back to cmd.exe and then PowerShell.
+- **Windows installer:** stops a running FormLedger server before it replaces files, so updating while FormLedger is open no longer stops with an error.
+- Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMLEDGER_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- **A message to a running Claude Code tab** from the dock's ask line arrives as one paste, so a message with several lines is no longer sent at its first line break.
+- **The More agents menu** wraps its sentences and scrolls inside the dock instead of running off the window.
+
+### Known issues
+- The dock's terminals still do not open on Windows; the Windows start routes are ready for when they do.
+- Colours that Claude Code draws in a dock tab can be missing in the window, because the page's security policy blocks the terminal's inline colour styles.
+
 ## 0.16.0
 
 FormLedger opens in about three seconds on a Mac instead of twenty or more, and Claude Code and the other agents can now do everything you can in it.
