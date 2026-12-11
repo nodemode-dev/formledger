@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the Tauri 2 desktop shell (`src-tauri`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
-Current build version: v0.16.0
+Current build version: v0.17.0
 Last updated: 2026-11-26 (US Eastern) · the shell ported from form.md's src-tauri and renamed for FormLedger
 
 ---
@@ -382,3 +382,38 @@ Removed: `let window = WebviewWindowBuilder::new(handle, "main", WebviewUrl::Ext
 The owner: "formledger takes 30 seconds JUST TO open" (macOS, 0.15.1). In 0.15.1 the page never invoked `app_ready` (see `web/HASHOUT_LOG.md`, revealApp), so this fallback was what showed the window, 20 s after the engine's ready line, behind the splash. With the invoke back the window shows at the later of 2.6 s after launch (`SPLASH_MIN`, kept, shared with the other Form apps) and the page's paint plus 220 ms for the bar. The fallback is now a safety net only, cut to 6 s so a future break of the invoke costs 6 s, not 20; the window is built with the dark `BACKGROUND`, so a page still loading shows that colour. The spawn path itself was read and needs no change: the sidecar is a native Go binary in `Contents/MacOS` (Tauri `externalBin`), not a onefile archive to unpack, and the shell waits on the ready line, not a poll. The rest of the owner's 30 s (20 s fallback plus engine start well under 1 s plus the 2.6 s splash floor leaves about 7 s) is most likely macOS's own first-launch assessment of a quarantined app and its sidecar (Gatekeeper, syspolicyd, translocation), which depends on FormCompiler's signing and notarisation, outside this repo (`tauri.conf.json` sets `hardenedRuntime` and an empty entitlements file; no signing identity here). Verified: `cargo check` on Linux. Not verified: a macOS build and launch.
 
 Removed: `const FALLBACK: Duration = Duration::from_secs(20);`
+
+### windows/hooks.nsh, tauri.conf.json · the Windows installer stops a running server first
+- refers-to: windows/hooks.nsh :: NSIS_HOOK_PREINSTALL, NSIS_HOOK_PREUNINSTALL; tauri.conf.json :: bundle.windows.nsis.installerHooks
+- kind: fix
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+The desktop app runs the server as a separate program, `formledger-server.exe` (the `externalBin` sidecar). If it is still running when the NSIS installer replaces files (an update while FormLedger is open, or a server left behind), Windows keeps the file locked and the installer stops with an error. Both hooks, as in formpdf, end it first: `"$SYSDIR\taskkill.exe" /F /T /IM formledger-server.exe` through `nsExec::Exec` (no console window), `Pop $0` to drop its exit code (nothing running is not an error), then `Sleep 800` so Windows lets go of the file. The full path to taskkill avoids a stray `taskkill` earlier on PATH. Not verified here: a Windows install.
+
+### src/system_wayland.rs, src/main.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src/system_wayland.rs :: use_system_wayland; src/main.rs :: main
+- kind: fix
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+The AppImage carries the build machine's libwayland copies; on a newer desktop the system's Mesa EGL driver needs the newer libwayland-client, finds the bundled one first, and WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER" (FormVis issue 47). FormVis 2.10.1's fix is copied as it is, with `FORMVIS_BUNDLED_WAYLAND` renamed `FORMLEDGER_BUNDLED_WAYLAND` and the message prefix `formledger:`: inside an AppImage (`APPIMAGE` set), when the system has its own libwayland files for this processor, the shell starts itself once more with them in `LD_PRELOAD`, so the web view's processes inherit them; `FORMLEDGER_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is the first call in `main()` (nothing has to run before it; `reveal::mark_launch` then times the restarted process). deb, rpm and the other systems are untouched: the module is Linux only and does nothing outside an AppImage. The file keeps its donor's doc comments so the copy stays comparable with FormVis's. Not verified here: a real Wayland desktop.
+
+### src/desktop_entry.rs, src/main.rs, build.rs, capabilities/main.json · the AppImage's applications menu entry
+- refers-to: src/desktop_entry.rs :: sync, status, set_enabled; src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, main (setup); build.rs; capabilities/main.json :: main-ready; Cargo.toml :: serde, serde_json
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+An AppImage is one file with no installer, so nothing put FormLedger in the applications menu. The family's `desktop_entry.rs` is copied unchanged. In `setup`, on Linux only and after the Wayland restart has already happened in `main()`, `sync` writes `~/.local/share/applications/ai.nodemode.formledger.desktop` (id from the bundle identifier, name FormLedger, the README's one-line summary as the comment, categories `Office;Finance;`) pointing at `$APPIMAGE`, copies the AppImage's hicolor icons and refreshes the menu database; it rewrites the entry when the AppImage has moved and does nothing outside an AppImage (deb and rpm install their own entry). The outcome (`added`, `updated`, `kept`, `off`, `failed`, `none`) is kept in managed state for `desktop_entry_status`; `desktop_entry_set(on)` removes the entry and icons and writes the off file in the config folder, or clears it and writes the entry again. On macOS and Windows the two commands answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`. The page is a remote origin, so both commands are in the app manifest (`build.rs`) and allowed in the `main-ready` capability. `serde` and `serde_json` became direct dependencies (they were already in the lock through Tauri). Not verified here: a real AppImage run.
+
+### src/ui_scale.rs, src/main.rs, build.rs, capabilities/main.json · the interface size engine
+- refers-to: src/ui_scale.rs :: saved, apply, ui_scale_get, ui_scale_set; src/main.rs :: main (on_page_load, invoke_handler); build.rs; capabilities/main.json :: main-ready
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+The family's `ui_scale.rs`, copied unchanged: the interface size is the web view's own page zoom (`Webview::set_zoom`), so text stays sharp and each monitor's system scaling still applies on top, kept as `{"scale":n}` in `ui-scale.json` in the app's config folder, clamped to 0.5 to 2. The builder's `on_page_load` applies it to the `main` web view as each page loads (the splash keeps its own size), so the window never paints a frame at the wrong size and a reload keeps it. `ui_scale_get` and `ui_scale_set` are in the app manifest and the `main-ready` capability with `core:webview:allow-set-webview-zoom`. The old `menu::zoom` command and its in-memory steps are still here in this commit; the next one replaces them.
+
+### src/menu.rs, src/main.rs, build.rs, capabilities/main.json · one zoom: the interface size
+- refers-to: src/menu.rs :: build (View), handle; src/main.rs :: main; build.rs; capabilities/main.json :: main-ready
+- kind: removed-code
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+FormLedger had its own zoom: the View menu's Zoom In, Zoom Out and Actual Size stepped `set_zoom` through `ZOOM_STEPS` held in managed state, never saved, so every start was 100% again. With the family interface size in place, two zooms would fight (the menu's step would be overwritten on the next page load by the saved size), so the old one is gone and the first macOS menu's three items send `cmd:view.zoomIn`, `cmd:view.zoomOut` and `cmd:view.zoomReset` to the page like every other `cmd:` item. Nothing was saved before, so there is no old value to carry over. Removed: `pub struct Zoom(pub Mutex<f64>);`, `const ZOOM_STEPS: [f64; 9] = [0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75];`, `fn step`, `fn apply_zoom`, the `#[tauri::command] pub fn zoom`, the `"zoom:in" | "zoom:out" | "zoom:reset"` menu arm, `.manage(menu::Zoom(Mutex::new(1.0)))`, `menu::zoom` from `invoke_handler`, `"zoom"` from the app manifest and `allow-zoom` from the capability.

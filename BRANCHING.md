@@ -47,7 +47,7 @@ This repository has no release workflow and builds no release artifacts: packagi
    - `"version"` in `web/package.json` and `web/package-lock.json`
    - `"version"` in `src-tauri/tauri.conf.json`, `version` in `src-tauri/Cargo.toml` and the `formledger-desktop` entry of `src-tauri/Cargo.lock`
    - `Version` in `internal/app/version.go`
-   - the version badge in `README.md`
+   - the version badge and the status badge (`Live - vX.Y.Z`) in `README.md`
 
    The supported-versions table in `SECURITY.md` says "Latest release" and needs no change.
 2. Commit it as `chore(release): vX.Y.Z (x.y.z)` and merge it into `main` through a pull request.

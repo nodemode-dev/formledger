@@ -4,7 +4,7 @@ Guidance for Codex, Cursor and other agents that read `AGENTS.md`. Claude Code r
 
 ## What this repo is
 
-FormLedger: a local-first business app that is the system of record for a small company. Status: scaffold. Go server under `cmd/formledger/` and `internal/`, vanilla TypeScript and Vite client under `web/`, embedded into the binary by `embed.go`, and a Tauri 2 shell under `src-tauri/`.
+FormLedger: a local-first business app that is the system of record for a small company, built and released for macOS, Windows and Linux. Go server under `cmd/formledger/` and `internal/`, vanilla TypeScript and Vite client under `web/`, embedded into the binary by `embed.go`, and a Tauri 2 shell under `src-tauri/`.
 
 ## Read first
 

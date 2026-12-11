@@ -48,9 +48,11 @@ type sub struct {
 func (s *sub) end() { s.once.Do(func() { close(s.ch) }) }
 
 type launch struct {
-	argv []string
-	env  []string
-	dir  string
+	argv  []string
+	env   []string
+	dir   string
+	shown string
+	exit  func()
 }
 
 type session struct {
@@ -67,6 +69,7 @@ type session struct {
 	cols, rows int
 	back       []string
 	size       int
+	total      int
 	subs       map[*sub]struct{}
 }
 
@@ -144,12 +147,16 @@ func (s *session) pump(tty *os.File, cmd *exec.Cmd, gen int) {
 		return
 	}
 	s.alive = false
+	if s.spec.exit != nil {
+		s.spec.exit()
+	}
 	s.broadcast(frame{exit: true})
 }
 
 func (s *session) keep(text string) {
 	s.back = append(s.back, text)
 	s.size += len(text)
+	s.total += len(text)
 	for s.size > scrollbackMax && len(s.back) > 1 {
 		s.size -= len(s.back[0])
 		s.back = s.back[1:]
@@ -202,6 +209,10 @@ func (s *session) restart() error {
 		return err
 	}
 	s.broadcast(frame{text: "\x1bc"})
+	if s.spec.shown != "" {
+		s.keep(s.spec.shown)
+		s.broadcast(frame{text: s.spec.shown})
+	}
 	return nil
 }
 
@@ -288,6 +299,9 @@ func (g *registry) add(owner, kind, title string, spec launch, cols, rows int) (
 		title = "Terminal " + strconv.Itoa(n)
 	}
 	s := &session{id: newID(), title: title, kind: kind, owner: owner, spec: spec, cols: clamp(cols, minCols, maxCols), rows: clamp(rows, minRows, maxRows), subs: map[*sub]struct{}{}}
+	if spec.shown != "" {
+		s.keep(spec.shown)
+	}
 	s.mu.Lock()
 	err := s.spawn()
 	s.mu.Unlock()
@@ -322,11 +336,13 @@ func (g *registry) mine(owner string) []record {
 	return out
 }
 
-func (g *registry) liveClaude(owner string) *session {
+func (g *registry) liveClaude(owner string) *session { return g.live(owner, "claude") }
+
+func (g *registry) live(owner, kind string) *session {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	for _, s := range g.list {
-		if s.owner == owner && s.kind == "claude" && s.describe().Alive {
+		if s.owner == owner && s.kind == kind && s.describe().Alive {
 			return s
 		}
 	}

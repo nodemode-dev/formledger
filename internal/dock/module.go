@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/nodemode-ai/formledger/internal/app"
 	"github.com/nodemode-ai/formledger/internal/auth"
@@ -19,7 +22,7 @@ import (
 var resumeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,200}$`)
 
 var errMissing = func(p program) error {
-	return httpx.Fail(http.StatusConflict, "program_missing", p.title+" is not installed on this computer: "+p.install)
+	return httpx.Fail(http.StatusConflict, "program_missing", p.title+" is not installed on this computer: "+p.line())
 }
 
 type module struct {
@@ -38,11 +41,13 @@ func (m *module) Stop() { m.reg.closeAll() }
 func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	m.dataDir = d.Config.DataDir
 	m.auth.SweepTabTokens(context.Background())
+	sweepTabFiles(m.dataDir)
 	g := func(h auth.PrincipalHandler) http.HandlerFunc { return guard(m.auth, h) }
 	r.HandleFunc("GET /api/terminal", g(m.list))
 	r.HandleFunc("POST /api/terminal", g(m.openShell))
 	r.HandleFunc("POST /api/terminal/claude", g(m.openClaude))
 	r.HandleFunc("POST /api/terminal/agent", g(m.openAgent))
+	r.HandleFunc("POST /api/terminal/install", g(m.install))
 	r.HandleFunc("POST /api/terminal/{id}/resize", g(m.resize))
 	r.HandleFunc("POST /api/terminal/{id}/restart", g(m.restart))
 	r.HandleFunc("DELETE /api/terminal/{id}", g(m.close))
@@ -69,8 +74,13 @@ func engineURL(r *http.Request) string {
 
 func loginShell() []string {
 	if runtime.GOOS == "windows" {
-		if c := os.Getenv("COMSPEC"); c != "" {
+		if c := strings.Trim(strings.TrimSpace(os.Getenv("COMSPEC")), `"`); c != "" && isFile(c) {
 			return []string{c}
+		}
+		for _, name := range []string{"cmd.exe", "powershell.exe"} {
+			if p, err := exec.LookPath(name); err == nil {
+				return []string{p}
+			}
 		}
 		return []string{"cmd.exe"}
 	}
@@ -116,7 +126,7 @@ func (m *module) openShell(w http.ResponseWriter, r *http.Request, p *policy.Pri
 	return nil
 }
 
-func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.Principal, prog program, args []string, cols, rows int) error {
+func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.Principal, prog program, resume, prompt string, cols, rows int) error {
 	st := m.status.one(prog)
 	if !st.Installed {
 		m.status.mu.Lock()
@@ -130,17 +140,54 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 		return err
 	}
 	url := engineURL(r)
-	if prog.kind == "claude" {
-		args = append(claudeMCP(url), args...)
+	dir := m.workdir()
+	var forget []func()
+	var files []string
+	if prog.kind == "grok" {
+		folder, err := grokConfig(m.dataDir, url, token)
+		if err != nil {
+			m.auth.RevokeTabToken(ctx, tokenID)
+			return err
+		}
+		dir = folder
+		forget = append(forget, func() { grokForget(folder, token) })
 	}
-	argv := append([]string{st.path}, args...)
+	revoke := func() {
+		m.auth.RevokeTabToken(context.Background(), tokenID)
+		for _, f := range forget {
+			f()
+		}
+		forgetFiles(files)
+	}
 	env := append(childEnv(url, st.path), config.EnvPrefix+"URL="+url, config.EnvPrefix+"TOKEN="+token, config.EnvPrefix+"AGENT="+prog.title)
-	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: env, dir: m.workdir()}, cols, rows)
+	var argv []string
+	typed := ""
+	if prog.kind == "claude" {
+		raw, err := claudeConfig(url)
+		var cfg string
+		if err == nil {
+			cfg, err = privateFile(filepath.Join(m.dataDir, "agent-tabs", "claude"), "mcp-"+newID()+".json", raw)
+		}
+		if err != nil {
+			revoke()
+			return err
+		}
+		files = append(files, cfg)
+		var more []string
+		argv, typed, more, err = startClaude(m.dataDir, dir, claudeWords{path: st.path, cfg: cfg, resume: resume, prompt: prompt, env: env})
+		files = append(files, more...)
+	} else {
+		argv, err = startArgv([]string{st.path}, env)
+	}
 	if err != nil {
-		m.auth.RevokeTabToken(ctx, tokenID)
+		revoke()
+		return httpx.Fail(http.StatusBadRequest, "start_refused", err.Error())
+	}
+	s, err := m.reg.add(p.UserID, prog.kind, prog.title, launch{argv: argv, env: env, dir: dir}, cols, rows)
+	if err != nil {
+		revoke()
 		return err
 	}
-	revoke := func() { m.auth.RevokeTabToken(context.Background(), tokenID) }
 	s.mu.Lock()
 	closed := s.closed
 	if !closed {
@@ -149,24 +196,14 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 	s.mu.Unlock()
 	if closed {
 		revoke()
+	} else if typed != "" {
+		s.typeWhenReady(typed, 30*time.Second)
 	}
 	httpx.JSON(w, http.StatusOK, s.describe())
 	return nil
 }
 
 const tabNote = "You are running inside FormLedger's agent dock. FormLedger's MCP server is connected as formledger: use its tools to read and change the person's books and to drive the open FormLedger window. Posting, cancelling, deleting and similar actions wait for the owner's approval in the window."
-
-func claudeMCP(url string) []string {
-	exe, err := os.Executable()
-	if err != nil {
-		return nil
-	}
-	cfg, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{"formledger": map[string]any{
-		"type": "stdio", "command": exe, "args": []string{"cli", "mcp"},
-		"env": map[string]string{config.EnvPrefix + "URL": url, config.EnvPrefix + "TOKEN": "${" + config.EnvPrefix + "TOKEN}", config.EnvPrefix + "AGENT": "Claude Code"},
-	}}})
-	return []string{"--mcp-config", string(cfg), "--append-system-prompt", tabNote}
-}
 
 func (m *module) openClaude(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 	b := struct {
@@ -189,21 +226,14 @@ func (m *module) openClaude(w http.ResponseWriter, r *http.Request, p *policy.Pr
 	if b.Resume == "" {
 		if live := m.reg.liveClaude(p.UserID); live != nil {
 			if b.Prompt != "" {
-				live.write(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n") + "\r")
+				live.write(pasteOn + strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n"), pasteOff, "") + pasteOff + "\r")
 			}
 			httpx.JSON(w, http.StatusOK, live.describe())
 			return nil
 		}
 	}
-	var args []string
-	if b.Resume != "" {
-		args = append(args, "--resume", b.Resume)
-	}
-	if b.Prompt != "" {
-		args = append(args, "--", b.Prompt)
-	}
 	prog, _ := programFor("claude")
-	return m.openProgram(w, r, p, prog, args, b.Cols, b.Rows)
+	return m.openProgram(w, r, p, prog, b.Resume, b.Prompt, b.Cols, b.Rows)
 }
 
 func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
@@ -217,9 +247,45 @@ func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Pri
 	}
 	prog, ok := programFor(b.Kind)
 	if !ok || prog.kind == "claude" {
-		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor or antigravity")
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor, antigravity or grok")
 	}
-	return m.openProgram(w, r, p, prog, nil, b.Cols, b.Rows)
+	return m.openProgram(w, r, p, prog, "", "", b.Cols, b.Rows)
+}
+
+func (m *module) forgetStatus() {
+	m.status.mu.Lock()
+	m.status.last = nil
+	m.status.mu.Unlock()
+}
+
+func (m *module) install(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	b := struct {
+		Kind string `json:"kind"`
+		Cols int    `json:"cols"`
+		Rows int    `json:"rows"`
+	}{Cols: 100, Rows: 30}
+	if err := httpx.Decode(r, &b); err != nil {
+		return err
+	}
+	prog, ok := programFor(b.Kind)
+	if !ok {
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the program to install must be claude, codex, cursor, antigravity or grok")
+	}
+	if running := m.reg.live(p.UserID, "install"); running != nil {
+		httpx.JSON(w, http.StatusOK, running.describe())
+		return nil
+	}
+	argv := prog.installArgv()
+	if len(argv) == 0 {
+		return httpx.Fail(http.StatusBadRequest, "no_install", "FormLedger has no install command for "+prog.title+" on this system")
+	}
+	spec := launch{argv: argv, env: childEnv(engineURL(r), ""), dir: m.workdir(), shown: "$ " + prog.line() + "\r\n", exit: m.forgetStatus}
+	s, err := m.reg.add(p.UserID, "install", "Install "+prog.title, spec, b.Cols, b.Rows)
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, s.describe())
+	return nil
 }
 
 func (m *module) resize(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {

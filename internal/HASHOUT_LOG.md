@@ -2,7 +2,7 @@
 
 Living log of comment content, rationale and removed code for the core skeleton packages under `internal/`. Source files stay comment-free; what they would have said lives here, indexed. Read it first, then edit code surgically. Covers the packages ported in the core slice only; `internal/server`, `internal/static` and `internal/startup` are logged by their own slice.
 
-Current build version: v0.16.0
+Current build version: v0.17.0
 Last updated: 2026-11-27 (US Eastern) · profit and loss and the balance sheet
 
 ---
@@ -1985,3 +1985,54 @@ The MCP server is a `cli` group, not a top-level command, so it lives with the H
 - logged: v0.15.2 · 2026-12-03 (EST)
 
 The orchestrator's decision, on FormCite's precedent (its dock issues a write token per agent tab, host "FormCite dock", hashed, revocable, listed under the owner's tokens): Claude Code in the dock must work with no setup. `api_tokens` has no host column and no migration is added for one, so a tab token is marked by its name suffix `" tab, FormLedger dock"`; only tokens with that suffix can be revoked by `RevokeTabToken`, so a token the owner made by hand is never touched. The token belongs to the owner who opened the tab (the dock is owner-only and loopback-only), scope write; role checks and the approval classes still apply to everything it does. It is created and revoked in one transaction with an audit row whose actor is `FormLedger dock`. Revocation runs from the session's `onClose`, so closing the tab, closing all tabs on shutdown, or the dock's own close all withdraw it; if the server dies without closing, `SweepTabTokens` at the dock's `Mount` withdraws what is left ("left from an earlier run"). Restarting a tab keeps its token. Claude Code gets `--mcp-config` with a stdio server whose command is `os.Executable()` (the desktop sidecar is the same binary, so `cli mcp` exists there) and the token as `${FORMLEDGER_TOKEN}`, expanded by Claude Code from the tab's environment, so the secret is not in any process's argv. Codex, Cursor and Antigravity get the same environment (so `formledger cli` works) but no MCP entry yet: their config overrides were not checked against their current versions here.
+
+### internal/dock/programs.go, internal/dock/winstart.go · the family finder 1.2.0, ported
+- refers-to: internal/dock/programs.go :: programs, program.line, program.installArgv, program.dirs, locate, run; internal/dock/winstart.go :: startArgv, startWords, shimTarget, cmdSafe; internal/dock/shortname_windows.go :: shortName
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+FormLedger has no copy of the family's `agent_lookup.py`; its finder is this Go code, so finder 1.2.0 (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`) is followed by hand. The table gains Grok (`grok`, `curl -fsSL https://x.ai/cli/install.sh | bash`, Windows `irm https://x.ai/cli/install.ps1 | iex`, folders `~/.grok/bin`, `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`), each maker's Windows install line (Cursor's is `irm 'https://cursor.com/install?win32=true' | iex`) and the per-program install folders of 1.2.0 (`home` for macOS and Linux, `win` as `home:`, `local:` or `roaming:` plus a path). Claude Code's install line is now Anthropic's own installer, as in 1.2.0, not npm. `program.line` is the line for this system and is what the status route reports; `installArgv` is the words that run it in a terminal tab: PowerShell with `-Command` on Windows (an .exe, so no cmd.exe reads the line), the login shell with `-l -c` elsewhere.
+
+Windows starts a `.cmd` or `.bat` through cmd.exe, which acts on `& | < > ^ ( ) ! % "` and drops the quotes of a spaced program path when another word is quoted. `startArgv` is the 1.2.0 `start_argv` for Windows: an npm, pnpm or bun shim is started as the node or bun script (or the .exe) it names, as an argv list; any other batch file goes through `COMSPEC /c` only with words `cmdSafe` passes, and when a spaced program path meets another spaced or empty word, every spaced word is first given by its short (8.3) name and checked again. On macOS and Linux the words are returned unchanged (FormLedger starts programs directly with the PATH `childEnv` builds, not through a login shell). The `--version`, `auth status` and `login status` checks go through it now; a refusal there reads as "found but does not start". The regular expressions are the ones in `agent_lookup.py` 1.2.0, translated to Go's syntax; `progValue` is anchored because Go has no `fullmatch`.
+
+### internal/dock/grok.go, internal/dock/module.go, web/src/dock-adapter.ts · Grok as the fifth agent program
+- refers-to: internal/dock/grok.go :: grokConfig, grokForget, sweepTabFiles, writePrivate; internal/dock/module.go :: openProgram, openAgent, Mount; web/src/dock-adapter.ts :: Extra, PROGRAMS, KINDS, tabs
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+Grok Build (`grok`) reads its MCP servers from a project `.mcp.json`, in Claude Code's format, so a Grok tab gets what a Claude Code tab gets without a command-line flag: its own folder `<data>/agent-tabs/grok/<random>` (0700) as the working folder, holding `.mcp.json` (0600) with the `formledger` stdio server (`<this binary> cli mcp`) and the tab's token, URL and agent name in its `env`. The token is literal there because nothing says Grok expands `${VAR}` in that file; the file is readable by the user only and the token dies with the tab. On close the entry is taken out only if it still holds this tab's token, other entries are kept, and the file and folder go when nothing else is in them. `Mount` removes `<data>/agent-tabs` after `SweepTabTokens`, so files left by a crash (whose tokens that sweep has just withdrawn) do not stay. `signedIn` is null: Grok has no status command that says so. The window lists `grok` in `tabs().builtin`, its kind union and `agentStatus()`; `POST /api/terminal/agent` takes `kind: grok`. Removed refusal text: `"the agent program must be codex, cursor or antigravity"`.
+
+### internal/dock/launch.go, internal/dock/module.go · every program the dock starts has a Windows route
+- refers-to: internal/dock/launch.go :: claudeConfig, claudeWords, startClaude, privateFile, forgetFiles, session.typeWhenReady; internal/dock/module.go :: openProgram, openClaude; internal/dock/session.go :: session.total
+- kind: rationale, removed-code
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+Before: Claude Code was found as `claude.cmd` on a Windows npm install and started with `--mcp-config <inline JSON>` and `--append-system-prompt <tabNote>`, and a first prompt as `-- <prompt>`, with no check; Windows runs a `.cmd` through cmd.exe, which strips and acts on the quotes and `%`, `&`, `(` in such words. Now, following formpdf's `claude_code.py` (`note_file`, `beside`, `plain`, `windows_words`, `launch`, `type_when_ready`):
+
+- The connection settings always go in a private file, `<data>/agent-tabs/claude/mcp-<id>.json` (0600, folder 0700), whose path is passed; the token stays `${FORMLEDGER_TOKEN}` from the environment. It goes when the tab closes, and `Mount` sweeps the folder after a crash.
+- Every start goes through `startArgv` (an npm shim becomes `node cli.js`, so most installs never meet cmd.exe at all).
+- If the words are still refused on Windows: the note goes in `note-<id>.txt` beside the settings with `--append-system-prompt-file`; the program, settings and note paths take their short names; if a path still has a space, the two files are copied privately into `.formledger-tab` inside the tab's working folder and passed by relative path; and if only the first prompt is refused, the tab starts without it and the prompt is typed in as one bracketed paste once the screen has been still for 1.5 s (`total` counts every byte the tab printed, so a scrollback at its cap still shows movement). A refusal is shown only when no route is left.
+- Codex, Cursor, Antigravity and Grok start with their path alone, which `startArgv` covers (shim, or short name for a spaced path).
+
+On macOS and Linux the first route is the one taken; the only change there is the settings file in place of inline JSON. Removed: `claudeMCP(url) []string`, which returned `[]string{"--mcp-config", string(cfg), "--append-system-prompt", tabNote}`, and the `args` parameter of `openProgram`. The embedded terminal still needs a PTY, and `creack/pty` 1.1.24 has none on Windows, so on Windows the tabs answer `pty_unsupported` today; these routes are ready for when it does (logged in the sprint's bug list).
+
+### internal/dock/module.go · the shell tab on Windows
+- refers-to: internal/dock/module.go :: loginShell, openShell
+- kind: fix
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+Read through for the suite: a shell tab is the person's shell started alone as an argv list, with the home folder given as the process's working folder (`cmd.Dir`), so a folder with spaces is never a word cmd.exe reads and no app-made word reaches cmd.exe. Fixed: a `COMSPEC` that was quoted, padded or named no file was started as it was and the tab failed; now it is trimmed and checked, and otherwise the shell is `cmd.exe` on PATH, then PowerShell. Removed: `if c := os.Getenv("COMSPEC"); c != "" { return []string{c} }`.
+
+### internal/dock/module.go · messages from the window never ride the command line
+- refers-to: internal/dock/module.go :: openClaude; internal/dock/launch.go :: pasteOn, pasteOff
+- kind: fix, rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+FormLedger has no Chat pane (the adapter gives no `chat`), so the family's "Chat on standard input" has nothing to move here; the one place a person's words reach Claude Code is the dock's ask line, through `POST /api/terminal/claude` with `prompt`. A new tab takes it as its first prompt (the Windows route above types it in when cmd.exe would refuse it). A tab that is already running had it written as typed keys with each line break turned into `\n` and a final `\r`, so a message of several lines could be sent at its first line break by Claude Code's input box. It is now one bracketed paste (`ESC [200~` ... `ESC [201~`) and then `\r`, with any end-of-paste marker inside the text dropped so the text cannot close the paste early. Removed: `live.write(strings.ReplaceAll(strings.ReplaceAll(b.Prompt, "\r\n", "\n"), "\r", "\n") + "\r")`.
+
+### internal/dock/module.go, internal/dock/session.go · Install buttons
+- refers-to: internal/dock/module.go :: install, forgetStatus, Mount; internal/dock/session.go :: launch.shown, launch.exit, registry.live, session.restart; internal/dock/programs.go :: program.installArgv
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+`POST /api/terminal/install` `{kind, cols, rows}` opens a terminal tab titled "Install <Program>" that runs `program.installArgv()` (PowerShell `-Command <line>` on Windows, the login shell `-l -c <line>` elsewhere), the way formpdf's `agent_programs.py` `install_tab` does. It sits under `/api/terminal`, so the dock's guard applies (owner, this computer, never an agent credential), and the agent module's block on terminal routes covers it too. A kind the table does not know is refused (`bad_kind`), and one with no line for this system answers `no_install`. The command is shown at the top of the tab as `$ <line>` (`launch.shown`, kept in the scrollback before the program prints and again after a restart), because `-c` and `-Command` do not echo it. The tab's engine kind is `install`, which the adapter shows as a shell tab and which keeps it out of the shell numbering; while one install tab is alive a second request returns it (one install at a time, as the dock also enforces). When the program ends, `launch.exit` drops the cached program status before the exit frame goes out, so the dock's next status call, which it makes on that frame, looks for the program again and the dock opens it if it is there now.

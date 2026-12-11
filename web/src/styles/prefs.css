@@ -21,8 +21,45 @@
 }
 
 .prefs__note[hidden],
-.prefs__switch[hidden] {
+.prefs__switch[hidden],
+.prefs__group[hidden] {
   display: none;
+}
+
+.prefs__scale {
+  inline-size: 9ch;
+}
+
+.prefs__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.prefs__brand-mark {
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+
+.prefs__brand-by {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.prefs__version {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.prefs__scale-row .prefs__value {
+  min-inline-size: 0;
 }
 
 .prefs__switch {

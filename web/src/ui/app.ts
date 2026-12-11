@@ -6,8 +6,8 @@ import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
 import { mountHome } from "./home";
-import { attachDock, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
-import { applyTheme, followSystem, setTheme, type ThemePref } from "./themes";
+import { attachDock, installAgent, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
+import { applyTheme, followSystem, setMode } from "./themes";
 import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
@@ -15,6 +15,7 @@ import { mountDock, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
 import { watchTrafficLights } from "./traffic-lights";
 import { mountAgentBridge } from "./agent-bridge";
+import { scaleChord } from "./ui-scale";
 
 const SERVER_TOAST = "server-health";
 
@@ -87,7 +88,7 @@ function bindUserMenu(engine: Engine): void {
   chip.addEventListener("click", () => (menu.hidden ? open() : close()));
   menu.addEventListener("click", (e) => {
     const choice = (e.target as HTMLElement).closest<HTMLElement>("[data-theme-choice]")?.dataset.themeChoice;
-    if (choice === "light" || choice === "dark" || choice === "auto") setTheme(choice);
+    if (choice === "light" || choice === "dark" || choice === "auto") setMode(choice);
     close();
   });
   document.addEventListener("pointerdown", (e) => {
@@ -192,8 +193,7 @@ function bindCommands(engine: Engine): void {
     setAttr(app, "data-sidebar", app.dataset.sidebar === "hidden" ? null : "hidden");
   });
   add("shell.theme.toggle", "Toggle dark mode", "View", () => {
-    const next: ThemePref = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    setTheme(next);
+    setMode(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
   const shell: Record<ShellCommandId, () => void> = {
     "app.home": () => engine.commands.run("nav.home"),
@@ -217,6 +217,19 @@ function bindCommands(engine: Engine): void {
       run: shell[spec.id],
     });
   }
+  for (const [kind, name] of [["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["grok", "Grok"]] as const) {
+    engine.commands.register({
+      id: `dock.install.${kind}`,
+      label: () => `Install ${name}`,
+      group: () => "View",
+      description: `Runs the maker's install command for ${name} in a new agent dock tab, with the command shown in the tab, and opens ${name} there when it is done.`,
+      mutates: true,
+      risky: true,
+      enabled: inApp,
+      run: () => installAgent(kind),
+    });
+  }
+  add("help.about", "About FormLedger", "Help", () => prefsDialog?.open("about"));
   add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>
     toast({ tone: "info", message: "Search: Ctrl or Cmd+P. Find a command: Ctrl or Cmd+Shift+P. Print: Ctrl or Cmd+Alt+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Preferences: Ctrl or Cmd+comma. Back and forward: Ctrl or Cmd+[ and ]." }),
   );
@@ -224,6 +237,10 @@ function bindCommands(engine: Engine): void {
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (!mod) return;
+    if (scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
     const k = e.key.toLowerCase();
     const p = e.code === "KeyP";
     const id = e.altKey ? (p && !e.shiftKey ? "file.print" : null) : p ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : !e.shiftKey && e.key === "," ? "app.preferences" : null;

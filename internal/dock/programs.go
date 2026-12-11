@@ -23,14 +23,64 @@ const (
 )
 
 type program struct {
-	kind, bin, title, install string
+	kind, bin, title, install, installWin string
+	home, win                             []string
 }
 
 var programs = []program{
-	{kind: "claude", bin: "claude", title: "Claude Code", install: "npm install -g @anthropic-ai/claude-code"},
-	{kind: "codex", bin: "codex", title: "Codex", install: "npm install -g @openai/codex"},
-	{kind: "cursor", bin: "cursor-agent", title: "Cursor", install: "curl https://cursor.com/install -fsS | bash"},
-	{kind: "antigravity", bin: "agy", title: "Antigravity", install: "curl -fsSL https://antigravity.google/cli/install.sh | bash"},
+	{kind: "claude", bin: "claude", title: "Claude Code", install: "curl -fsSL https://claude.ai/install.sh | bash", installWin: "irm https://claude.ai/install.ps1 | iex",
+		home: []string{".claude/local", ".claude/bin"}, win: []string{"home:.claude/local", "home:.claude/bin", "local:Programs/claude", "roaming:Programs/claude"}},
+	{kind: "codex", bin: "codex", title: "Codex", install: "npm install -g @openai/codex", win: []string{"local:Programs/OpenAI/Codex/bin"}},
+	{kind: "cursor", bin: "cursor-agent", title: "Cursor", install: "curl https://cursor.com/install -fsS | bash", installWin: "irm 'https://cursor.com/install?win32=true' | iex",
+		home: []string{".cursor/bin"}, win: []string{"local:cursor-agent"}},
+	{kind: "antigravity", bin: "agy", title: "Antigravity", install: "curl -fsSL https://antigravity.google/cli/install.sh | bash", installWin: "irm https://antigravity.google/cli/install.ps1 | iex"},
+	{kind: "grok", bin: "grok", title: "Grok", install: "curl -fsSL https://x.ai/cli/install.sh | bash", installWin: "irm https://x.ai/cli/install.ps1 | iex",
+		home: []string{".grok/bin"}, win: []string{"home:.grok/bin", "local:Programs/grok"}},
+}
+
+func (p program) line() string {
+	if runtime.GOOS == "windows" && p.installWin != "" {
+		return p.installWin
+	}
+	return p.install
+}
+
+func (p program) installArgv() []string {
+	line := p.line()
+	if line == "" {
+		return nil
+	}
+	if runtime.GOOS == "windows" {
+		return []string{"powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line}
+	}
+	return append(loginShell()[:1:1], "-l", "-c", line)
+}
+
+func (p program) dirs() []string {
+	home := homeDir()
+	if home == "" {
+		return nil
+	}
+	if runtime.GOOS != "windows" {
+		out := make([]string, 0, len(p.home))
+		for _, rel := range p.home {
+			out = append(out, beside(home, rel))
+		}
+		return out
+	}
+	roots := map[string]string{"home": home, "roaming": os.Getenv("APPDATA"), "local": os.Getenv("LOCALAPPDATA")}
+	if roots["roaming"] == "" {
+		roots["roaming"] = filepath.Join(home, "AppData", "Roaming")
+	}
+	if roots["local"] == "" {
+		roots["local"] = filepath.Join(home, "AppData", "Local")
+	}
+	out := make([]string, 0, len(p.win))
+	for _, place := range p.win {
+		root, rel, _ := strings.Cut(place, ":")
+		out = append(out, beside(roots[root], rel))
+	}
+	return out
 }
 
 func programFor(kind string) (program, bool) {
@@ -89,12 +139,13 @@ func runnable(path string) bool {
 	return runtime.GOOS == "windows" || st.Mode().Perm()&0o111 != 0
 }
 
-func locate(bin string) string {
+func locate(p program) string {
+	bin := p.bin
 	exts := []string{""}
 	if runtime.GOOS == "windows" {
 		exts = []string{".exe", ".cmd", ".bat", ""}
 	}
-	for _, dir := range searchDirs() {
+	for _, dir := range append(searchDirs(), p.dirs()...) {
 		if dir == "" {
 			continue
 		}
@@ -126,14 +177,19 @@ func childEnv(engineURL, programPath string) []string {
 }
 
 func run(path string, args ...string) (string, int, error) {
+	env := childEnv("", path)
+	argv, err := startArgv(append([]string{path}, args...), env)
+	if err != nil {
+		return "", -1, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), checkWait)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Env = childEnv("", path)
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Env = env
 	cmd.WaitDelay = time.Second
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	err := cmd.Run()
+	err = cmd.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && ctx.Err() == nil {
 		return out.String(), exit.ExitCode(), nil
@@ -232,8 +288,8 @@ func (c *statusCache) version(path string) (*string, bool) {
 }
 
 func (c *statusCache) one(p program) programStatus {
-	st := programStatus{Install: p.install, Title: p.title}
-	path := locate(p.bin)
+	st := programStatus{Install: p.line(), Title: p.title}
+	path := locate(p)
 	if path == "" {
 		return st
 	}

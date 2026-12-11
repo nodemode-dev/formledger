@@ -1,6 +1,7 @@
 import "../styles/menu.css";
 import { MAC, MenuBar, isCommand, isSub, keyParts, type MenuCommand, type MenuDef, type MenuHost, type MenuItem } from "./menu";
 import { NativeMenus, inTauri, menusInWindow, nativeMenusPossible, wantsNativeMenus } from "./native-menu";
+import { zoomIn, zoomOut, zoomReset } from "./ui-scale";
 
 const go = (view: string, label: string): MenuCommand => ({ id: `go.${view}`, label });
 
@@ -114,6 +115,7 @@ export const MENUS: MenuDef[] = [
       { id: "shell.showShortcuts", label: "Keyboard Shortcuts" },
       "-",
       { id: "help.notices", label: "Third-Party Notices" },
+      { id: "help.about", label: "About FormLedger", on: "window" },
     ],
   },
 ];
@@ -130,8 +132,8 @@ function textFieldFocused(): boolean {
 const win = (act: (w: import("@tauri-apps/api/window").Window) => Promise<unknown>) => (): void => {
   void import("@tauri-apps/api/window").then((m) => act(m.getCurrentWindow())).catch(() => undefined);
 };
-const zoom = (how: "in" | "out" | "reset") => (): void => {
-  void import("@tauri-apps/api/core").then((m) => m.invoke("zoom", { how })).catch(() => undefined);
+const zoom = (step: () => Promise<number>) => (): void => {
+  void step().catch(() => undefined);
 };
 const edit = (name: string) => (): void => {
   document.execCommand(name);
@@ -149,9 +151,9 @@ const SHELL: Record<string, Shell> = {
   "edit.copy": { run: edit("copy"), enabled: textFieldFocused },
   "edit.paste": { run: edit("paste"), enabled: textFieldFocused },
   "edit.selectAll": { run: edit("selectAll"), enabled: textFieldFocused },
-  "view.zoomIn": { run: zoom("in"), enabled: inTauri },
-  "view.zoomOut": { run: zoom("out"), enabled: inTauri },
-  "view.zoomReset": { run: zoom("reset"), enabled: inTauri },
+  "view.zoomIn": { run: zoom(zoomIn), enabled: () => true },
+  "view.zoomOut": { run: zoom(zoomOut), enabled: () => true },
+  "view.zoomReset": { run: zoom(zoomReset), enabled: () => true },
   "view.fullscreen": { run: win(async (w) => w.setFullscreen(!(await w.isFullscreen()))), enabled: inTauri },
   "window.minimize": { run: win((w) => w.minimize()), enabled: inTauri },
   "window.maximize": { run: win((w) => w.toggleMaximize()), enabled: inTauri },

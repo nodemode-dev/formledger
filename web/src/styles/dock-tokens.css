@@ -46,3 +46,17 @@
   --dock-term-font-size: var(--fs-13);
   --dock-term-line-height: 1.2;
 }
+
+.ft-dock .ft-dock-menu {
+  max-block-size: calc(100% - var(--dock-head-h) - var(--dock-space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ft-dock-menu-how.field__hint,
+.ft-dock-empty.field__hint,
+.ft-consent-notice.field__hint {
+  min-block-size: 0;
+  overflow: visible;
+  white-space: normal;
+}

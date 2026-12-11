@@ -1,4 +1,4 @@
-VERSION := v0.16.0
+VERSION := v0.17.0
 GO_BUILD := CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"
 
 .PHONY: build web server check clean
