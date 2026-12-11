@@ -19,7 +19,7 @@ import (
 var resumeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,200}$`)
 
 var errMissing = func(p program) error {
-	return httpx.Fail(http.StatusConflict, "program_missing", p.title+" is not installed on this computer: "+p.install)
+	return httpx.Fail(http.StatusConflict, "program_missing", p.title+" is not installed on this computer: "+p.line())
 }
 
 type module struct {
