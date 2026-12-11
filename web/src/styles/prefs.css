@@ -21,8 +21,17 @@
 }
 
 .prefs__note[hidden],
-.prefs__switch[hidden] {
+.prefs__switch[hidden],
+.prefs__group[hidden] {
   display: none;
+}
+
+.prefs__scale {
+  inline-size: 9ch;
+}
+
+.prefs__scale-row .prefs__value {
+  min-inline-size: 0;
 }
 
 .prefs__switch {

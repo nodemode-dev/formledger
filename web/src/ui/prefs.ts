@@ -3,6 +3,7 @@ import { h, setAttr, setText } from "./dom";
 import type { IconName } from "./icons";
 import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEME_CHOICES } from "./themes";
 import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
+import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 import "../styles/prefs.css";
 
 export interface DockControl {
@@ -112,8 +113,39 @@ function appearance(): HTMLElement[] {
     group("Theme", themes, note("Match the system follows the light or dark appearance of this computer as it changes.")),
     group("Accent", h("div", { class: "prefs__row" }, accents, accentName), note("The accent marks the selected screen, links, focus and primary buttons. Debit, credit and chart colours stay as they are.")),
     note("Theme and accent are kept on this device and apply from the first frame the window draws."),
+    interfaceSize(),
     desktopEntry(),
   ];
+}
+
+function interfaceSize(): HTMLElement {
+  const sizes = h("div", { class: "seg prefs__seg", attrs: { role: "radiogroup", "aria-label": "Interface size" } });
+  const buttons = UI_SCALE_PRESETS.map((p) => {
+    const b = h("button", { class: "seg__btn", text: `${Math.round(p * 100)}%`, attrs: { type: "button", role: "radio", "data-scale": String(p), "aria-checked": "false" } });
+    b.addEventListener("click", () => void setScale(p));
+    sizes.append(b);
+    return b;
+  });
+  const custom = h("input", { class: "input prefs__scale", attrs: { type: "number", min: String(UI_SCALE_MIN * 100), max: String(UI_SCALE_MAX * 100), step: "1", inputmode: "numeric", "aria-label": "Custom interface size in percent" } });
+  const apply = (): void => {
+    const n = Number(custom.value);
+    if (custom.value.trim() === "" || !Number.isFinite(n)) return;
+    void setScale(n / 100);
+  };
+  custom.addEventListener("change", apply);
+  custom.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") apply();
+  });
+  const paint = (scale: number): void => {
+    for (const b of buttons) setAttr(b, "aria-checked", String(Number(b.dataset.scale) === scale));
+    const shown = String(Math.round(scale * 100));
+    if (document.activeElement !== custom && custom.value !== shown) custom.value = shown;
+  };
+  paint(readScale());
+  document.addEventListener(UI_SCALE_EVENT, (e) => paint((e as CustomEvent<{ scale: number }>).detail?.scale ?? readScale()));
+  void syncScale().then(paint);
+  const customRow = h("label", { class: "prefs__row prefs__scale-row" }, h("span", { class: "prefs__value", text: "Custom" }), custom, h("span", { class: "prefs__value", text: "%" }));
+  return group("Interface size", sizes, customRow, note("Makes all of FormLedger larger or smaller, from 50 to 200%. Ctrl or Cmd with plus, minus and 0, and View, Zoom In, Zoom Out and Actual Size, change it too. It is kept between starts."));
 }
 
 function desktopEntry(): HTMLElement {

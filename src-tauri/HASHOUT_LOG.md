@@ -410,3 +410,10 @@ An AppImage is one file with no installer, so nothing put FormLedger in the appl
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 The family's `ui_scale.rs`, copied unchanged: the interface size is the web view's own page zoom (`Webview::set_zoom`), so text stays sharp and each monitor's system scaling still applies on top, kept as `{"scale":n}` in `ui-scale.json` in the app's config folder, clamped to 0.5 to 2. The builder's `on_page_load` applies it to the `main` web view as each page loads (the splash keeps its own size), so the window never paints a frame at the wrong size and a reload keeps it. `ui_scale_get` and `ui_scale_set` are in the app manifest and the `main-ready` capability with `core:webview:allow-set-webview-zoom`. The old `menu::zoom` command and its in-memory steps are still here in this commit; the next one replaces them.
+
+### src/menu.rs, src/main.rs, build.rs, capabilities/main.json · one zoom: the interface size
+- refers-to: src/menu.rs :: build (View), handle; src/main.rs :: main; build.rs; capabilities/main.json :: main-ready
+- kind: removed-code
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+FormLedger had its own zoom: the View menu's Zoom In, Zoom Out and Actual Size stepped `set_zoom` through `ZOOM_STEPS` held in managed state, never saved, so every start was 100% again. With the family interface size in place, two zooms would fight (the menu's step would be overwritten on the next page load by the saved size), so the old one is gone and the first macOS menu's three items send `cmd:view.zoomIn`, `cmd:view.zoomOut` and `cmd:view.zoomReset` to the page like every other `cmd:` item. Nothing was saved before, so there is no old value to carry over. Removed: `pub struct Zoom(pub Mutex<f64>);`, `const ZOOM_STEPS: [f64; 9] = [0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75];`, `fn step`, `fn apply_zoom`, the `#[tauri::command] pub fn zoom`, the `"zoom:in" | "zoom:out" | "zoom:reset"` menu arm, `.manage(menu::Zoom(Mutex::new(1.0)))`, `menu::zoom` from `invoke_handler`, `"zoom"` from the app manifest and `allow-zoom` from the capability.

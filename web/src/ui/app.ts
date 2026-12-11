@@ -15,6 +15,7 @@ import { mountDock, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
 import { watchTrafficLights } from "./traffic-lights";
 import { mountAgentBridge } from "./agent-bridge";
+import { scaleChord } from "./ui-scale";
 
 const SERVER_TOAST = "server-health";
 
@@ -236,6 +237,10 @@ function bindCommands(engine: Engine): void {
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (!mod) return;
+    if (scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
     const k = e.key.toLowerCase();
     const p = e.code === "KeyP";
     const id = e.altKey ? (p && !e.shiftKey ? "file.print" : null) : p ? "palette.open" : e.shiftKey && k === "l" ? "shell.theme.toggle" : !e.shiftKey && e.key === "\\" ? "shell.toggleSidebar" : !e.shiftKey && e.key === "," ? "app.preferences" : null;
