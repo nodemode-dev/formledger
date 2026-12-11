@@ -218,12 +218,27 @@ function security(engine: Engine): HTMLElement[] {
   return [group("App lock", row.el, off), group("Account", note("Your name, email, role and the people invited to these books are on the Account page."), account)];
 }
 
+function about(engine: Engine): HTMLElement[] {
+  const version = h("span", { class: "prefs__version", attrs: { translate: "no" } });
+  engine.state.watch(
+    "health",
+    (health) => {
+      const text = health.version ? `Version v${health.version.replace(/^v/, "")}` : "Version unknown until the server answers";
+      if (version.textContent !== text) setText(version, text);
+    },
+    { immediate: true },
+  );
+  const brand = h("p", { class: "prefs__brand" }, h("img", { class: "prefs__brand-mark", attrs: { src: "/favicon.png", alt: "", width: "26", height: "26" } }), h("span", { text: "FormLedger" }), h("span", { class: "prefs__brand-by", text: "by nodemode.ai", attrs: { translate: "no" } }));
+  return [group("FormLedger", brand, version, note("Books for a small company; sales, purchases, payments and stock in one ledger. Apache-2.0, Copyright 2026 NodeAgentc, Inc."))];
+}
+
 export function prefSections(engine: Engine): Section[] {
   const all: Section[] = [
     { id: "appearance", title: "Appearance", icon: "sun", body: appearance() },
     { id: "menus", title: "Menus in Window", icon: "layers", body: menus(), hidden: !IS_MAC },
     { id: "agents", title: "Agents", icon: "monitor", body: agents() },
     { id: "security", title: "Security", icon: "lock", body: security(engine) },
+    { id: "about", title: "About", icon: "info", body: about(engine) },
   ];
   return all.filter((s) => !s.hidden);
 }

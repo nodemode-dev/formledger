@@ -115,6 +115,7 @@ export const MENUS: MenuDef[] = [
       { id: "shell.showShortcuts", label: "Keyboard Shortcuts" },
       "-",
       { id: "help.notices", label: "Third-Party Notices" },
+      { id: "help.about", label: "About FormLedger", on: "window" },
     ],
   },
 ];

@@ -86,10 +86,24 @@
 }
 
 .ws-switch__name,
+.ws-switch__by,
 .user-chip__name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.ws-switch__text {
+  display: grid;
+  min-inline-size: 0;
+  line-height: var(--leading-tight);
+}
+
+.ws-switch__by {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--text-muted);
 }
 
 .user-chip {

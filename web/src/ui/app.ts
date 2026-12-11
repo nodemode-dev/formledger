@@ -229,6 +229,7 @@ function bindCommands(engine: Engine): void {
       run: () => installAgent(kind),
     });
   }
+  add("help.about", "About FormLedger", "Help", () => prefsDialog?.open("about"));
   add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>
     toast({ tone: "info", message: "Search: Ctrl or Cmd+P. Find a command: Ctrl or Cmd+Shift+P. Print: Ctrl or Cmd+Alt+P. Sidebar: Ctrl or Cmd+\\. Dark mode: Ctrl or Cmd+Shift+L. Preferences: Ctrl or Cmd+comma. Back and forward: Ctrl or Cmd+[ and ]." }),
   );
