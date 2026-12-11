@@ -32,6 +32,7 @@ Each component gets a row here with its license and its use before it is added.
 | @tauri-apps/api 2.12.5 | Apache-2.0 OR MIT, read from the package's `license` field | web client, loaded only inside the desktop app: the macOS menu bar, the zoom steps and the window buttons of the menus |
 | @tauri-apps/cli 2.12.5 and its per-platform binary packages | Apache-2.0 OR MIT, read from the package's `license` field | building the desktop app (`build_app` runs it); not shipped |
 | @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0, the versions FormVis 2.9.0 ships | MIT, read from the packages' LICENSE: Copyright (c) 2017-2019 The xterm.js authors, (c) 2014-2016 SourceLair Private Company, (c) 2012-2013 Christopher Jeffrey | web client, the agent dock's terminal emulator, loaded when the first terminal tab opens |
+| @xterm/addon-webgl 0.19.0, the version FormSubstrate ships | MIT, read from the package's LICENSE: Copyright (c) 2018 The xterm.js authors | web client, draws the dock's terminals with WebGL so their colours need no inline styles |
 | github.com/creack/pty v1.1.24 | MIT, read from the module's LICENSE: Copyright (c) 2011 Keith Rarick | server, the pseudo-terminals behind the agent dock on macOS and Linux (Windows uses ConPTY through golang.org/x/sys) |
 
 The web client's runtime dependencies are the ones listed above as "web client".
