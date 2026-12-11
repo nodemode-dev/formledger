@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0
+
+The agent dock's terminals open on Windows, and Claude Code's colours show in every dock tab.
+
+### New
+- **Terminals on Windows.** The dock's shell tab, the Claude Code, Codex, Cursor, Antigravity and Grok tabs and the Install buttons now work in the Windows app, through the Windows pseudo console (ConPTY, Windows 10 version 1809 or newer). The Windows start routes from 0.17.0 are what they use. macOS and Linux are unchanged.
+
+### Fixed
+- **Colours in the dock's terminals.** The terminals now draw with WebGL, so Claude Code's 24-bit colours show and the window no longer logs dozens of "Applying inline style violates" errors per tab. The window's security policy is unchanged. Without WebGL the terminal draws as before.
+
 ## 0.17.0
 
 Grok joins the agent dock, any missing agent installs with one click, FormLedger gets 26 themes and an interface size, and the Windows and Linux desktop apps start and update more reliably.
