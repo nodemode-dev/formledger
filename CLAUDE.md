@@ -1,6 +1,6 @@
 # FormLedger
 
-A local-first business app that is the system of record for a small company. Go server, vanilla TypeScript and Vite client in `web/`, Tauri 2 shell in `src-tauri/`. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Status: scaffold.
+A local-first business app that is the system of record for a small company. Go server, vanilla TypeScript and Vite client in `web/`, Tauri 2 shell in `src-tauri/`. Apache-2.0, Copyright 2026 NodeAgentc, Inc. Built and released for macOS, Windows and Linux.
 
 ## Repo layout notes
 

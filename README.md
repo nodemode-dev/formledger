@@ -16,7 +16,7 @@
   <img alt="Go 1.26+" src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.17.0" src="https://img.shields.io/badge/status-Live%20--%20v0.17.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
     <img src="assets/screens/invoice.webp" alt="FormLedger with a posted sales invoice for a customer open: four lines with quantities, unit prices and sales tax, a subtotal of 6,672.00, tax of 533.76 and a total of 7,205.76 USD, the date and due date shown whole, one row of buttons along the foot, the menu bar along the top and the sidebar of selling, buying, ledger and setup screens at the left" width="100%">
   </picture>
   <br>
-  <sub>A posted sales invoice: the lines, the tax and the total the server worked out, with the menu bar in the window. The page follows your GitHub theme; the app has dark and light themselves.</sub>
+  <sub>A posted sales invoice: the lines, the tax and the total the server worked out, with the menu bar in the window. The page follows your GitHub theme; the app has 26 themes of its own, dark and light.</sub>
 </p>
 
 <p align="center">
@@ -97,7 +97,7 @@
         <img src="assets/screens/preferences.webp" alt="The Preferences dialog floating over the window, its section rail at the left with Appearance, Agents and Security, a wire from the Appearance tab to the panel, and the theme choices Dark, Light and Match the system with six accent colours" width="100%">
       </picture>
       <br><sub>Preferences, from 0.15.1 a floating dialog: theme, accent, the agent dock and the app lock.</sub>
-      <h3>Preferences</h3>Dark, light or the system's theme, six accents that leave debit, credit and chart colours alone, the agent dock and the app lock.
+      <h3>Preferences</h3>26 themes, FORM-DARK first, or the system's light or dark, six accents that leave debit, credit and chart colours alone, the interface size from 50 to 200%, the agent dock and the app lock.
     </td>
   </tr>
 </table>
@@ -124,9 +124,9 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor and, from 0.15.1, Antigravity when they are installed on your computer. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet.
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor, Antigravity and, from 0.17.0, Grok when they are installed on your computer. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet.
 
-From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, Cursor and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code starts with the server already connected. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
+From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, Cursor, Antigravity, Grok and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code and Grok start with the server already connected. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
 
 ## Network
 
@@ -199,7 +199,7 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 | `FORMLEDGER_KEY_HOME` | Folder where the server makes and keeps its own key (`formledger.key`) when no key file is given. The desktop app sets it to its app data folder. Losing that key loses the books: back it up (`docs/ENCRYPTION.md`) |
 
 > [!IMPORTANT]
-> **Status:** early. The ledger, selling, buying and stock work from the command line and over the server's routes. The window's screens for them are new and only partly checked in a browser; see [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** built and released for macOS, Windows and Linux. The ledger, selling, buying and stock have screens in the window and work from the command line and over the server's routes; see [`CHANGELOG.md`](CHANGELOG.md) for what each release adds.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
