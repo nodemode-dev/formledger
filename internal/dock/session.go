@@ -3,17 +3,12 @@ package dock
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"net/http"
-	"os"
-	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
-
-	"github.com/creack/pty"
 
 	"github.com/nodemode-ai/formledger/internal/httpx"
 )
@@ -61,8 +56,7 @@ type session struct {
 	onClose                []func()
 
 	mu         sync.Mutex
-	tty        *os.File
-	cmd        *exec.Cmd
+	tty        console
 	gen        int
 	alive      bool
 	closed     bool
@@ -96,18 +90,12 @@ func (s *session) describe() record {
 }
 
 func (s *session) spawn() error {
-	cmd := exec.Command(s.spec.argv[0], s.spec.argv[1:]...)
-	cmd.Dir = s.spec.dir
-	cmd.Env = s.spec.env
-	tty, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: uint16(s.cols), Rows: uint16(s.rows)})
-	if errors.Is(err, pty.ErrUnsupported) {
-		return errNoPTY
-	}
+	tty, err := startConsole(s.spec.argv, s.spec.dir, s.spec.env, uint16(s.cols), uint16(s.rows))
 	if err != nil {
 		return err
 	}
-	s.tty, s.cmd, s.alive = tty, cmd, true
-	go s.pump(tty, cmd, s.gen)
+	s.tty, s.alive = tty, true
+	go s.pump(tty, s.gen)
 	return nil
 }
 
@@ -123,7 +111,7 @@ func cut(data []byte) int {
 	return len(data)
 }
 
-func (s *session) pump(tty *os.File, cmd *exec.Cmd, gen int) {
+func (s *session) pump(tty console, gen int) {
 	buf := make([]byte, 32<<10)
 	var carry []byte
 	for {
@@ -140,7 +128,7 @@ func (s *session) pump(tty *os.File, cmd *exec.Cmd, gen int) {
 			break
 		}
 	}
-	_ = cmd.Wait()
+	_ = tty.Wait()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.gen != gen || s.closed {
@@ -189,11 +177,9 @@ func (s *session) emit(gen int, text string) {
 func (s *session) stop() {
 	if s.tty != nil {
 		_ = s.tty.Close()
+		_ = s.tty.Kill()
 	}
-	if s.cmd != nil && s.cmd.Process != nil {
-		_ = s.cmd.Process.Kill()
-	}
-	s.tty, s.cmd, s.alive = nil, nil, false
+	s.tty, s.alive = nil, false
 }
 
 func (s *session) restart() error {
@@ -220,7 +206,7 @@ func (s *session) write(data string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.alive && s.tty != nil {
-		_, _ = s.tty.WriteString(data)
+		_, _ = s.tty.Write([]byte(data))
 	}
 }
 
@@ -229,7 +215,7 @@ func (s *session) resize(cols, rows int) {
 	defer s.mu.Unlock()
 	s.cols, s.rows = clamp(cols, minCols, maxCols), clamp(rows, minRows, maxRows)
 	if s.alive && s.tty != nil {
-		_ = pty.Setsize(s.tty, &pty.Winsize{Cols: uint16(s.cols), Rows: uint16(s.rows)})
+		_ = s.tty.Resize(uint16(s.cols), uint16(s.rows))
 	}
 }
 
