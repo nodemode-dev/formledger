@@ -2015,3 +2015,10 @@ Before: Claude Code was found as `claude.cmd` on a Windows npm install and start
 - Codex, Cursor, Antigravity and Grok start with their path alone, which `startArgv` covers (shim, or short name for a spaced path).
 
 On macOS and Linux the first route is the one taken; the only change there is the settings file in place of inline JSON. Removed: `claudeMCP(url) []string`, which returned `[]string{"--mcp-config", string(cfg), "--append-system-prompt", tabNote}`, and the `args` parameter of `openProgram`. The embedded terminal still needs a PTY, and `creack/pty` 1.1.24 has none on Windows, so on Windows the tabs answer `pty_unsupported` today; these routes are ready for when it does (logged in the sprint's bug list).
+
+### internal/dock/module.go · the shell tab on Windows
+- refers-to: internal/dock/module.go :: loginShell, openShell
+- kind: fix
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+Read through for the suite: a shell tab is the person's shell started alone as an argv list, with the home folder given as the process's working folder (`cmd.Dir`), so a folder with spaces is never a word cmd.exe reads and no app-made word reaches cmd.exe. Fixed: a `COMSPEC` that was quoted, padded or named no file was started as it was and the tab failed; now it is trimmed and checked, and otherwise the shell is `cmd.exe` on PATH, then PowerShell. Removed: `if c := os.Getenv("COMSPEC"); c != "" { return []string{c} }`.

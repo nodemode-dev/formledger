@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -72,8 +73,13 @@ func engineURL(r *http.Request) string {
 
 func loginShell() []string {
 	if runtime.GOOS == "windows" {
-		if c := os.Getenv("COMSPEC"); c != "" {
+		if c := strings.Trim(strings.TrimSpace(os.Getenv("COMSPEC")), `"`); c != "" && isFile(c) {
 			return []string{c}
+		}
+		for _, name := range []string{"cmd.exe", "powershell.exe"} {
+			if p, err := exec.LookPath(name); err == nil {
+				return []string{p}
+			}
 		}
 		return []string{"cmd.exe"}
 	}
