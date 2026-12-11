@@ -2,6 +2,7 @@ import type { Engine, Me } from "../engine";
 import { h, setAttr, setText } from "./dom";
 import type { IconName } from "./icons";
 import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEME_CHOICES } from "./themes";
+import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import "../styles/prefs.css";
 
 export interface DockControl {
@@ -111,7 +112,31 @@ function appearance(): HTMLElement[] {
     group("Theme", themes, note("Match the system follows the light or dark appearance of this computer as it changes.")),
     group("Accent", h("div", { class: "prefs__row" }, accents, accentName), note("The accent marks the selected screen, links, focus and primary buttons. Debit, credit and chart colours stay as they are.")),
     note("Theme and accent are kept on this device and apply from the first frame the window draws."),
+    desktopEntry(),
   ];
+}
+
+function desktopEntry(): HTMLElement {
+  const fail = note("FormLedger could not change its applications menu entry. Try again.");
+  fail.hidden = true;
+  const row = switchRow("Add to the applications menu (AppImage)", (on) => {
+    fail.hidden = true;
+    void setEntry(on).then((ok) => {
+      if (ok) return;
+      row.box.checked = !on;
+      fail.hidden = false;
+    });
+  });
+  const el = group("Applications menu", row.el, note("When FormLedger runs as an AppImage on Linux, it adds itself to your applications menu with its icon. Turn this off to remove it."), fail);
+  const paint = (): void => {
+    const s = entryKnown();
+    el.hidden = !s?.appimage;
+    if (row.box.checked !== (s?.enabled ?? true)) row.box.checked = s?.enabled ?? true;
+  };
+  paint();
+  void entryStatus().then(paint);
+  document.addEventListener("formledger:desktop-entry", paint);
+  return el;
 }
 
 function menus(): HTMLElement[] {

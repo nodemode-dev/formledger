@@ -1083,3 +1083,10 @@ FormLedger keeps the dock folder without the family's `MANIFEST.json`, so the 2.
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 The adapter's `install(kind, {cols, rows})` posts to `/api/terminal/install` and returns the tab record, which is what makes the dock module draw the Install buttons. The command registry gains `dock.install.claude`, `.codex`, `.cursor`, `.antigravity` and `.grok`, labelled "Install <Program>" in the View group, so the palette finds them; each opens the dock and starts the install through the module, so the one-at-a-time rule and the open-when-done step are the module's. They are `risky`, so an agent that runs one through the window bridge waits for the owner's yes: installing software is not something an agent should do unasked.
+
+### src/ui/desktop-entry.ts, src/ui/prefs.ts, src/main.ts · the applications menu notice and switch
+- refers-to: src/ui/desktop-entry.ts :: entryStatus, entryKnown, setEntry, noticeEntry; src/ui/prefs.ts :: desktopEntry; src/main.ts
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+After the first paint, `noticeEntry` asks the shell `desktop_entry_status` once (outside the desktop app there is no `__TAURI_INTERNALS__` and nothing is asked). Only when the outcome is `added`, the first start of an AppImage, the app's own toast says "FormLedger was added to your applications menu. You can remove it now or turn this off at any time in Preferences." for 15 s with a Remove action that calls `desktop_entry_set(false)` and replaces the toast with the result. No new overlay: the toast root and its layer already exist. FormLedger calls its settings Preferences, so the sentence names Preferences. Preferences, Appearance gains the group "Applications menu" with the switch "Add to the applications menu (AppImage)", shown only when the shell reports `appimage: true`; a failed change puts the switch back and shows a one-line note. The status is asked at start, long before Preferences can be opened, so the group is already shown or hidden when the dialog first draws.
