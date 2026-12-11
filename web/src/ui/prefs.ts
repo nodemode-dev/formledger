@@ -8,6 +8,7 @@ export interface DockControl {
   toggle(): void;
   open(): void;
   close(): void;
+  install(kind: string): void;
 }
 
 export const MENUS_IN_WINDOW_KEY = "formledger.menusInWindow";
@@ -51,6 +52,10 @@ export function attachDock(control: DockControl): void {
 
 export function toggleDock(): void {
   dock?.toggle();
+}
+
+export function installAgent(kind: string): void {
+  dock?.install(kind);
 }
 
 export function setDockShown(on: boolean): void {

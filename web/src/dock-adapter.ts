@@ -14,7 +14,7 @@ const KINDS: ReadonlyArray<PtyKind | Extra> = ['shell', 'claude', 'codex', 'curs
 const WORDS = { app: 'FormLedger', noun: 'books', start: './formledger' };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export interface DockControl { toggle(): void; open(): void; close(): void }
+export interface DockControl { toggle(): void; open(): void; close(): void; install(kind: string): void }
 
 export class DockError extends Error {
   constructor(message: string, readonly status: number, readonly code: string) { super(message); }
@@ -139,6 +139,7 @@ export function formledgerDock(): DockAdapter<Extra> {
       }
       return out;
     },
+    install: async (kind, o) => record(await call<EngineTerminal>('/api/terminal/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
   };
 }
 
@@ -185,5 +186,6 @@ export function mountDock(host: HTMLElement): DockControl {
     toggle: () => dock.toggle(),
     open: () => { if (!dock.isOpen()) dock.toggle(true); },
     close: () => { if (dock.isOpen()) dock.toggle(false); },
+    install: (kind) => { void dock.install(kind); },
   };
 }

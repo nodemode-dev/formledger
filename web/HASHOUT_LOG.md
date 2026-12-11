@@ -1076,3 +1076,10 @@ The dock now mints a token per agent tab, and the owner must be able to see and 
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 FormLedger keeps the dock folder without the family's `MANIFEST.json`, so the 2.3.1 changes were made here by hand, hunk by hunk, after reading FormVis's 2.3.1 folder (sprint reference `ref/dock/`). After the edits every file compares equal to that reference. What 2.3.1 brings: Grok in the kind list with its own picture; an optional adapter `install(kind, {cols, rows})`, which gives a missing program an Install button in its More agents row (`menu.install.[kind]`) and Claude Code's not-installed note one too (`note.install`), both with the button and primary classes; one install at a time; when the install tab ends the dock asks the status again and opens the program if it is now there; and Claude Code as the first tab when the dock opens with nothing open and Claude Code is installed (a shell otherwise). Changed sentences: `programMissing`, `notInstalled` and the two guide bodies that list the other programs. The window is English only, so there are no language tables to extend.
+
+### src/dock-adapter.ts, src/ui/app.ts, src/ui/prefs.ts · Install buttons and the Install commands
+- refers-to: src/dock-adapter.ts :: formledgerDock.install, DockControl.install, mountDock; src/ui/prefs.ts :: installAgent; src/ui/app.ts :: bindCommands (dock.install.*)
+- kind: rationale
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+The adapter's `install(kind, {cols, rows})` posts to `/api/terminal/install` and returns the tab record, which is what makes the dock module draw the Install buttons. The command registry gains `dock.install.claude`, `.codex`, `.cursor`, `.antigravity` and `.grok`, labelled "Install <Program>" in the View group, so the palette finds them; each opens the dock and starts the install through the module, so the one-at-a-time rule and the open-when-done step are the module's. They are `risky`, so an agent that runs one through the window bridge waits for the owner's yes: installing software is not something an agent should do unasked.

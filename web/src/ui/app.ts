@@ -6,7 +6,7 @@ import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
 import { mountHome } from "./home";
-import { attachDock, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
+import { attachDock, installAgent, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
 import { applyTheme, followSystem, setTheme, type ThemePref } from "./themes";
 import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
@@ -215,6 +215,18 @@ function bindCommands(engine: Engine): void {
       enabled: () => inApp() && (!macOnly || IS_MAC),
       hidden: () => macOnly && !IS_MAC,
       run: shell[spec.id],
+    });
+  }
+  for (const [kind, name] of [["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["grok", "Grok"]] as const) {
+    engine.commands.register({
+      id: `dock.install.${kind}`,
+      label: () => `Install ${name}`,
+      group: () => "View",
+      description: `Runs the maker's install command for ${name} in a new agent dock tab, with the command shown in the tab, and opens ${name} there when it is done.`,
+      mutates: true,
+      risky: true,
+      enabled: inApp,
+      run: () => installAgent(kind),
     });
   }
   add("shell.showShortcuts", "Keyboard shortcuts", "Help", () =>

@@ -47,6 +47,7 @@ func (m *module) Mount(r *httpx.Router, d *app.Deps) error {
 	r.HandleFunc("POST /api/terminal", g(m.openShell))
 	r.HandleFunc("POST /api/terminal/claude", g(m.openClaude))
 	r.HandleFunc("POST /api/terminal/agent", g(m.openAgent))
+	r.HandleFunc("POST /api/terminal/install", g(m.install))
 	r.HandleFunc("POST /api/terminal/{id}/resize", g(m.resize))
 	r.HandleFunc("POST /api/terminal/{id}/restart", g(m.restart))
 	r.HandleFunc("DELETE /api/terminal/{id}", g(m.close))
@@ -249,6 +250,42 @@ func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Pri
 		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor, antigravity or grok")
 	}
 	return m.openProgram(w, r, p, prog, "", "", b.Cols, b.Rows)
+}
+
+func (m *module) forgetStatus() {
+	m.status.mu.Lock()
+	m.status.last = nil
+	m.status.mu.Unlock()
+}
+
+func (m *module) install(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	b := struct {
+		Kind string `json:"kind"`
+		Cols int    `json:"cols"`
+		Rows int    `json:"rows"`
+	}{Cols: 100, Rows: 30}
+	if err := httpx.Decode(r, &b); err != nil {
+		return err
+	}
+	prog, ok := programFor(b.Kind)
+	if !ok {
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the program to install must be claude, codex, cursor, antigravity or grok")
+	}
+	if running := m.reg.live(p.UserID, "install"); running != nil {
+		httpx.JSON(w, http.StatusOK, running.describe())
+		return nil
+	}
+	argv := prog.installArgv()
+	if len(argv) == 0 {
+		return httpx.Fail(http.StatusBadRequest, "no_install", "FormLedger has no install command for "+prog.title+" on this system")
+	}
+	spec := launch{argv: argv, env: childEnv(engineURL(r), ""), dir: m.workdir(), shown: "$ " + prog.line() + "\r\n", exit: m.forgetStatus}
+	s, err := m.reg.add(p.UserID, "install", "Install "+prog.title, spec, b.Cols, b.Rows)
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, s.describe())
+	return nil
 }
 
 func (m *module) resize(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
