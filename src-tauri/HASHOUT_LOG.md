@@ -389,3 +389,10 @@ Removed: `const FALLBACK: Duration = Duration::from_secs(20);`
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 The desktop app runs the server as a separate program, `formledger-server.exe` (the `externalBin` sidecar). If it is still running when the NSIS installer replaces files (an update while FormLedger is open, or a server left behind), Windows keeps the file locked and the installer stops with an error. Both hooks, as in formpdf, end it first: `"$SYSDIR\taskkill.exe" /F /T /IM formledger-server.exe` through `nsExec::Exec` (no console window), `Pop $0` to drop its exit code (nothing running is not an error), then `Sleep 800` so Windows lets go of the file. The full path to taskkill avoids a stray `taskkill` earlier on PATH. Not verified here: a Windows install.
+
+### src/system_wayland.rs, src/main.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src/system_wayland.rs :: use_system_wayland; src/main.rs :: main
+- kind: fix
+- logged: v0.17.0 · 2026-12-11 (EST)
+
+The AppImage carries the build machine's libwayland copies; on a newer desktop the system's Mesa EGL driver needs the newer libwayland-client, finds the bundled one first, and WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER" (FormVis issue 47). FormVis 2.10.1's fix is copied as it is, with `FORMVIS_BUNDLED_WAYLAND` renamed `FORMLEDGER_BUNDLED_WAYLAND` and the message prefix `formledger:`: inside an AppImage (`APPIMAGE` set), when the system has its own libwayland files for this processor, the shell starts itself once more with them in `LD_PRELOAD`, so the web view's processes inherit them; `FORMLEDGER_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is the first call in `main()` (nothing has to run before it; `reveal::mark_launch` then times the restarted process). deb, rpm and the other systems are untouched: the module is Linux only and does nothing outside an AppImage. The file keeps its donor's doc comments so the copy stays comparable with FormVis's. Not verified here: a real Wayland desktop.
