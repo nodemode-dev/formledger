@@ -22,7 +22,8 @@ Each component gets a row here with its license and its use before it is added.
 | modernc.org/sqlite v1.60.1 and modernc.org/libc v1.77.1 | BSD-3-Clause | server |
 | golang.org/x/crypto v0.58.0 | BSD-3-Clause | server |
 | github.com/go-pdf/fpdf v0.9.0, the version form.md ships | MIT, read from the module's LICENSE: Copyright (c) 2021 The Go-PDF authors, (c) 2020 David Barnes, (c) 2017 Kurt Jung and contributors | server, the built-in PDF printouts |
-| The indirect Go modules in `go.sum` (go-humanize, google/uuid, go-isatty, go-strftime, bigfft, x/net, x/sys, x/text, mathutil, memory) | the same modules form.md uses; their licenses have not been read for this repository yet | server |
+| golang.org/x/sys v0.49.0 | BSD-3-Clause, read from the module's LICENSE: Copyright 2009 The Go Authors | server, the Windows pseudo console (ConPTY) behind the agent dock's terminals |
+| The indirect Go modules in `go.sum` (go-humanize, google/uuid, go-isatty, go-strftime, bigfft, x/net, x/text, mathutil, memory) | the same modules form.md uses; their licenses have not been read for this repository yet | server |
 | Inter, the variable latin and latin-ext files from @fontsource-variable/inter 5.3.0, by way of form.md | SIL Open Font License 1.1, text in `web/src/fonts/Inter-OFL.txt` | interface font |
 | typescript 7.0.2 | Apache-2.0 | building the web client; not shipped |
 | vite 8.4.0 and what it pulls in (rolldown, postcss and others: MIT; lightningcss: MPL-2.0; picocolors: ISC; source-map-js: BSD-3-Clause), and @types/node | MIT | building the web client; not shipped |
@@ -31,6 +32,7 @@ Each component gets a row here with its license and its use before it is added.
 | @tauri-apps/api 2.12.5 | Apache-2.0 OR MIT, read from the package's `license` field | web client, loaded only inside the desktop app: the macOS menu bar, the zoom steps and the window buttons of the menus |
 | @tauri-apps/cli 2.12.5 and its per-platform binary packages | Apache-2.0 OR MIT, read from the package's `license` field | building the desktop app (`build_app` runs it); not shipped |
 | @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0, the versions FormVis 2.9.0 ships | MIT, read from the packages' LICENSE: Copyright (c) 2017-2019 The xterm.js authors, (c) 2014-2016 SourceLair Private Company, (c) 2012-2013 Christopher Jeffrey | web client, the agent dock's terminal emulator, loaded when the first terminal tab opens |
-| github.com/creack/pty v1.1.24 | MIT, read from the module's LICENSE: Copyright (c) 2011 Keith Rarick | server, the pseudo-terminals behind the agent dock (macOS and Linux; Windows answers that it has none yet) |
+| @xterm/addon-webgl 0.19.0, the version FormSubstrate ships | MIT, read from the package's LICENSE: Copyright (c) 2018 The xterm.js authors | web client, draws the dock's terminals with WebGL so their colours need no inline styles |
+| github.com/creack/pty v1.1.24 | MIT, read from the module's LICENSE: Copyright (c) 2011 Keith Rarick | server, the pseudo-terminals behind the agent dock on macOS and Linux (Windows uses ConPTY through golang.org/x/sys) |
 
 The web client's runtime dependencies are the ones listed above as "web client".

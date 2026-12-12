@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.17.0" src="https://img.shields.io/badge/version-v0.17.0-eef0f4?style=flat-square">
+  <img alt="version v0.18.0" src="https://img.shields.io/badge/version-v0.18.0-eef0f4?style=flat-square">
   <img alt="Go 1.26+" src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.17.0" src="https://img.shields.io/badge/status-Live%20--%20v0.17.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -124,7 +124,7 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor, Antigravity and, from 0.17.0, Grok when they are installed on your computer. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. On Windows its terminals do not open yet.
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor, Antigravity and, from 0.17.0, Grok when they are installed on your computer. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. From 0.18.0 its terminals open on Windows too, through the Windows pseudo console (Windows 10 version 1809 or newer).
 
 From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, Cursor, Antigravity, Grok and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code and Grok start with the server already connected. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
 

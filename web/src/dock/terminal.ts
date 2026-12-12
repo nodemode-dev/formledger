@@ -1,4 +1,5 @@
 import { FitAddon } from '@xterm/addon-fit';
+import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { cssToken as token } from './dom';
@@ -70,6 +71,9 @@ export function createTerm(o: DockTermOptions): DockTerm {
     open: (host) => {
       probe = host;
       term.open(host);
+      const gl = new WebglAddon();
+      gl.onContextLoss(() => gl.dispose());
+      try { term.loadAddon(gl); } catch { gl.dispose(); }
       retheme();
       if (o.agent) term.write('\x1b[?25l');
     },
