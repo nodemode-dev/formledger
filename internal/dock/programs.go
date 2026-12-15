@@ -24,18 +24,22 @@ const (
 
 type program struct {
 	kind, bin, title, install, installWin string
-	home, win                             []string
+	also, home, win                       []string
 }
 
 var programs = []program{
 	{kind: "claude", bin: "claude", title: "Claude Code", install: "curl -fsSL https://claude.ai/install.sh | bash", installWin: "irm https://claude.ai/install.ps1 | iex",
 		home: []string{".claude/local", ".claude/bin"}, win: []string{"home:.claude/local", "home:.claude/bin", "local:Programs/claude", "roaming:Programs/claude"}},
 	{kind: "codex", bin: "codex", title: "Codex", install: "npm install -g @openai/codex", win: []string{"local:Programs/OpenAI/Codex/bin"}},
-	{kind: "cursor", bin: "cursor-agent", title: "Cursor", install: "curl https://cursor.com/install -fsS | bash", installWin: "irm 'https://cursor.com/install?win32=true' | iex",
-		home: []string{".cursor/bin"}, win: []string{"local:cursor-agent"}},
-	{kind: "antigravity", bin: "agy", title: "Antigravity", install: "curl -fsSL https://antigravity.google/cli/install.sh | bash", installWin: "irm https://antigravity.google/cli/install.ps1 | iex"},
-	{kind: "grok", bin: "grok", title: "Grok", install: "curl -fsSL https://x.ai/cli/install.sh | bash", installWin: "irm https://x.ai/cli/install.ps1 | iex",
+	{kind: "opencode", bin: "opencode", title: "OpenCode", install: "curl -fsSL https://opencode.ai/install | bash", installWin: "npm install -g opencode-ai",
+		home: []string{".opencode/bin"}, win: []string{"home:.opencode/bin"}},
+	{kind: "grok", bin: "grok", title: "Grok Build", install: "curl -fsSL https://x.ai/cli/install.sh | bash", installWin: "irm https://x.ai/cli/install.ps1 | iex",
 		home: []string{".grok/bin"}, win: []string{"home:.grok/bin", "local:Programs/grok"}},
+	{kind: "cursor", bin: "cursor-agent", also: []string{"cursor"}, title: "Cursor", install: "curl https://cursor.com/install -fsS | bash", installWin: "irm 'https://cursor.com/install?win32=true' | iex",
+		home: []string{".cursor/bin"}, win: []string{"local:cursor-agent"}},
+	{kind: "antigravity", bin: "agy", also: []string{"antigravity"}, title: "Antigravity", install: "curl -fsSL https://antigravity.google/cli/install.sh | bash", installWin: "irm https://antigravity.google/cli/install.ps1 | iex"},
+	{kind: "ollama", bin: "ollama", title: "Ollama", install: "curl -fsSL https://ollama.com/install.sh | sh", installWin: "irm https://ollama.com/install.ps1 | iex",
+		win: []string{"local:Programs/Ollama"}},
 }
 
 func (p program) line() string {
@@ -140,18 +144,19 @@ func runnable(path string) bool {
 }
 
 func locate(p program) string {
-	bin := p.bin
 	exts := []string{""}
 	if runtime.GOOS == "windows" {
 		exts = []string{".exe", ".cmd", ".bat", ""}
 	}
-	for _, dir := range append(searchDirs(), p.dirs()...) {
-		if dir == "" {
-			continue
-		}
-		for _, ext := range exts {
-			if p := filepath.Join(dir, bin+ext); runnable(p) {
-				return p
+	for _, bin := range append([]string{p.bin}, p.also...) {
+		for _, dir := range append(searchDirs(), p.dirs()...) {
+			if dir == "" {
+				continue
+			}
+			for _, ext := range exts {
+				if p := filepath.Join(dir, bin+ext); runnable(p) {
+					return p
+				}
 			}
 		}
 	}
