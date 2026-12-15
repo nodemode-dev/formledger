@@ -36,6 +36,8 @@ var Defs = []Def{
 	{Key: "stock.allow_negative", Kind: Bool, Default: "false"},
 	{Key: "purchasing.grni_account", Kind: Text, Default: "2140"},
 	{Key: "purchase.expense_account", Kind: Text, Default: "5100"},
+	{Key: providersKey, Kind: Text},
+	{Key: assistantKey, Kind: Text},
 }
 
 var byKey = func() map[string]Def {

@@ -210,7 +210,7 @@ func serve() int {
 		}
 	}
 
-	srv, err := server.Build(ctx, cfg, log, st, formledger.Dist(), instanceID)
+	srv, err := server.Build(ctx, cfg, log, st, formledger.Dist(), instanceID, keys, keyErr)
 	if err != nil {
 		log.Error("startup", "err", err)
 		return 1
