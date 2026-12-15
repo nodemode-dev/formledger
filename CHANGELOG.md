@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.19.0
+
+FormLedger comes to Android, gains an assistant with the AI provider of your choice, draws its own titlebar on Windows and Linux, and keeps every key in the system keychain or a properly sealed file.
+
+### New
+- **FormLedger for Android.** Android 14 and newer on 64-bit ARM: the same books and the same window as on the desktop, with the server running on the device. The layout follows the device: the desktop layout on a wide window with a mouse, touch-sized on tablets, one column on phones, with the full menu row always there. Exports, document PDFs and snapshots are saved through Android's save sheet, and Print uses Android's print service.
+- **The Assistant.** Choose a provider under Preferences, Assistant: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or any OpenAI-compatible service of your own, with its key and model. The Assistant tab in the agent dock answers with it and works through FormLedger's own commands, asking you before any that changes the books. It is off until the owner turns it on.
+- **More agents.** OpenCode and Ollama join Claude Code, Codex, Cursor and Antigravity in the agent dock, and Grok is now Grok Build. Programs that are not on your computer are listed under Not found with their Install button. OpenCode starts with FormLedger's tools already connected.
+- **Agents on Android.** The dock offers Ollama on a computer on your network by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux once Termux reports them, with the two setup steps shown when Termux needs them.
+- **Own titlebar on Windows and Linux.** The window draws one titlebar with the app icon, the menus, the title and the minimise, maximise and close buttons, drags from its empty space and resizes from every edge. On Linux, Preferences, Titlebar and View, Use the Desktop's Titlebar hand it back to your desktop.
+
+### Changed
+- **macOS keeps its menus in the menu bar only.** The Menus in Window option is gone; the View menu has Assistant in its place.
+- **Where keys are kept.** Provider keys go to the system keychain (macOS Keychain, Windows Credential Manager, a Linux Secret Service). Where there is none, they go to an encrypted file readable only by you, whose key lives in your config folder, never beside the file. On Android the ledger's own key is sealed with a key held by the Android Keystore; if Android cannot open it, FormLedger says so and does not start rather than make a new one.
+
 ## 0.18.0
 
 The agent dock's terminals open on Windows, and Claude Code's colours show in every dock tab.
