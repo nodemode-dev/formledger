@@ -53,6 +53,17 @@ Agents use the app through `./formledger cli mcp` (stdio MCP, in `internal/cli/m
 | `docs/BEHAVIOURS.md` | The behaviour manifest |
 | `formledger`, `formledger_oc_install`, `build_app` | Root scripts: run, install, build |
 | `NOTICE.md` | Ported files with donor version, and third-party components with licences |
+| `internal/formsecrets`, `internal/userfile` | The family's key store: system keychain first, else an AES-GCM file whose key lives in the user config folder, on Android the data key the app hands in |
+| `internal/providers` | The AI providers setting and the assistant's turn, owner's window only |
+| `android/`, `setup/build_android` | The Android app: the Kotlin shell and the build that cross-compiles the server for android/arm64 |
+
+## Sub-skills
+
+| Sub-skill | Read it when |
+| --- | --- |
+| `sub-skills/android/SUB-SKILL.md` | A change touches `android/`, `setup/build_android`, the key pipe or Android-only behaviour |
+| `sub-skills/providers/SUB-SKILL.md` | A change touches the providers, their keys or the assistant |
+| `sub-skills/menus/SUB-SKILL.md` | A change adds a command, a menu item or a shortcut, or touches the titlebar |
 
 The Go module path is `github.com/nodemode-ai/formledger`.
 
