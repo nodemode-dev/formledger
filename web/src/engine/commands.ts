@@ -35,7 +35,7 @@ export interface CommandSpec {
   risky?: boolean;
 }
 
-export type ShellCommandId = "app.home" | "app.preferences" | "view.dock" | "view.menus-in-window";
+export type ShellCommandId = "app.home" | "app.preferences" | "view.dock" | "view.assistant" | "view.desktop-titlebar";
 
 export interface ShellCommandSpec {
   id: ShellCommandId;
@@ -48,7 +48,8 @@ export const SHELL_COMMANDS: readonly ShellCommandSpec[] = [
   { id: "app.home", label: "Home", group: "Navigation", keys: [] },
   { id: "app.preferences", label: "Preferences", group: "FormLedger", keys: ["Mod+,"] },
   { id: "view.dock", label: "Agent dock", group: "View", keys: [] },
-  { id: "view.menus-in-window", label: "Menus in window", group: "View", keys: [] },
+  { id: "view.assistant", label: "Assistant", group: "View", keys: [] },
+  { id: "view.desktop-titlebar", label: "Use the desktop's titlebar", group: "View", keys: [] },
 ];
 
 export class Commands {

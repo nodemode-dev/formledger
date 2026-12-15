@@ -6,16 +6,18 @@ import { dismissToast, toast } from "./toast";
 import { mountAccount } from "./account";
 import { mountKeyNotice } from "./key-notice";
 import { mountHome } from "./home";
-import { attachDock, installAgent, IS_MAC, menusInWindow, setMenusInWindow, toggleDock } from "./prefs";
+import { attachDock, installAgent, toggleDock } from "./prefs";
+import { desktopTitlebar, mountTitlebar, setDesktopTitlebar, titlebarSettingShown } from "./titlebar";
 import { applyTheme, followSystem, setMode } from "./themes";
 import { hashFor, mountViews } from "./views";
 import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
-import { mountDock, reserveDock } from "../dock-adapter";
+import { mountDock, openAssistant, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
 import { watchTrafficLights } from "./traffic-lights";
 import { mountAgentBridge } from "./agent-bridge";
 import { scaleChord } from "./ui-scale";
+import { markForm, onAndroid, printOnAndroid } from "../android";
 
 const SERVER_TOAST = "server-health";
 
@@ -184,7 +186,7 @@ function bindCommands(engine: Engine): void {
     if (btn && !btn.disabled) btn.click();
     else toast({ tone: "info", message: "This screen has nothing to export. Open a list or a report first." });
   });
-  add("file.print", "Print", "File", () => window.print());
+  add("file.print", "Print", "File", () => (onAndroid() ? void printOnAndroid() : window.print()));
   add("file.snapshot", "Write snapshot", "File", () => void writeSnapshot(engine));
   add("nav.back", "Back", "View", () => history.back());
   add("nav.forward", "Forward", "View", () => history.forward());
@@ -199,25 +201,27 @@ function bindCommands(engine: Engine): void {
     "app.home": () => engine.commands.run("nav.home"),
     "app.preferences": () => prefsDialog?.open(),
     "view.dock": () => toggleDock(),
-    "view.menus-in-window": () => {
-      const on = !menusInWindow();
-      setMenusInWindow(on);
-      toast({ tone: "info", message: on ? "The menus move into the window when FormLedger starts again." : "The menus move to the macOS menu bar when FormLedger starts again." });
+    "view.assistant": () => openAssistant(),
+    "view.desktop-titlebar": () => {
+      const on = !desktopTitlebar();
+      void setDesktopTitlebar(on).then((ok) => {
+        if (!ok) toast({ tone: "danger", message: "FormLedger could not change its titlebar. Try again." });
+      });
     },
   };
   for (const spec of SHELL_COMMANDS) {
-    const macOnly = spec.id === "view.menus-in-window";
+    const linuxOnly = spec.id === "view.desktop-titlebar";
     engine.commands.register({
       id: spec.id,
       label: () => spec.label,
       group: () => spec.group,
       mutates: false,
-      enabled: () => inApp() && (!macOnly || IS_MAC),
-      hidden: () => macOnly && !IS_MAC,
+      enabled: () => inApp() && (!linuxOnly || titlebarSettingShown()),
+      hidden: () => linuxOnly && !titlebarSettingShown(),
       run: shell[spec.id],
     });
   }
-  for (const [kind, name] of [["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["grok", "Grok"]] as const) {
+  for (const [kind, name] of [["claude", "Claude Code"], ["codex", "Codex"], ["opencode", "OpenCode"], ["grok", "Grok Build"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["ollama", "Ollama"]] as const) {
     engine.commands.register({
       id: `dock.install.${kind}`,
       label: () => `Install ${name}`,
@@ -274,11 +278,13 @@ function mountShell(engine: Engine): void {
     return !!c && c.enabled?.() !== false;
   };
   mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
-  attachDock(mountDock(ref("dock-host")));
+  mountTitlebar(ref("menubar-host"));
+  attachDock(mountDock(ref("dock-host"), engine.commands, () => prefsDialog?.open("assistant")));
   prefsDialog = mountPrefsDialog(engine);
 }
 
 export function mountApp(engine: Engine): void {
+  markForm();
   reserveDock();
   watchTrafficLights();
   bindCommands(engine);
