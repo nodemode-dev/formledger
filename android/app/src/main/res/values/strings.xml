@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormLedger</string>
+    <string name="engine_failed">FormLedger could not start its server: %1$s</string>
+    <string name="engine_stopped">The FormLedger server stopped unexpectedly. Open FormLedger again to continue; your books are saved.</string>
+    <string name="webview_old">FormLedger needs a newer Android System WebView. Update it from the Play Store, then open FormLedger again.</string>
+    <string name="print_job">FormLedger</string>
+</resources>
