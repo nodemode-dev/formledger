@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -103,11 +104,21 @@ func serve() int {
 		return 2
 	}
 
+	stdin := bufio.NewReader(os.Stdin)
+	keys, keyErr := openKeys(cfg, stdin)
+	if keyErr != nil {
+		if cfg.KeyPipe {
+			log.Error("key store", "err", keyErr)
+			return 2
+		}
+		log.Warn("key store not opened; provider keys cannot be used in this run", "err", keyErr)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if cfg.Desktop() {
 		go func() {
-			_, _ = io.Copy(io.Discard, os.Stdin)
+			_, _ = io.Copy(io.Discard, stdin)
 			log.Info("the desktop app closed its pipe; stopping")
 			stop()
 		}()
@@ -155,7 +166,12 @@ func serve() int {
 			log.Warn(store.PlainCopyNote)
 		}
 	}
-	key, err := crypt.Load(cfg.DataDir, keyPath, store.HasData(cfg.DataDir))
+	var key *crypt.Key
+	if cfg.KeyPipe {
+		key, err = androidLedgerKey(keys, cfg.DataDir)
+	} else {
+		key, err = crypt.Load(cfg.DataDir, keyPath, store.HasData(cfg.DataDir))
+	}
 	if err != nil {
 		log.Error("encryption", "err", err)
 		return 2

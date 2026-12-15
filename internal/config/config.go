@@ -28,6 +28,7 @@ type Config struct {
 	HTTPAddr      string
 
 	DesktopKey string
+	KeyPipe    bool
 }
 
 type Var struct {
@@ -48,6 +49,7 @@ var Vars = []Var{
 	{"ACME_DIRECTORY", "https://acme-v02.api.letsencrypt.org/directory", "ACME directory URL; point it at a staging or private CA to test"},
 	{"HTTP_ADDR", ":80", "with ACME on, the plain HTTP listener that answers challenges and redirects to HTTPS"},
 	{"DESKTOP", "", "set to 1 by the desktop app for the server it starts: the server makes a key at start and gives it once to the app's window, and stays on this computer. Leave unset"},
+	{"KEY_PIPE", "", "set to 1 by the Android app with FORMLEDGER_DESKTOP: the first line of standard input is the key store's data key, which also seals the ledger's at-rest key. Leave unset"},
 }
 
 func Load() (Config, error) {
@@ -65,6 +67,10 @@ func Load() (Config, error) {
 	}
 	if get("DESKTOP") == "1" {
 		c.DesktopKey = windowKey()
+	}
+	c.KeyPipe = get("KEY_PIPE") == "1"
+	if c.KeyPipe && c.DesktopKey == "" {
+		return c, errors.New(EnvPrefix + "KEY_PIPE is only for the app that starts the server with " + EnvPrefix + "DESKTOP=1")
 	}
 	for _, d := range strings.Split(get("ACME_DOMAINS"), ",") {
 		if d = strings.ToLower(strings.TrimSpace(d)); d != "" {
