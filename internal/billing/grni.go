@@ -17,7 +17,7 @@ const (
 )
 
 func (s *Service) grniCode(ctx context.Context) (string, error) {
-	set, err := settings.New(ctx, s.st, nil)
+	set, err := settings.New(ctx, s.st)
 	if err != nil {
 		return "", err
 	}

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nodemode-ai/formledger/internal/secrets"
 	"github.com/nodemode-ai/formledger/internal/store"
 )
 
@@ -19,7 +18,6 @@ const (
 	Text Kind = iota
 	Bool
 	Int
-	Secret
 	Enum
 )
 
@@ -48,20 +46,15 @@ var byKey = func() map[string]Def {
 	return m
 }()
 
-const SecretSet = "\x00set"
-
-func IsSecret(key string) bool { return byKey[key].Kind == Secret }
-
 type Service struct {
 	st    *store.Store
-	box   *secrets.Box
 	mu    sync.RWMutex
 	value map[string]string
 	subs  []func(keys []string)
 }
 
-func New(ctx context.Context, st *store.Store, box *secrets.Box) (*Service, error) {
-	s := &Service{st: st, box: box, value: map[string]string{}}
+func New(ctx context.Context, st *store.Store) (*Service, error) {
+	s := &Service{st: st, value: map[string]string{}}
 	rows, err := st.R.QueryContext(ctx, "SELECT key, value FROM settings")
 	if err != nil {
 		return nil, err
@@ -87,13 +80,6 @@ func (s *Service) raw(key string) (string, bool) {
 func (s *Service) Get(key string) string {
 	d, known := byKey[key]
 	if v, ok := s.raw(key); ok {
-		if d.Kind == Secret {
-			plain, err := s.box.Unseal(v)
-			if err != nil {
-				return ""
-			}
-			return plain
-		}
 		return v
 	}
 	if known && d.Env != "" {
@@ -125,14 +111,6 @@ func (s *Service) Snapshot(prefixes ...string) map[string]string {
 	out := map[string]string{}
 	for _, d := range Defs {
 		if !matches(d.Key, prefixes) {
-			continue
-		}
-		if d.Kind == Secret {
-			if s.Get(d.Key) != "" {
-				out[d.Key] = SecretSet
-			} else {
-				out[d.Key] = ""
-			}
 			continue
 		}
 		out[d.Key] = s.Get(d.Key)
@@ -191,13 +169,6 @@ func (s *Service) Set(ctx context.Context, changes map[string]string) error {
 		d, ok := byKey[key]
 		if !ok {
 			return &FieldError{key, "unknown setting"}
-		}
-		if d.Kind == Secret {
-			if v == SecretSet {
-				continue
-			}
-			stored[key] = s.box.Seal(strings.TrimSpace(v))
-			continue
 		}
 		n, err := normalize(d, v)
 		if err != nil {
