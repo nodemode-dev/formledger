@@ -417,3 +417,11 @@ The family's `ui_scale.rs`, copied unchanged: the interface size is the web view
 - logged: v0.17.0 · 2026-12-11 (EST)
 
 FormLedger had its own zoom: the View menu's Zoom In, Zoom Out and Actual Size stepped `set_zoom` through `ZOOM_STEPS` held in managed state, never saved, so every start was 100% again. With the family interface size in place, two zooms would fight (the menu's step would be overwritten on the next page load by the saved size), so the old one is gone and the first macOS menu's three items send `cmd:view.zoomIn`, `cmd:view.zoomOut` and `cmd:view.zoomReset` to the page like every other `cmd:` item. Nothing was saved before, so there is no old value to carry over. Removed: `pub struct Zoom(pub Mutex<f64>);`, `const ZOOM_STEPS: [f64; 9] = [0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75];`, `fn step`, `fn apply_zoom`, the `#[tauri::command] pub fn zoom`, the `"zoom:in" | "zoom:out" | "zoom:reset"` menu arm, `.manage(menu::Zoom(Mutex::new(1.0)))`, `menu::zoom` from `invoke_handler`, `"zoom"` from the app manifest and `allow-zoom` from the capability.
+
+### src-tauri/src/titlebar.rs · decorated, script, titlebar_set
+
+- refers-to: src-tauri/src/titlebar.rs :: desktop_titlebar, decorated, script, titlebar_get, titlebar_set; src-tauri/src/main.rs :: open_main; src-tauri/capabilities/main.json; src-tauri/src/menu.rs :: View
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+Form.md 0.68.0's titlebar module with FormLedger's names. The main window is built with `decorations(titlebar::decorated(..))`: true on macOS (traffic lights, overlay title bar as before) and on Linux when `titlebar.json` in the app config folder says `{"desktop":true}`, false otherwise, so the choice applies when the window is built, not after load. The initialization script tells the page the mode and whether the setting exists; `titlebar_set` writes the file, flips the decorations at once and records the mode in session storage so a reload keeps the mode just chosen. The capability adds `start-resize-dragging` and `is-maximized` for the page's own edges and the maximise or restore button. The macOS View menu's Menus in Window item is now Assistant.

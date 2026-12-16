@@ -17,6 +17,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/dock"
 	"github.com/nodemode-ai/formledger/internal/export"
 	"github.com/nodemode-ai/formledger/internal/fiscal"
+	"github.com/nodemode-ai/formledger/internal/formsecrets"
 	"github.com/nodemode-ai/formledger/internal/invoicing"
 	"github.com/nodemode-ai/formledger/internal/items"
 	"github.com/nodemode-ai/formledger/internal/journal"
@@ -25,6 +26,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/paymentsmade"
 	"github.com/nodemode-ai/formledger/internal/posting"
 	"github.com/nodemode-ai/formledger/internal/printout"
+	"github.com/nodemode-ai/formledger/internal/providers"
 	"github.com/nodemode-ai/formledger/internal/purchase"
 	"github.com/nodemode-ai/formledger/internal/purchaseflow"
 	"github.com/nodemode-ai/formledger/internal/receivables"
@@ -45,7 +47,7 @@ type Server struct {
 	Modules []app.Module
 }
 
-func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.Store, dist fs.FS, instanceID string) (*Server, error) {
+func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.Store, dist fs.FS, instanceID string, keys *formsecrets.Store, keyErr error) (*Server, error) {
 	s := &Server{}
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, InstanceID: instanceID,
@@ -73,6 +75,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		payables.Module(accounts),
 		paymentsmade.Module(accounts),
 		posting.Module(st, accounts),
+		providers.Module(providers.New(keys, keyErr), accounts),
 		purchase.Module(accounts),
 		purchaseflow.Module(st, accounts),
 		receivables.Module(accounts),

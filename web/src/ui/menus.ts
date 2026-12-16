@@ -1,6 +1,7 @@
 import "../styles/menu.css";
 import { MAC, MenuBar, isCommand, isSub, keyParts, type MenuCommand, type MenuDef, type MenuHost, type MenuItem } from "./menu";
-import { NativeMenus, inTauri, menusInWindow, nativeMenusPossible, wantsNativeMenus } from "./native-menu";
+import { NativeMenus, inTauri, wantsNativeMenus } from "./native-menu";
+import { desktopTitlebar } from "./titlebar";
 import { zoomIn, zoomOut, zoomReset } from "./ui-scale";
 
 const go = (view: string, label: string): MenuCommand => ({ id: `go.${view}`, label });
@@ -69,7 +70,8 @@ export const MENUS: MenuDef[] = [
       { id: "shell.toggleSidebar", label: "Toggle Sidebar", keys: "Mod+\\" },
       { id: "shell.theme.toggle", label: "Toggle Dark Mode", keys: "Mod+Shift+L" },
       { id: "view.dock", label: "Agent Dock", keys: "Mod+J" },
-      { id: "view.menus-in-window", label: "Menus in Window", check: true, on: "mac" },
+      { id: "view.assistant", label: "Assistant" },
+      { id: "view.desktop-titlebar", label: "Use the Desktop's Titlebar", check: true, on: "other" },
       "-",
       { id: "nav.back", label: "Back", keys: "Mod+[" },
       { id: "nav.forward", label: "Forward", keys: "Mod+]" },
@@ -222,10 +224,9 @@ export function mountMenus(host: HTMLElement, run: (id: string) => void, isEnabl
     enabled: (id) => {
       const s = SHELL[id];
       if (s) return s.enabled();
-      if (id === "view.menus-in-window") return nativeMenusPossible() && allowed(id);
       return allowed(id);
     },
-    checked: (id) => id === "view.menus-in-window" && menusInWindow(),
+    checked: (id) => id === "view.desktop-titlebar" && desktopTitlebar(),
   };
   const inWindow = (): void => {
     new MenuBar(host, menuHost, MENUS);
@@ -234,13 +235,8 @@ export function mountMenus(host: HTMLElement, run: (id: string) => void, isEnabl
   if (wantsNativeMenus()) {
     if (!host.classList.contains("fl-menubar")) host.classList.add("fl-menubar");
     host.hidden = true;
-    void new NativeMenus(menuHost, () => MENUS).build().catch(() => {
-      document.documentElement.setAttribute("data-menus", "window");
-      host.hidden = false;
-      inWindow();
-    });
+    void new NativeMenus(menuHost, () => MENUS).build().catch(() => bindKeys(menuHost));
     return;
   }
   inWindow();
-  if (nativeMenusPossible()) void new NativeMenus(menuHost, () => MENUS, true).build().catch(() => undefined);
 }

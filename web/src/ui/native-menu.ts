@@ -1,28 +1,8 @@
 import { MAC, isCommand, isSub, keyParts, trimMenu, type MenuDef, type MenuHost, type MenuItem } from "./menu";
 
-export const MENUS_IN_WINDOW_KEY = "formledger.menusInWindow";
-
 export const inTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
-export function menusInWindow(): boolean {
-  try {
-    return localStorage.getItem(MENUS_IN_WINDOW_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function setMenusInWindow(on: boolean): void {
-  try {
-    localStorage.setItem(MENUS_IN_WINDOW_KEY, on ? "1" : "0");
-  } catch {
-    return;
-  }
-}
-
-export const nativeMenusPossible = (): boolean => inTauri() && MAC;
-
-export const wantsNativeMenus = (): boolean => nativeMenusPossible() && !menusInWindow();
+export const wantsNativeMenus = (): boolean => inTauri() && MAC;
 
 const NAMES: Record<string, string> = {
   Mod: "CmdOrCtrl",
@@ -77,7 +57,6 @@ export const PREDEFINED: Record<string, string> = {
   "window.front": "BringAllToFront",
 };
 
-const MINIMAL = new Set(["app.about", "app.services", "app.hide", "app.hideOthers", "app.showAll", "app.quit", "window.close"]);
 
 type Api = typeof import("@tauri-apps/api/menu");
 interface Live {
@@ -95,7 +74,6 @@ export class NativeMenus {
   constructor(
     private readonly host: MenuHost,
     private readonly menus: () => MenuDef[],
-    private readonly minimal = false,
   ) {
     for (const ev of ["pointerup", "keyup", "focusin", "focusout", "hashchange"] as const)
       window.addEventListener(ev, () => {
@@ -155,7 +133,7 @@ export class NativeMenus {
       const top: unknown[] = [];
       for (const def of this.menus()) {
         const raw = typeof def.items === "function" ? def.items() : def.items;
-        const list = trimMenu(this.minimal ? keepMinimal(raw) : raw, true);
+        const list = trimMenu(raw, true);
         if (!list.length) continue;
         const items = (await Promise.all(list.map(make))).filter(Boolean);
         top.push(await api.Submenu.new({ text: def.label, items: items as never[] }));
@@ -163,7 +141,7 @@ export class NativeMenus {
       const menu = await api.Menu.new({ items: top as never[] });
       await menu.setAsAppMenu();
       this.live = live;
-      if (!this.minimal) document.documentElement.classList.add("has-native-menus");
+      document.documentElement.classList.add("has-native-menus");
     } finally {
       this.building = false;
       if (this.again) {
@@ -183,13 +161,4 @@ export class NativeMenus {
       }
     }, 150);
   }
-}
-
-function keepMinimal(items: MenuItem[]): MenuItem[] {
-  const out: MenuItem[] = [];
-  for (const i of items) {
-    if (i === "-") out.push(i);
-    else if (isCommand(i) && (MINIMAL.has(i.id) || (PREDEFINED[i.id] !== undefined && i.on !== "window"))) out.push(i);
-  }
-  return out;
 }

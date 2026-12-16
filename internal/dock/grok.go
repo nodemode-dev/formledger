@@ -33,7 +33,7 @@ func mcpServers(path string) (map[string]any, map[string]any, error) {
 	}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &current); err != nil {
-			return nil, nil, errors.New(path + " is not valid JSON, so the Grok tab's FormLedger entry was not added to it")
+			return nil, nil, errors.New(path + " is not valid JSON, so the Grok Build tab's FormLedger entry was not added to it")
 		}
 	}
 	servers, _ := current["mcpServers"].(map[string]any)
@@ -64,7 +64,7 @@ func grokConfig(dataDir, url, token string) (string, error) {
 		return "", err
 	}
 	servers[tabServer] = map[string]any{"type": "stdio", "command": exe, "args": []string{"cli", "mcp"},
-		"env": map[string]string{config.EnvPrefix + "URL": url, config.EnvPrefix + "TOKEN": token, config.EnvPrefix + "AGENT": "Grok"}}
+		"env": map[string]string{config.EnvPrefix + "URL": url, config.EnvPrefix + "TOKEN": token, config.EnvPrefix + "AGENT": "Grok Build"}}
 	current["mcpServers"] = servers
 	raw, err := json.MarshalIndent(current, "", "  ")
 	if err != nil {

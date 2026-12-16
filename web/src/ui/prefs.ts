@@ -4,6 +4,8 @@ import type { IconName } from "./icons";
 import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEMES } from "./themes";
 import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
+import { desktopTitlebar, setDesktopTitlebar, TITLEBAR_EVENT, titlebarSettingShown } from "./titlebar";
+import { assistantPrefs } from "./prefs-assistant";
 import "../styles/prefs.css";
 
 export interface DockControl {
@@ -11,35 +13,6 @@ export interface DockControl {
   open(): void;
   close(): void;
   install(kind: string): void;
-}
-
-export const MENUS_IN_WINDOW_KEY = "formledger.menusInWindow";
-
-export const IS_MAC = /Mac/.test(navigator.platform);
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-export function menusInWindow(): boolean {
-  return read(MENUS_IN_WINDOW_KEY) === "1";
-}
-
-export function setMenusInWindow(on: boolean): void {
-  write(MENUS_IN_WINDOW_KEY, on ? "1" : "0");
-  document.dispatchEvent(new CustomEvent("formledger:menus-in-window", { detail: { on } }));
 }
 
 let dock: DockControl | null = null;
@@ -174,13 +147,22 @@ function desktopEntry(): HTMLElement {
   return el;
 }
 
-function menus(): HTMLElement[] {
-  const row = switchRow("Show the menus in the window instead of the macOS menu bar", (on) => setMenusInWindow(on));
-  row.box.checked = menusInWindow();
-  document.addEventListener("formledger:menus-in-window", () => {
-    if (row.box.checked !== menusInWindow()) row.box.checked = menusInWindow();
+function titlebar(): HTMLElement[] {
+  const fail = note("FormLedger could not change its titlebar. Try again.");
+  fail.hidden = true;
+  const row = switchRow("Use the desktop's titlebar", (on) => {
+    fail.hidden = true;
+    void setDesktopTitlebar(on).then((ok) => {
+      if (ok) return;
+      row.box.checked = !on;
+      fail.hidden = false;
+    });
   });
-  return [group("Menus", row.el, note("FormLedger uses the macOS menu bar at the top of the screen. With this on, the same menus sit at the top of the window instead. The change applies when FormLedger starts again."))];
+  row.box.checked = desktopTitlebar();
+  document.addEventListener(TITLEBAR_EVENT, () => {
+    if (row.box.checked !== desktopTitlebar()) row.box.checked = desktopTitlebar();
+  });
+  return [group("Titlebar", row.el, note("FormLedger draws its own titlebar with the menus, the title and the window buttons. With this on, your desktop draws the titlebar and the menus sit in a row under it. FormLedger remembers the choice and uses it each time the window opens."), fail)];
 }
 
 function agents(): HTMLElement[] {
@@ -235,8 +217,9 @@ function about(engine: Engine): HTMLElement[] {
 export function prefSections(engine: Engine): Section[] {
   const all: Section[] = [
     { id: "appearance", title: "Appearance", icon: "sun", body: appearance() },
-    { id: "menus", title: "Menus in Window", icon: "layers", body: menus(), hidden: !IS_MAC },
+    { id: "titlebar", title: "Titlebar", icon: "layers", body: titlebar(), hidden: !titlebarSettingShown() },
     { id: "agents", title: "Agents", icon: "monitor", body: agents() },
+    { id: "assistant", title: "Assistant", icon: "quote", body: assistantPrefs() },
     { id: "security", title: "Security", icon: "lock", body: security(engine) },
     { id: "about", title: "About", icon: "info", body: about(engine) },
   ];

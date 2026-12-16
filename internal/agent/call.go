@@ -24,7 +24,7 @@ const (
 )
 
 var (
-	blockedPrefixes = []string{"/api/auth/", "/api/setup", "/api/desktop/", "/api/account/claim", "/api/me/tokens", "/api/me/key-backed-up", "/api/terminal", "/api/agent", "/api/live"}
+	blockedPrefixes = []string{"/api/auth/", "/api/setup", "/api/desktop/", "/api/account/claim", "/api/me/tokens", "/api/me/key-backed-up", "/api/terminal", "/api/agent", "/api/live", "/api/providers", "/api/assistant"}
 	inviteAccept    = regexp.MustCompile(`^/api/invites/[^/]+/accept$`)
 	blockedCommands = map[string]bool{"session.setup": true, "session.login": true, "session.unlock": true, "invite.accept": true, "account.claim": true, "tokens.create": true, "tokens.revoke": true}
 	riskyCommands   = map[string]bool{"invites.create": true, "invites.revoke": true, "account.lock": true, "session.logout": true, "app.quit": true, "window.close": true, "app.reload": true}
@@ -160,7 +160,7 @@ func (m *module) call(w http.ResponseWriter, r *http.Request, p *policy.Principa
 		return httpx.Fail(http.StatusBadRequest, "bad_path", "path must be an /api/ route without a query string; pass query separately (see ledger_routes)")
 	}
 	if blocked(path) {
-		return httpx.Fail(http.StatusForbidden, "agent_blocked", "agents may not call "+path+": sign-in, tokens, terminals and claiming stay with the person at the window")
+		return httpx.Fail(http.StatusForbidden, "agent_blocked", "agents may not call "+path+": sign-in, tokens, terminals, AI provider keys and claiming stay with the person at the window")
 	}
 	if p.ReadOnly && httpx.IsUnsafe(in.Method) {
 		return httpx.ErrReadOnly

@@ -60,3 +60,24 @@
   overflow: visible;
   white-space: normal;
 }
+
+.fl-own-mark { display: contents; }
+.ft-dock .fl-own { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: start; gap: var(--space-3); block-size: 100%; box-sizing: border-box; padding: var(--space-4); overflow: auto; }
+.ft-dock .fl-own p { margin: 0; }
+.ft-dock .fl-own-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ft-dock .fl-own-log { display: grid; align-content: start; gap: var(--space-2); min-block-size: 0; overflow: auto; user-select: text; -webkit-user-select: text; }
+.ft-dock .fl-own-line { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-1); color: var(--text-primary); font-size: var(--fs-13); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ft-dock .fl-own-line.is-you { background: var(--accent-wash); }
+.ft-dock .fl-own-line.is-did { background: transparent; color: var(--text-secondary); font-size: var(--fs-12); }
+.ft-dock .fl-own-line.is-fail { background: transparent; color: var(--danger-text); font-size: var(--fs-12); }
+.ft-dock .fl-own-approve { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-13); }
+.ft-dock .fl-own-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
+.ft-dock .fl-own-ask[hidden] { display: none; }
+.ft-dock .fl-own-ask textarea { resize: none; }
+.ft-dock .fl-own-address { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+.ft-dock .fl-own-address label { grid-column: 1 / -1; font-size: var(--fs-12); }
+.ft-dock .fl-own-list { display: grid; align-content: start; gap: var(--space-2); }
+.ft-dock .fl-own-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: var(--ctl); }
+.ft-dock .fl-own-row[hidden], .ft-dock .fl-own-steps[hidden] { display: none; }
+.ft-dock .fl-own-steps { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-4); }
+.ft-dock .fl-own-steps code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-11); }

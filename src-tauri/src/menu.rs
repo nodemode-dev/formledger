@@ -94,7 +94,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(app, "cmd:shell.toggleSidebar", "Toggle Sidebar", Some("CmdOrCtrl+\\"))?)
         .item(&item(app, "cmd:shell.theme.toggle", "Toggle Dark Mode", Some("CmdOrCtrl+Shift+L"))?)
         .item(&item(app, "cmd:view.dock", "Agent Dock", Some("CmdOrCtrl+J"))?)
-        .item(&item(app, "cmd:view.menus-in-window", "Menus in Window", None)?)
+        .item(&item(app, "cmd:view.assistant", "Assistant", None)?)
         .separator()
         .item(&item(app, "cmd:nav.back", "Back", Some("CmdOrCtrl+["))?)
         .item(&item(app, "cmd:nav.forward", "Forward", Some("CmdOrCtrl+]"))?)

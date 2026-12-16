@@ -190,3 +190,101 @@
   margin: var(--space-1) var(--space-2);
   background: color-mix(in srgb, var(--text-primary) 12%, transparent);
 }
+
+.fl-titlebar__icon,
+.fl-titlebar__title,
+.fl-titlebar__controls,
+.fl-titlebar-edges {
+  display: none;
+}
+
+:root[data-titlebar="own"] {
+  --fl-menubar-h: 32px;
+}
+
+:root[data-titlebar="own"][data-screen="app"] .fl-menubar-host {
+  padding-inline: var(--space-2) 0;
+  user-select: none;
+}
+
+:root[data-titlebar="own"] .fl-titlebar__icon {
+  display: block;
+  flex: none;
+  margin-inline-end: var(--space-2);
+}
+
+:root[data-titlebar="own"] .fl-titlebar__title {
+  display: block;
+  position: absolute;
+  inset-inline: 30%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:root[data-titlebar="own"] .fl-titlebar__controls {
+  display: flex;
+  align-self: stretch;
+  margin-inline-start: auto;
+}
+
+.fl-titlebar__btn {
+  display: grid;
+  place-items: center;
+  inline-size: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.fl-titlebar__btn:hover,
+.fl-titlebar__btn:focus-visible {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.fl-titlebar__btn--close:hover,
+.fl-titlebar__btn--close:focus-visible {
+  background: var(--danger-fill);
+  color: var(--text-on-accent);
+}
+
+:root[data-titlebar="own"]:not([data-maximized]) .fl-titlebar-edges {
+  display: block;
+}
+
+.fl-titlebar-edge {
+  position: fixed;
+  z-index: var(--z-taskbar);
+}
+
+.fl-titlebar-edge[data-dir="North"] { inset: 0 6px auto; block-size: 4px; cursor: n-resize; }
+.fl-titlebar-edge[data-dir="South"] { inset: auto 6px 0; block-size: 4px; cursor: s-resize; }
+.fl-titlebar-edge[data-dir="East"] { inset: 6px 0 6px auto; inline-size: 4px; cursor: e-resize; }
+.fl-titlebar-edge[data-dir="West"] { inset: 6px auto 6px 0; inline-size: 4px; cursor: w-resize; }
+.fl-titlebar-edge[data-dir="NorthEast"] { inset: 0 0 auto auto; inline-size: 6px; block-size: 6px; cursor: ne-resize; }
+.fl-titlebar-edge[data-dir="NorthWest"] { inset: 0 auto auto 0; inline-size: 6px; block-size: 6px; cursor: nw-resize; }
+.fl-titlebar-edge[data-dir="SouthEast"] { inset: auto 0 0 auto; inline-size: 6px; block-size: 6px; cursor: se-resize; }
+.fl-titlebar-edge[data-dir="SouthWest"] { inset: auto auto 0 0; inline-size: 6px; block-size: 6px; cursor: sw-resize; }
+
+:root[data-titlebar="menus"][data-screen="app"] .fl-menubar-host {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+:root[data-titlebar="menus"]:is([data-form="tablet"], [data-form="phone"]) {
+  --fl-menubar-h: 44px;
+}
+
+:root[data-titlebar="menus"]:is([data-form="tablet"], [data-form="phone"]) .fl-menu-btn {
+  block-size: 40px;
+  padding-inline: var(--space-3);
+  font-size: var(--fs-14);
+}

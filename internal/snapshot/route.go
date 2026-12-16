@@ -1,9 +1,11 @@
 package snapshot
 
 import (
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"sync"
 	"time"
@@ -65,5 +67,23 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		httpx.JSON(w, http.StatusCreated, out)
 		return nil
 	}))
+	r.HandleFunc("GET /api/snapshot/{file}", m.auth.Require(policy.SettingsManage, func(w http.ResponseWriter, req *http.Request, _ *policy.Principal) error {
+		name := req.PathValue("file")
+		if !snapshotName.MatchString(name) {
+			return httpx.ErrNotFound
+		}
+		f, err := os.Open(filepath.Join(d.Config.DataDir, "snapshots", name))
+		if err != nil {
+			return httpx.ErrNotFound
+		}
+		defer f.Close()
+		w.Header().Set("Content-Type", "application/vnd.sqlite3")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = io.Copy(w, f)
+		return nil
+	}))
 	return nil
 }
+
+var snapshotName = regexp.MustCompile(`^formledger-snapshot-\d{4}-\d{2}-\d{2}-\d{6}\.sqlite$`)

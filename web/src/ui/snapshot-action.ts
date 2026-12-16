@@ -1,5 +1,7 @@
 import { ApiError, type Engine } from "../engine";
 import { toast } from "./toast";
+import { onAndroid } from "../android";
+import { deliverFile } from "./save-file";
 
 interface Written {
   file: string;
@@ -19,6 +21,12 @@ export async function writeSnapshot(engine: Engine): Promise<void> {
   running = true;
   try {
     const w = await engine.api.call<Written>("POST", "/api/snapshot");
+    if (onAndroid()) {
+      const res = await fetch(`/api/snapshot/${encodeURIComponent(w.file)}`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) throw new Error("The snapshot was written but could not be handed to the save sheet. Try again.");
+      await deliverFile(await res.blob(), w.file);
+      return;
+    }
     toast({
       id: ID,
       tone: "success",

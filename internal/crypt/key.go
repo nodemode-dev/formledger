@@ -84,20 +84,24 @@ func Encrypted(dataDir string) bool {
 }
 
 func Load(dataDir, keyFile string, hasData bool) (*Key, error) {
-	metaPath := filepath.Join(dataDir, MetaFile)
-	raw, err := os.ReadFile(metaPath)
-	exists := err == nil
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
 	if keyFile == "" {
-		if exists {
+		if Encrypted(dataDir) {
 			return nil, ErrLocked
 		}
 		return nil, nil
 	}
 	k, err := ReadKey(keyFile)
 	if err != nil {
+		return nil, err
+	}
+	return Use(dataDir, k, hasData)
+}
+
+func Use(dataDir string, k *Key, hasData bool) (*Key, error) {
+	metaPath := filepath.Join(dataDir, MetaFile)
+	raw, err := os.ReadFile(metaPath)
+	exists := err == nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	if exists {

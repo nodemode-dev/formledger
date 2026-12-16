@@ -226,3 +226,11 @@ Verbatim from the donor. No entries.
 - logged: v0.13.0 · 2026-11-27
 
 A top-level command rather than `cli`, because it needs no server and no token: it only writes the embedded template as a `.ftxt` file (`--out FILE`, `-` for standard output, default `formledger-invoice.ftxt` in the current folder) and says to open it in FormTxt with File > Open or import file. Errors exit 2 like an unknown command.
+
+### cmd/formledger/keys.go · openKeys, androidLedgerKey
+
+- refers-to: cmd/formledger/keys.go :: openKeys, androidLedgerKey; cmd/formledger/main.go :: serve; internal/config/config.go :: KeyPipe; internal/crypt/key.go :: Use
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+The key store opens before anything reads a key. On the desktop it is `formsecrets.New("formledger", data, nil, "")`; when it cannot open the server still runs and says provider keys cannot be used this run. `FORMLEDGER_KEY_PIPE=1`, which only the Android app sets and only with `FORMLEDGER_DESKTOP=1`, means the first line of standard input is the 32-byte data key in hex that `SecretKey.kt` unwrapped with the Android Keystore key; a missing or malformed line stops the start with exit 2 and a plain sentence, and no key is ever made in its place. The rest of standard input stays the lifeline the desktop app already uses: when the app closes it, the server stops. On Android the ledger's at-rest key does not live in a file at all: it is the key store entry `ledger-database-key`, sealed with that data key, made once while the data folder holds no ledger. A ledger that exists without that entry, or a sealed file that does not open with the key handed in, stops the start; nothing is replaced. `crypt.Load` now reads the key file and hands it to `crypt.Use`, which holds the old check against `encryption.json`, so both paths keep the same wrong-key and plain-ledger refusals.

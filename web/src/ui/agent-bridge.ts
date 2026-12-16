@@ -3,7 +3,7 @@ import type { Engine } from "../engine";
 import { registerAgentCommands } from "../engine/agent";
 import { WINDOW_ID } from "../engine/session";
 import { shellEntries } from "./menus";
-import { dockShown, menusInWindow, setDockShown, setMenusInWindow, IS_MAC } from "./prefs";
+import { dockShown, setDockShown } from "./prefs";
 import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEME_CHOICES, type ThemePref } from "./themes";
 import { toast } from "./toast";
 
@@ -44,25 +44,23 @@ function registerShell(engine: Engine, inApp: () => boolean): void {
     if (engine.commands.get(s.id)) continue;
     engine.commands.register({ id: s.id, label: () => s.label, group: () => SHELL_GROUP[s.id.split(".")[0] ?? ""] ?? "Window", mutates: false, risky: SHELL_RISKY.has(s.id), enabled: () => inApp() && s.enabled(), run: () => s.run() });
   }
-  const prefs = () => ({ theme: readTheme(), accent: readAccent(), dock: dockShown(), ...(IS_MAC ? { menusInWindow: menusInWindow() } : {}), themes: THEME_CHOICES.map(([id]) => id), accents: ACCENTS.map((a) => a.id) });
+  const prefs = () => ({ theme: readTheme(), accent: readAccent(), dock: dockShown(), themes: THEME_CHOICES.map(([id]) => id), accents: ACCENTS.map((a) => a.id) });
   engine.commands.register({ id: "prefs.get", label: () => "Read the preferences", group: () => "Preferences", mutates: false, run: prefs });
   engine.commands.register({
     id: "prefs.set",
     label: () => "Change the preferences",
     group: () => "Preferences",
-    description: "Theme, accent, the agent dock and, on macOS, menus in the window. The app lock is account.lock.",
+    description: "Theme, accent and the agent dock. The app lock is account.lock.",
     mutates: false,
     params: {
       theme: { type: "string", enum: THEME_CHOICES.map(([id]) => id) },
       accent: { type: "string", enum: ACCENTS.map((a) => a.id) },
       dock: { type: "boolean" },
-      ...(IS_MAC ? { menusInWindow: { type: "boolean" as const } } : {}),
     },
     run: (p) => {
       if (typeof p?.theme === "string") setTheme(p.theme as ThemePref);
       if (typeof p?.accent === "string") setAccent(p.accent);
       if (typeof p?.dock === "boolean") setDockShown(p.dock);
-      if (IS_MAC && typeof p?.menusInWindow === "boolean") setMenusInWindow(p.menusInWindow);
       return prefs();
     },
   });

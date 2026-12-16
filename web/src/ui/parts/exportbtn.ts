@@ -1,6 +1,7 @@
 import { h, setAttr } from "../dom";
 import { iconNode } from "../icons";
 import { toast } from "../toast";
+import { deliverFile } from "../save-file";
 
 export interface ExportSpec {
   name: string;
@@ -49,12 +50,7 @@ export function mountExport(actions: HTMLElement, spec: ExportSpec): HTMLButtonE
         toast({ id: "export", tone: "danger", message: await failure(res) });
         return;
       }
-      const url = URL.createObjectURL(await res.blob());
-      const a = h("a", { attrs: { href: url, download: fileName(res, spec.name), hidden: "" } });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await deliverFile(await res.blob(), fileName(res, spec.name));
     } finally {
       busy = false;
       btn.disabled = false;

@@ -20,6 +20,7 @@ import { lookup, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { toast } from "../toast";
+import { deliverFile } from "../save-file";
 import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
 import { mountPicker, type PickerHandle } from "../parts/picker";
 import type { ViewContext, ViewDef } from "../views";
@@ -387,12 +388,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
         return;
       }
       const m = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "");
-      const url = URL.createObjectURL(await res.blob());
-      const a = h("a", { attrs: { href: url, download: m?.[1] ?? `${doc.number || doc.kind}.pdf`, hidden: "" } });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await deliverFile(await res.blob(), m?.[1] ?? `${doc.number || doc.kind}.pdf`);
     } finally {
       printing = false;
       printBtn.disabled = !doc;

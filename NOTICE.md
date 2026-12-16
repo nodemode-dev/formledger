@@ -12,6 +12,9 @@ A file brought over from another Form repository gets a row here with its source
 | FormVis 2.9.0 (`nodemode-dev/formvis`), the shared dock module 2.2.1 | Apache-2.0 | Since 0.15.0: `web/src/dock/` (written out by hand, byte for byte the module's TypeScript and `dock.css`), with FormLedger's own `web/src/dock-adapter.ts`, `web/src/styles/dock-tokens.css` and `web/src/styles/terminal.css`; `internal/dock/` is a Go rewrite of the terminal, agent program and status routes of FormVis's `backend/app/routers/terminal.py`, `services/terminal.py` and `services/agent_programs.py` |
 | FormVis 2.10.1 (`nodemode-dev/formvis`) | Apache-2.0 | Since 0.17.0: `src-tauri/src/system_wayland.rs`, with the opt-out variable and message renamed for FormLedger |
 | The Form apps' shared desktop shell files, suite release of December 2026 | Apache-2.0 | Since 0.17.0: `src-tauri/src/desktop_entry.rs`, `src-tauri/src/ui_scale.rs` and `web/src/ui/ui-scale.ts`, unchanged |
+| FormNET 0.13.0 (`nodemode-dev/formNET`) | Apache-2.0 | Since 0.19.0: `internal/formsecrets/formsecrets.go`, the family's key store in Go, unchanged but for its import path, and `internal/userfile/` (`Write` and `Create`; the Windows access-list check left out); `internal/providers/providers.go` and `chat.go`, the setting read from FormLedger's settings table; `web/src/android.ts`, `web/src/ui/dock-tabs.ts` and the Android shell in `android/` with `setup/build_android`, renamed and cut to what FormLedger needs; the shared dock module 2.4.0's `agents.ts`, `dock.ts`, `dock.css`, `icons.ts` and `strings.ts`, unchanged |
+| form.md 0.68.0 (`nodemode-dev/form.md`) | Apache-2.0 | Since 0.19.0: `src-tauri/src/titlebar.rs`, renamed |
+| The Form apps' shared Android files, suite sprint of December 2026 | Apache-2.0 | Since 0.19.0: `android/app/src/main/java/ai/nodemode/formledger/SecretKey.kt`, `Termux.kt` and `EngineProvider.kt`, unchanged but for the package line |
 
 ## Third-party software
 
@@ -34,5 +37,9 @@ Each component gets a row here with its license and its use before it is added.
 | @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0, the versions FormVis 2.9.0 ships | MIT, read from the packages' LICENSE: Copyright (c) 2017-2019 The xterm.js authors, (c) 2014-2016 SourceLair Private Company, (c) 2012-2013 Christopher Jeffrey | web client, the agent dock's terminal emulator, loaded when the first terminal tab opens |
 | @xterm/addon-webgl 0.19.0, the version FormSubstrate ships | MIT, read from the package's LICENSE: Copyright (c) 2018 The xterm.js authors | web client, draws the dock's terminals with WebGL so their colours need no inline styles |
 | github.com/creack/pty v1.1.24 | MIT, read from the module's LICENSE: Copyright (c) 2011 Keith Rarick | server, the pseudo-terminals behind the agent dock on macOS and Linux (Windows uses ConPTY through golang.org/x/sys) |
+| github.com/zalando/go-keyring v0.2.9 | MIT, read from the module's LICENSE: Copyright (c) 2016 Zalando SE; its internal/shellescape: Copyright (c) 2016 Alessio Treglia | server, the key store's system keychain (`internal/formsecrets`): the macOS Keychain, the Windows Credential Manager, a Linux Secret Service |
+| github.com/godbus/dbus/v5 v5.2.2 | BSD-2-Clause, read from the module's LICENSE: Copyright (c) 2013, Georg Reinke, Google | server, D-Bus for the Linux Secret Service (linked on Linux and Android; Android never calls it) |
+| AndroidX appcompat 1.7.1, activity-ktx 1.10.1, webkit 1.14.0, and the Kotlin standard library 2.2.21 | Apache-2.0 | the Android app's shell; Android builds only |
+| github.com/danieljoos/wincred v1.2.3 | MIT, read from the module's LICENSE: Copyright (c) 2014 Daniel Joos | server, the Windows Credential Manager, Windows only |
 
 The web client's runtime dependencies are the ones listed above as "web client".

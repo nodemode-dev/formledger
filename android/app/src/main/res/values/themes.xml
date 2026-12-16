@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formledger_background">#08080A</color>
+
+    <style name="Theme.Formledger" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formledger_background</item>
+        <item name="android:statusBarColor">@color/formledger_background</item>
+        <item name="android:navigationBarColor">@color/formledger_background</item>
+        <item name="colorPrimary">@color/formledger_background</item>
+        <item name="colorAccent">#8B5CF6</item>
+    </style>
+</resources>

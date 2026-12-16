@@ -152,6 +152,16 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 		dir = folder
 		forget = append(forget, func() { grokForget(folder, token) })
 	}
+	if prog.kind == "opencode" {
+		folder, err := opencodeConfig(m.dataDir, url, token)
+		if err != nil {
+			m.auth.RevokeTabToken(ctx, tokenID)
+			opencodeForget(folder)
+			return err
+		}
+		dir = folder
+		forget = append(forget, func() { opencodeForget(folder) })
+	}
 	revoke := func() {
 		m.auth.RevokeTabToken(context.Background(), tokenID)
 		for _, f := range forget {
@@ -177,7 +187,18 @@ func (m *module) openProgram(w http.ResponseWriter, r *http.Request, p *policy.P
 		argv, typed, more, err = startClaude(m.dataDir, dir, claudeWords{path: st.path, cfg: cfg, resume: resume, prompt: prompt, env: env})
 		files = append(files, more...)
 	} else {
-		argv, err = startArgv([]string{st.path}, env)
+		words := []string{st.path}
+		switch base := strings.TrimSuffix(filepath.Base(st.path), filepath.Ext(st.path)); {
+		case prog.kind == "cursor" && base == "cursor":
+			words = append(words, "agent")
+		case prog.kind == "ollama":
+			if model := ollamaModel(); model != "" {
+				words = append(words, "run", model)
+			} else {
+				words = append(words, "list")
+			}
+		}
+		argv, err = startArgv(words, env)
 	}
 	if err != nil {
 		revoke()
@@ -247,7 +268,7 @@ func (m *module) openAgent(w http.ResponseWriter, r *http.Request, p *policy.Pri
 	}
 	prog, ok := programFor(b.Kind)
 	if !ok || prog.kind == "claude" {
-		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, cursor, antigravity or grok")
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the agent program must be codex, opencode, grok, cursor, antigravity or ollama")
 	}
 	return m.openProgram(w, r, p, prog, "", "", b.Cols, b.Rows)
 }
@@ -269,7 +290,7 @@ func (m *module) install(w http.ResponseWriter, r *http.Request, p *policy.Princ
 	}
 	prog, ok := programFor(b.Kind)
 	if !ok {
-		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the program to install must be claude, codex, cursor, antigravity or grok")
+		return httpx.Fail(http.StatusBadRequest, "bad_kind", "the program to install must be claude, codex, opencode, grok, cursor, antigravity or ollama")
 	}
 	if running := m.reg.live(p.UserID, "install"); running != nil {
 		httpx.JSON(w, http.StatusOK, running.describe())

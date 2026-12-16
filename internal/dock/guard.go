@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"runtime"
 	"strings"
 
 	"github.com/nodemode-ai/formledger/internal/auth"
@@ -13,8 +14,9 @@ import (
 )
 
 var (
-	errLocal = httpx.Fail(http.StatusForbidden, "dock_local_only", "the terminals answer only the FormLedger window on this computer")
-	errOwner = httpx.Fail(http.StatusForbidden, "dock_owner_only", "only the owner of these books may open terminals")
+	errLocal   = httpx.Fail(http.StatusForbidden, "dock_local_only", "the terminals answer only the FormLedger window on this computer")
+	errOwner   = httpx.Fail(http.StatusForbidden, "dock_owner_only", "only the owner of these books may open terminals")
+	errAndroid = httpx.Fail(http.StatusNotImplemented, "dock_android", "terminals are not available on Android; agents run in Termux, from the dock's Termux agents tab")
 )
 
 var proxyHeaders = []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip"}
@@ -60,6 +62,9 @@ func local(r *http.Request) bool {
 
 func guard(a *auth.Service, h auth.PrincipalHandler) http.HandlerFunc {
 	return a.Session(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		if runtime.GOOS == "android" {
+			return errAndroid
+		}
 		if !local(r) {
 			return errLocal
 		}

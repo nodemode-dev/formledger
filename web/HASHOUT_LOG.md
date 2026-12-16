@@ -1138,3 +1138,35 @@ Found while checking the Install buttons in Chrome: the adapter gives the module
 - logged: v0.18.0 · 2026-12-11 (EST)
 
 xterm 6.0.0's DOM renderer gives every cell with a 24-bit colour (and some contrast-adjusted cells) a `style="color:#..."` or `style="background-color:#..."` attribute through `setAttribute`. The window's policy is `style-src 'self'` (internal/static/static.go `buildCSP`), so Chrome refused each one ("Applying inline style violates ... style-src 'self'", directive `style-src-attr`) and Claude Code's colours were missing. Measured in headless Chrome against a built server, one shell tab printing a 24-bit foreground, a 24-bit background and an ANSI red: 64 `style-src-attr` violations and no 24-bit pixels on 0.17.0. The canvas addon is gone in xterm 6, so `open` now loads `@xterm/addon-webgl` 0.19.0 (MIT, the version paired with xterm 6.0.0 and the one FormSubstrate ships) right after `term.open`, in the same task, so a tab never paints with the DOM rows first. The WebGL renderer draws text into a canvas and sets only CSSOM properties (`el.style.width` and the like), which a CSP does not govern; the check logged no `style-src-elem` violation before or after. After: 0 violations, the pink and blue cells drawn, the same with 4x CPU and a slow network. The policy is unchanged: `style-src-attr 'unsafe-inline'` would also have stopped the errors, but it lets any injected markup carry inline styles, and this needs nothing allowed. When WebGL 2 is missing or its context is lost, the addon is disposed and xterm falls back to its DOM renderer: the terminal still works, and only its 24-bit colours are refused as before. This makes `terminal.ts` the one file in `src/dock/` that differs from the family module 2.3.1 (one import and three lines in `open`); bring it back to the reference when the module takes the renderer itself.
+
+### web/src/dock · module 2.4.0
+
+- refers-to: web/src/dock/agents.ts, dock.ts, dock.css, icons.ts, strings.ts; web/src/dock-adapter.ts :: formledgerDock, mountDock, openAssistant; web/src/ui/dock-tabs.ts
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+The five module files that changed in the family's 2.4.0 (OpenCode, Grok Build and Ollama in the kind list, the Not found group, `tabs().own`) are FormNET 0.13.0's copies byte for byte; `terminal.ts` stays FormLedger's WebGL version from 0.18.0, so it is still the one file that differs. The adapter offers the seven programs in the family's order and its own tabs: Assistant everywhere, and on Android, where the server refuses terminals, Ollama by address and the Termux agents with no terminal kinds. The own-tab icon is wrapped in a `.fl-own-mark` span (display: contents) instead of FormNET's inline style, because the window's style-src is `'self'`.
+
+### web/src/ui/dock-tabs.ts · assistantTab
+
+- refers-to: web/src/ui/dock-tabs.ts :: assistantTab, offered, schema; web/src/engine/providers.ts; web/src/ui/prefs-assistant.ts :: assistantPrefs
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+The assistant's tools are the window's own registered commands with their typed params turned into JSON schema; command ids with dots become underscores for the providers' tool-name rule and are mapped back. Editing, window, sign-in, token, invitation, account, install and preference-setting commands are left out. A command that is not marked `mutates: false` waits for Run it or Skip in the tab, because the window's own session is the owner's and the agents' approval classes do not apply to it; this keeps "posting, cancelling and deleting wait for your approval" true for the assistant too. Results go back to the model as JSON, cut at 8000 characters.
+
+### web/src/ui/titlebar.ts · mountTitlebar
+
+- refers-to: web/src/ui/titlebar.ts :: mountTitlebar, setDesktopTitlebar; web/index.html :: start script; web/src/styles/menu.css :: data-titlebar; web/src/ui/menus.ts :: mountMenus; web/src/ui/native-menu.ts
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+Contract C4. The existing in-window menu row becomes the titlebar on Linux and Windows: the icon is prepended and the title and window buttons appended to the row the MenuBar already fills, so the menus are built once. The start script sets `data-titlebar` from the shell's `window.__FORMLEDGER_TITLEBAR` (own or desktop) or from `window.__FORM_PLATFORM__` (menus, on Android) before the first paint; macOS gets neither, so nothing of the titlebar is ever drawn there. Menus in Window on macOS, its preference, its View item and the minimal native menu it needed are removed; if the native menu bar cannot be built, the shortcuts still work and no menu appears in the window.
+
+### web/src/ui/save-file.ts · deliverFile
+
+- refers-to: web/src/ui/save-file.ts :: deliverFile; web/src/android.ts :: saveOnAndroid, printOnAndroid; web/src/ui/parts/exportbtn.ts; web/src/ui/views/docform.ts; web/src/ui/snapshot-action.ts
+- kind: rationale
+- logged: v0.19.0 · 2026-12-15 (EST)
+
+Every file the window hands the person goes through `deliverFile`: on the desktop the same hidden anchor download as before; on Android the bytes go to the shell's save sheet, because a WebView cannot download a blob URL. Snapshots are written on the server as before and, on Android only, fetched back through the new `GET /api/snapshot/{file}` and saved the same way.

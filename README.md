@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.18.0" src="https://img.shields.io/badge/version-v0.18.0-eef0f4?style=flat-square">
+  <img alt="version v0.19.0" src="https://img.shields.io/badge/version-v0.19.0-eef0f4?style=flat-square">
   <img alt="Go 1.26+" src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.19.0" src="https://img.shields.io/badge/status-Live%20--%20v0.19.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -124,9 +124,13 @@ The command line is a client of the running server; it never opens the database.
 
 [`docs/ledger/cli.md`](docs/ledger/cli.md) walks from an empty company to a trial balance. What the app commits to do is listed in [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md), and [`AGENTS.md`](AGENTS.md) is the guide for coding agents working on the repo.
 
-From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, Cursor, Antigravity and, from 0.17.0, Grok when they are installed on your computer. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. From 0.18.0 its terminals open on Windows too, through the Windows pseudo console (Windows 10 version 1809 or newer).
+From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama when they are installed on your computer; the ones that are not are listed under Not found. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. From 0.18.0 its terminals open on Windows too, through the Windows pseudo console (Windows 10 version 1809 or newer).
 
-From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, Cursor, Antigravity, Grok and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code and Grok start with the server already connected. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
+From 0.15.2 agents can do what you can do at the window. `./formledger cli mcp` is an MCP server for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp`): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code, Grok Build and OpenCode start with the server already connected.
+
+From 0.19.0 the dock also has an Assistant tab. Choose a provider under Preferences, Assistant: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or any OpenAI-compatible service of your own, with its key and model. The assistant is off until the owner turns it on; it works through the window's own commands and asks before any that changes the books. Keys are kept in the system keychain (macOS Keychain, Windows Credential Manager, a Linux Secret Service), or, where there is none, in an encrypted file readable only by you whose key lives in your config folder, never beside it; they are sent only to the provider they belong to.
+
+On Linux and Windows the window draws its own titlebar with the menus, the title and the window buttons; on Linux, Preferences, Titlebar can hand the titlebar back to your desktop. macOS keeps its menus in the menu bar at the top of the screen. [`docs/ledger/agents.md`](docs/ledger/agents.md) lists the tools.
 
 ## Network
 
@@ -165,6 +169,16 @@ Pick the file for your computer from the [Releases page](https://github.com/node
 Needs macOS 12 or newer on a Mac, and a Linux system with glibc 2.35 or newer (Ubuntu 22.04 has it). `SHA256SUMS.txt` on the same page lists a checksum for every file, to confirm that a download arrived whole.
 
 All FormLedger builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Android
+
+From 0.19.0 FormLedger also builds for Android 14 and newer on 64-bit ARM devices, as `formledger-<version>-android-arm64.apk`. It is the same server and the same window as the desktop app: the Go server runs inside the app on the device and an Android WebView shows the books, with the desktop layout on a wide window with a mouse, a touch-sized one on tablets and one column on phones. The full menu row is always there and scrolls sideways when narrow.
+
+- The books stay on the device, encrypted at rest. Their key and your provider keys are sealed with a key held by the Android Keystore; if Android can no longer open it, FormLedger says so and does not start rather than make a new one.
+- CSV exports, document PDFs and snapshots are saved through Android's save sheet, and Print uses Android's print service.
+- Terminals do not run on Android. The agent dock offers the Assistant, Ollama on a computer on your network (or in Termux) by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux when Termux reports them; without Termux or its permission, the dock shows the two setup steps.
+
+Build it yourself with `setup/build_android` (see [`android/README.md`](android/README.md)).
 
 ## Run it from source
 

@@ -1,6 +1,9 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
 import { consentFeed } from './ui/agent-bridge';
+import { onAndroid } from './android';
+import type { Commands } from './engine/commands';
+import { assistantTab, ollamaTab, openOwnTab, termuxTab } from './ui/dock-tabs';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
@@ -8,9 +11,10 @@ import './styles/terminal.css';
 export const DOCK_STORE_KEY = 'formledger.agentDock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 360, maxWidthShare: 0.6, defaultWidth: 440, keepWidth: 480 };
 const RIGHT_FROM = 900;
-type Extra = 'antigravity' | 'grok';
-const PROGRAMS: ReadonlyArray<DockProgram | Extra> = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
-const KINDS: ReadonlyArray<PtyKind | Extra> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'agent'];
+type Extra = 'opencode' | 'grok' | 'antigravity' | 'ollama';
+const PROGRAMS: ReadonlyArray<DockProgram | Extra> = ['claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const KINDS: ReadonlyArray<PtyKind | Extra> = ['shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama', 'agent'];
+const BUILTIN: ReadonlyArray<Exclude<PtyKind, 'agent'> | Extra> = ['shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
 const WORDS = { app: 'FormLedger', noun: 'books', start: './formledger' };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -90,15 +94,17 @@ function errorKind(err: unknown): DockErrorKind | null {
   return err.status === 502 || err.status === 503 || err.status === 504 ? 'unreachable' : null;
 }
 
-export function formledgerDock(): DockAdapter<Extra> {
+export function formledgerDock(commands: Commands, openSettings: () => void): DockAdapter<Extra> {
+  const android = onAndroid();
+  const own = [assistantTab({ commands, openSettings }), ...(android ? [ollamaTab(openSettings), termuxTab()] : [])];
   return {
     words: { ...WORDS, example: 'list the unpaid sales invoices from last month', lead: 'Open a shell or an agent program beside your books.' },
     strings: {
       empty: 'No terminal is open. Start a shell with the plus button or Claude Code with the agent button.',
       tourPanelBody: 'This panel holds terminals and AI agent programs that can work beside your {noun}. It stays out of the way until you open it.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and starts on it.',
-      tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, Cursor, Antigravity and Grok each get a button of their own here when they are on this computer.',
-      tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, Cursor, Antigravity and Grok each get a button of their own here when they are on this computer.',
+      tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer.',
+      tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer.',
     },
     placement: {
       mode: 'own',
@@ -108,7 +114,7 @@ export function formledgerDock(): DockAdapter<Extra> {
     },
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => (isMac ? e.metaKey && !e.ctrlKey && (e.code === 'KeyP' || e.key === ',' || e.key === '\\') : e.ctrlKey && !e.metaKey && ((e.shiftKey && e.code === 'KeyP') || e.key === ',')),
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: android ? [] : [...BUILTIN], own }),
     classes: { iconButton: 'icon-btn', button: 'btn', primaryButton: 'btn--primary', input: 'input', select: 'input', note: 'field__hint' },
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('formledger:theme', handler); },
@@ -174,10 +180,18 @@ function adoptScriptStyles(): void {
   doc.createElement = shim as typeof doc.createElement;
 }
 
-export function mountDock(host: HTMLElement): DockControl {
+export function openAssistant(): void {
+  document.dispatchEvent(new CustomEvent('formledger:assistant'));
+}
+
+export function mountDock(host: HTMLElement, commands: Commands, openSettings: () => void): DockControl {
   adoptScriptStyles();
   reserveDock();
-  const dock = new Dock(formledgerDock());
+  const dock = new Dock(formledgerDock(commands, openSettings));
+  document.addEventListener('formledger:assistant', () => {
+    if (!dock.isOpen()) dock.toggle(true);
+    openOwnTab('assistant');
+  });
   const tell = (): void => { document.dispatchEvent(new CustomEvent('formledger:dock', { detail: { open: dock.isOpen() } })); };
   dock.onChange = tell;
   dock.mount(host);
