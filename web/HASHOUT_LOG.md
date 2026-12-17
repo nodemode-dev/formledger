@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.18.0
-Last updated: 2026-11-26 (US Eastern) · account screens, and the fixes from the throttled browser check
+Current build version: v0.19.1
+Last updated: 2026-12-17 (US Eastern) · v0.19.1 no web change (a release so the Android app is built again, now that formcompiler 0.35.2 reaches Maven Central through Google's mirror); 2026-11-26 · account screens, and the fixes from the throttled browser check
 
 ---
 
