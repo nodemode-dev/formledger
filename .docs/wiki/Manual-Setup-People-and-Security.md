@@ -1,0 +1,55 @@
+# Manual: Setup, people and security
+
+The lists that every document draws on, the people who may use the books and what each may do, app tokens, the app lock, and encryption at rest. Deeper notes: `docs/selling/customers.md`, `docs/selling/items.md`, `docs/selling/tax.md`, `docs/buying/suppliers.md`, `docs/ROLES.md` and `docs/ENCRYPTION.md`.
+
+## Setup lists
+
+**Go > Setup > All Setup**, or Setup at the foot of the sidebar. Each list has **New** and a small form to add one or edit the opened row; **Save** keeps it ("Nothing has changed." when nothing did). Linked accounts and tax rates are typed as codes. The lists have no delete, because the server keeps every record a document may point to; untick Active instead. Code, Currency and the linked account are set when a record is made and cannot change afterwards.
+
+| List | Main fields |
+| --- | --- |
+| Customers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Receivable account, Active |
+| Suppliers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Payable account, Active |
+| Items | Code, Name, Description, Unit, Sale price, Income account, Tax rate, Active; stock settings (inventory and cost accounts) are set through the routes and the command line |
+| Tax rates | Code, Name, Rate (basis points: 800 is 8%), Payable account |
+| Warehouses | Code, Name |
+| Chart of accounts | Code, Name, Type, Parent, Group account, Cash or bank account (see [[Manual-Ledger-and-Reports]]) |
+
+## People and roles
+
+Every user has one role. The owner is the person who claimed this copy, and invites the others.
+
+| Role | May |
+| --- | --- |
+| owner | Everything, including people, settings and the app lock |
+| accountant | Draft and post in every book, read the audit trail and reports |
+| sales | Draft sales documents and read reports; cannot post |
+| purchasing | Draft purchase documents and read reports; cannot post |
+| stock | Draft stock documents and read reports; cannot post |
+| viewer | Read reports only |
+
+To invite someone: open **Account** (from the user chip's menu, or FormLedger > Account on a Mac), under People choose a **Role** and press **Invite**, then **Copy link** and send it. Anyone with the link can join with that role (**Join these books**), so send it privately; **Withdraw** cancels an open invitation. A screen shows only the actions your role allows.
+
+Every change is written to an audit trail that the database will not let anyone edit; the owner and accountants can read it.
+
+## App tokens
+
+Account > App tokens: **Make token** with a Name and a Scope (read or write) for the command line or an agent. The token is shown once: **Copy token** and keep it. **Revoke** ends it.
+
+## The app lock
+
+Preferences > Security > App lock: "Ask for the owner's password when the window opens". With it on, the window opens on Locked and asks for the owner's password (**Unlock**). Only the owner can turn it on or off.
+
+## Encryption at rest
+
+When the server has a key, every page of the database is encrypted on disk. The desktop and Android apps make and keep their own key; a server you run yourself encrypts when you give it a key file (`formledger keygen`, then `FORMLEDGER_KEY_FILE`), and `formledger encrypt` converts an existing ledger. Without a key the books are stored plain and the server says so when it starts.
+
+When FormLedger made the key, a notice says "Your books are encrypted. Back up the key." and where it keeps it. Back it up, then press **I have backed up the key**. Losing the key loses the books: nobody, including you, can read them without it. A snapshot you write is never encrypted.
+
+## Sign out
+
+The user chip at the foot of the sidebar opens a menu with Account, Preferences, System theme, Light, Dark and **Sign out**. Signing in again needs the email and password.
+
+## Related
+
+[[User-Manual]] · [[Security-and-Encryption]] · [[Manual-Agents-and-Assistant]]
