@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1
+
+A release so the Android app is built. 0.19.0's Android build stopped while downloading Kotlin from Maven Central, which turned the build machine away; nothing in FormLedger was at fault. The build now uses Google's copy of Maven Central, and 0.19.1 carries everything in 0.19.0.
+
+### Fixed
+- The Android app (Android 14 and newer, 64-bit ARM) is in this release. 0.19.0 had none.
+
 ## 0.19.0
 
 FormLedger comes to Android, gains an assistant with the AI provider of your choice, draws its own titlebar on Windows and Linux, and keeps every key in the system keychain or a properly sealed file.
