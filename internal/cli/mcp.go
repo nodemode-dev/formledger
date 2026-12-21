@@ -93,7 +93,15 @@ type mcpServer struct {
 }
 
 func mcpVerb() verb {
-	return verb{"mcp", "", "serve MCP on standard input and output; add it to Claude Code with: claude mcp add formledger -e FORMLEDGER_TOKEN=... -- /path/to/formledger cli mcp", func(e *env, args []string) error {
+	return verb{"mcp", "", "serve MCP on standard input and output; add it to Claude Code with: claude mcp add formledger -e FORMLEDGER_TOKEN=... -- /path/to/formledger run mcp (--check prints its name, version and tool count)", func(e *env, args []string) error {
+		if len(args) > 0 && args[0] == "--check" {
+			return json.NewEncoder(e.out).Encode(struct {
+				App        string   `json:"app"`
+				Version    string   `json:"version"`
+				Tools      int      `json:"tools"`
+				Transports []string `json:"transports"`
+			}{"formledger", app.Version, len(mcpTools()), []string{"stdio"}})
+		}
 		if _, err := e.parse(e.flags("mcp"), args, 0, 0); err != nil {
 			return err
 		}

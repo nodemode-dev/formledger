@@ -36,7 +36,7 @@ Never reachable by agents: signing in, setting up, unlocking, accepting invitati
 2. Add FormLedger's MCP server to the agent. For Claude Code:
 
 ```sh
-claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli mcp
+claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger run mcp
 ```
 
 The agent then sees the books and the window's commands; what it changes shows in the window at once.

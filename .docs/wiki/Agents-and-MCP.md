@@ -1,6 +1,6 @@
 # Agents and MCP
 
-Agents use FormLedger as a client of the running server with an app token, so one process stays the only writer and the token's role and scope decide what an agent may do. There are four ways in: the MCP server on stdio (`formledger cli mcp`), the command line, the engine's agent routes with the live stream, and the window's command registry. The agent dock runs agent programs beside the books, and the Assistant answers with an AI provider. The user's view is [[Manual-Agents-and-Assistant]]; the full reference is `docs/ledger/agents.md`.
+Agents use FormLedger as a client of the running server with an app token, so one process stays the only writer and the token's role and scope decide what an agent may do. There are four ways in: the MCP server on stdio (`formledger run mcp`; `mcp`, `--mcp` and `cli mcp` start the same one, and `formledger run mcp --check` prints its name, version and tool count as one JSON line), the command line, the engine's agent routes with the live stream, and the window's command registry. The agent dock runs agent programs beside the books, and the Assistant answers with an AI provider. The user's view is [[Manual-Agents-and-Assistant]]; the full reference is `docs/ledger/agents.md`.
 
 ## Layout
 
