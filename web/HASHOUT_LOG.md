@@ -1170,3 +1170,43 @@ Contract C4. The existing in-window menu row becomes the titlebar on Linux and W
 - logged: v0.19.0 · 2026-12-15 (EST)
 
 Every file the window hands the person goes through `deliverFile`: on the desktop the same hidden anchor download as before; on Android the bytes go to the shell's save sheet, because a WebView cannot download a blob URL. Snapshots are written on the server as before and, on Android only, fetched back through the new `GET /api/snapshot/{file}` and saved the same way.
+
+### web/src/ui/prefs-dialog.ts · one scrolling pane
+
+- refers-to: web/src/ui/prefs-dialog.ts :: show, mark, fold, spy, move, paintRail; web/src/styles/prefs-dialog.css
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+Preferences showed one section at a time; the family's window is one scrolling pane of cards whose rail follows the scroll. The cards were already built once, so they are now all shown: a tab scrolls to its card, the scroll marks the tab (quiet for 700 ms after a click, or the wire would cross every tab on the way), a card folds, and the rail folds to icons (`formledger.prefsRailCollapsed`). The head moves the window with the CSS `translate` property (`formledger.prefsSpot`), so the rail, wire and port, which are its children, move with it and the wire is not redrawn. Mod+comma inside the window closes it.
+
+### web/src/ui/select-menu.ts · mountSelectMenus
+
+- refers-to: web/src/ui/select-menu.ts :: open, close, fill; web/src/styles/select-menu.css; web/src/ui/app.ts :: mountShell
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+A native list ignores the theme on Windows and Linux. Instead of hiding each `<select>` behind a button as FormVis does, the select stays where it is and only its opening is taken over (mousedown, Enter, Space, the arrows), so no field moves, labels and forms keep working, and lists added later need no call. One popup serves all of them; it moves into an open `<dialog>` because the top layer covers `#overlay-root`, and a moved Preferences window is the popup's containing block, so its corner is taken off the place. More than 15 choices get a search field. `data-native` opts out; Android keeps its own picker.
+
+### web/src/ui/sidebar.ts · mountSidebar
+
+- refers-to: web/src/ui/sidebar.ts :: size, hide, toggleSidebar; web/src/styles/shell.css :: .sidebar-seam, .sidebar-tab
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+The app's own sidebar takes FormDeck's seam and arrow rather than a second panel on Home: 180 to 420 px, hidden when dragged under 120, double-click and Enter back to the default. The default stays the token (264 px, 312 with macOS traffic lights), not the family's 232, because the head also holds the version. Width and hidden state are saved when a drag ends (`formledger.sidebar`, `formledger.sidebarHidden`) and applied before the first reveal.
+
+### web/src/dock-tour.ts · setDockTourSeen
+
+- refers-to: web/src/dock-tour.ts; web/src/dock-adapter.ts :: firstRun; web/src/ui/prefs.ts :: agents
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+The shared dock module marks its tour as seen only when it is finished, so closing the dock half way brought it back. `firstRun`, which the module asks last, marks it as the tour starts, in the module's own key; nothing in `web/src/dock/` changed.
+
+### web/src/ui/themes.ts · the family's 26
+
+- refers-to: web/src/ui/themes.ts :: THEMES, themeIsOwn; web/src/ui/theme/tokens.css; web/index.html :: start script
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+Cocoa and the family's Light were missing. The id `light` already means FormLedger Light in saved choices, so the family's Light is `family-light`. FormLedger Dark and Light stay, under More looks after the 26. The gear in `icons.ts` is FormDeck's path; the Setup row uses the same table entry and changes with it.
