@@ -425,3 +425,11 @@ FormLedger had its own zoom: the View menu's Zoom In, Zoom Out and Actual Size s
 - logged: v0.19.0 · 2026-12-15 (EST)
 
 Form.md 0.68.0's titlebar module with FormLedger's names. The main window is built with `decorations(titlebar::decorated(..))`: true on macOS (traffic lights, overlay title bar as before) and on Linux when `titlebar.json` in the app config folder says `{"desktop":true}`, false otherwise, so the choice applies when the window is built, not after load. The initialization script tells the page the mode and whether the setting exists; `titlebar_set` writes the file, flips the decorations at once and records the mode in session storage so a reload keeps the mode just chosen. The capability adds `start-resize-dragging` and `is-maximized` for the page's own edges and the maximise or restore button. The macOS View menu's Menus in Window item is now Assistant.
+
+### src-tauri/src/window_store.rs · script, window_store_set
+
+- refers-to: src-tauri/src/window_store.rs; src-tauri/src/main.rs :: open_main; src-tauri/build.rs; src-tauri/capabilities/main.json; src-tauri/src/reveal.rs :: FALLBACK
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+The web view keeps the page's storage per address, port included, so a start on another port (8340 taken) lost the theme, the panel sizes and the dock tour's mark. FormPath's module keeps a copy in `window-store.json` in the app config folder and puts it back before any page script. No key or token is in that storage. The wait for a page that never reports is the family's 20 seconds; 6 could show a half-drawn window on a slow computer.
