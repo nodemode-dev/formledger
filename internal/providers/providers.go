@@ -185,24 +185,20 @@ func checkBase(raw string) error {
 	return nil
 }
 
-// HasKey says which entries have a key stored.
-func (s *Service) HasKey(p settings.Providers) (map[string]bool, error) {
-	out := map[string]bool{}
+// HasKey says which entries have a key stored, and its last four characters.
+func (s *Service) HasKey(p settings.Providers) (map[string]bool, map[string]string, error) {
+	out, ends := map[string]bool{}, map[string]string{}
 	if s.keys == nil {
-		return out, s.keyErr
-	}
-	names, err := s.keys.Names()
-	if err != nil {
-		return out, err
-	}
-	have := map[string]bool{}
-	for _, n := range names {
-		have[n] = true
+		return out, ends, s.keyErr
 	}
 	for _, e := range p.List {
-		out[e.ID] = have[KeyRef(e.ID)]
+		ok, end, err := s.keys.Known(KeyRef(e.ID))
+		if err != nil {
+			return out, ends, err
+		}
+		out[e.ID], ends[e.ID] = ok, end
 	}
-	return out, nil
+	return out, ends, nil
 }
 
 // SetKey stores an entry's key, or removes it when key is "".

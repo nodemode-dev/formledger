@@ -2059,3 +2059,11 @@ CONTRACTS.md C5, the key storage rule, follows `/home/claude/sprint/shared/form_
 - logged: v0.19.0 · 2026-12-15 (EST)
 
 CONTRACTS.md C2. FormLedger had no language model feature, so it gains the setting and the assistant's one call; `providers.go` and `chat.go` are FormNET 0.13.0's reviewed package with the setting read from FormLedger's settings table (`providers` and `assistant`, JSON text, listed in `settings.Defs`) instead of a settings file, and FormLedger's own instructions. Every preset in the table's order (OpenCode at `https://opencode.ai/inference/openai/v1`, a stored `https://opencode.ai/zen/v1` kept working; OpenCode Go; Anthropic on Messages; OpenAI; xAI; Google; OpenRouter; Ollama and LM Studio with editable addresses) plus up to 20 of the owner's own. OpenCode's wire per model: `gpt-` on `/responses`, a model list entry that says Anthropic on `https://opencode.ai/inference/anthropic/v1/messages`, the rest chat completions. Keys only in the key store under `provider:<id>`, sent only to that entry's base URL; the key route answers with a fixed sentence on a bad body so a decoder error can never quote a key. Routes need the owner's signed-in session (`auth.Session` refuses app tokens), and `/api/agent/call` refuses `/api/providers` and `/api/assistant`, so no agent can read or change a key or spend the owner's provider. `assistant.enabled` is false until the owner turns it on.
+
+### internal/formsecrets/known.go · Known
+
+- refers-to: internal/formsecrets/known.go :: Known, noteLocked, dropLocked, adoptLocked; internal/formsecrets/formsecrets.go :: Get, Set, Delete, MigratePlain; internal/providers/providers.go :: HasKey
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21 (EST)
+
+`keys.json` in the data folder (0600) lists which keys are saved and the last four characters of a provider key, never a key, so Preferences answers without the system keychain. Only names that start with `provider:` get their last four written: the ledger's own at-rest key goes through the same store on Android and nothing of it may be on disk in the clear. A key read once is held for the session. The first start after the update fills the list from the store's own names; a key the store no longer has leaves the list at its next use. This file differs from FormSocial's in that name test only.
