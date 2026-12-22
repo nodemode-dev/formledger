@@ -2,7 +2,7 @@
 
 FormLedger is the books of a small company on your own computer: sales, purchases, payments and stock in one ledger. Every quote, order, invoice, payment, goods receipt and delivery note is a numbered document that posts to a shared general ledger and stock ledger, and the trial balance and the stock check say whether the books agree. One Go server is the only writer to an SQLite database (encrypted at rest when given a key), a vanilla TypeScript window shows the books, a command line and an HTTP API drive the same books, agents work through an MCP server, and a Tauri 2 shell and an Android shell package it all. It is part of the FormAI family of apps and free under Apache-2.0.
 
-**Current version:** v0.19.1 (`src-tauri/tauri.conf.json`, `internal/app/version.go`) · **Stack:** Go 1.26 server with SQLite, TypeScript and Vite window, Tauri 2 desktop shell, Kotlin Android shell · **Platforms:** web (from source), macOS, Windows, Linux, Android (in testing) · built by NodeAgentc, Inc.
+**Current version:** v0.20.0 (`src-tauri/tauri.conf.json`, `internal/app/version.go`) · **Stack:** Go 1.26 server with SQLite, TypeScript and Vite window, Tauri 2 desktop shell, Kotlin Android shell · **Platforms:** web (from source), macOS, Windows, Linux, Android (in testing) · built by NodeAgentc, Inc.
 
 ## Status at a glance
 

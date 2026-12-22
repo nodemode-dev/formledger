@@ -4,11 +4,11 @@ import { consentFeed } from './ui/agent-bridge';
 import { onAndroid } from './android';
 import type { Commands } from './engine/commands';
 import { assistantTab, ollamaTab, openOwnTab, termuxTab } from './ui/dock-tabs';
+import { DOCK_STORE_KEY, setDockTourSeen } from './dock-tour';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
 
-export const DOCK_STORE_KEY = 'formledger.agentDock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 360, maxWidthShare: 0.6, defaultWidth: 440, keepWidth: 480 };
 const RIGHT_FROM = 900;
 type Extra = 'opencode' | 'grok' | 'antigravity' | 'ollama';
@@ -18,7 +18,7 @@ const BUILTIN: ReadonlyArray<Exclude<PtyKind, 'agent'> | Extra> = ['shell', 'cla
 const WORDS = { app: 'FormLedger', noun: 'books', start: './formledger' };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export interface DockControl { toggle(): void; open(): void; close(): void; install(kind: string): void }
+export interface DockControl { toggle(): void; open(): void; close(): void; install(kind: string): void; guide(): void }
 
 export class DockError extends Error {
   constructor(message: string, readonly status: number, readonly code: string) { super(message); }
@@ -101,7 +101,8 @@ export function formledgerDock(commands: Commands, openSettings: () => void): Do
     words: { ...WORDS, example: 'list the unpaid sales invoices from last month', lead: 'Open a shell or an agent program beside your books.' },
     strings: {
       empty: 'No terminal is open. Start a shell with the plus button or Claude Code with the agent button.',
-      tourPanelBody: 'This panel holds terminals and AI agent programs that can work beside your {noun}. It stays out of the way until you open it.',
+      tourClose: 'Skip',
+      tourPanelBody:'This panel holds terminals and AI agent programs that can work beside your {noun}. It stays out of the way until you open it.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and starts on it.',
       tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer.',
       tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer.',
@@ -111,6 +112,11 @@ export function formledgerDock(commands: Commands, openSettings: () => void): Do
       storage: { key: DOCK_STORE_KEY },
       sizes: DOCK_SIZES,
       canDockRight: () => window.innerWidth >= RIGHT_FROM,
+    },
+    firstRun: () => {
+      if (document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return false;
+      setDockTourSeen(true);
+      return true;
     },
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => (isMac ? e.metaKey && !e.ctrlKey && (e.code === 'KeyP' || e.key === ',' || e.key === '\\') : e.ctrlKey && !e.metaKey && ((e.shiftKey && e.code === 'KeyP') || e.key === ',')),
@@ -201,5 +207,6 @@ export function mountDock(host: HTMLElement, commands: Commands, openSettings: (
     open: () => { if (!dock.isOpen()) dock.toggle(true); },
     close: () => { if (dock.isOpen()) dock.toggle(false); },
     install: (kind) => { void dock.install(kind); },
+    guide: () => { void dock.guide(); },
   };
 }

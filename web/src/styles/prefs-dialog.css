@@ -117,6 +117,44 @@
   border-radius: var(--radius-lg);
 }
 
+.cv-prefs-fold {
+  position: relative;
+  z-index: var(--z-raised);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  block-size: 40px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.cv-prefs-fold:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.cv-prefs-fold svg {
+  transition: rotate 180ms ease;
+}
+
+.is-rail-collapsed .cv-prefs-fold svg {
+  rotate: 180deg;
+}
+
+.is-rail-collapsed .cv-prefs-rail {
+  inline-size: 76px;
+}
+
+.is-rail-collapsed .cv-prefs-nav {
+  align-items: center;
+}
+
 .cv-prefs-railtab {
   position: relative;
   z-index: var(--z-raised);
@@ -227,22 +265,55 @@
   overflow: hidden;
   background: var(--bg-secondary);
   border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.cv-prefs-sec.is-current {
   box-shadow: var(--shadow-md), 0 0 0 1px color-mix(in srgb, var(--accent-color) 55%, transparent);
 }
 
-.cv-prefs-sec[hidden] {
-  display: none;
+.cv-prefs-secrow {
+  margin: 0;
 }
 
 .cv-prefs-sechead {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0;
+  inline-size: 100%;
   padding: 12px 14px;
+  font: inherit;
   font-size: var(--fs-13);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.cv-prefs-sechead:hover {
+  background: var(--bg-hover);
+}
+
+.cv-prefs-sechead:focus-visible,
+.cv-prefs-fold:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.cv-prefs-chev {
+  flex: none;
+  color: var(--text-muted);
+  transition: rotate 160ms ease;
+}
+
+.cv-prefs-sec.is-folded .cv-prefs-chev {
+  rotate: -90deg;
+}
+
+.cv-prefs-secbody[hidden] {
+  display: none;
 }
 
 .cv-prefs-secicon {
@@ -296,7 +367,26 @@
     padding: 0;
   }
 
-  .cv-prefs-tablabel {
+  .cv-prefs-tablabel,
+  .cv-prefs-fold {
     display: none;
+  }
+}
+
+.is-rail-collapsed .cv-prefs-railtab {
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+}
+
+.is-rail-collapsed .cv-prefs-tablabel {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-prefs-chev,
+  .cv-prefs-fold svg {
+    transition: none;
   }
 }

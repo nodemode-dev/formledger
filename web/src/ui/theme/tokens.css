@@ -488,6 +488,30 @@
   --text-faint: #8f7a80;
 }
 
+:root[data-skin="family-light"] {
+  --ground: #e7e5dd;
+  --sheet: #ecebe6;
+  --surface: #f7f6f1;
+  --surface-2: #e2e0d8;
+  --border: #d1cdc1;
+  --border-strong: #beb9aa;
+  --text: #26241d;
+  --text-muted: color-mix(in srgb, #4c4a40 55%, #8b887a);
+  --text-faint: #8b887a;
+}
+
+:root[data-skin="cocoa"] {
+  --ground: #1e1714;
+  --sheet: #1a1411;
+  --surface: #221a16;
+  --surface-2: #2e241f;
+  --border: #3d3029;
+  --border-strong: #4d3d34;
+  --text: #f4ece7;
+  --text-muted: color-mix(in srgb, #b9a89e 55%, #87766c);
+  --text-faint: #87766c;
+}
+
 :root[data-skin="graphite"] {
   --ground: #1a1b1f;
   --sheet: #16171a;

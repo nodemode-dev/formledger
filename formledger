@@ -13,6 +13,7 @@ usage: ./formledger [command] [options]
   install              install the Go modules and the web client's packages
   backend              boot the server only
   cli <command>        ledger commands against the running server (./formledger cli --help)
+  run mcp              the MCP server on standard input and output (also: mcp); --check prints one line about it
   frontend             boot the web client dev server only
   build                build the web client, compile bin/formledger and bundle the desktop app (same as ./build_app)
   desktop build|dev    build the desktop app, or run it from source with the server just compiled
@@ -31,6 +32,13 @@ case "$cmd" in
   cli)
     if [ -x bin/formledger ]; then exec bin/formledger cli "$@"; fi
     exec go run ./cmd/formledger cli "$@" ;;
+  run|mcp|--mcp)
+    if [ "$cmd" = run ]; then
+      [ "${1:-}" = mcp ] || { printf '[formledger] unknown command: run %s\n\n' "${1:-}" >&2; usage >&2; exit 2; }
+      shift
+    fi
+    if [ -x bin/formledger ]; then exec bin/formledger run mcp "$@"; fi
+    exec go run ./cmd/formledger run mcp "$@" ;;
   frontend) cd web && exec npm run dev -- "$@" ;;
   build) exec ./build_app "$@" ;;
   desktop)

@@ -6,6 +6,7 @@ export interface ProvidersState {
   presets: Preset[];
   keys: { store: string; backend: string };
   has_key: Record<string, boolean>;
+  key_last4?: Record<string, string>;
   error: string;
 }
 export interface ToolCall { id: string; name: string; arguments: string }

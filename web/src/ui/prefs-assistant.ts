@@ -81,7 +81,8 @@ export function assistantPrefs(): HTMLElement[] {
       setValue(model, e.model);
       dropOwn.hidden = e.kind !== "custom";
       const has = s.has_key[e.id] === true;
-      setText(keyState, has ? "A key is saved for this provider." : local(e) ? "No key is saved. Ollama and LM Studio on this computer need none." : "No key is saved for this provider yet.");
+      const end = s.key_last4?.[e.id] ?? "";
+      setText(keyState, has ? (end ? `A key is saved for this provider, ends ${end}.` : "A key is saved for this provider.") : local(e) ? "No key is saved. Ollama and LM Studio on this computer need none." : "No key is saved for this provider yet.");
       setDisabled(dropKey, !has);
     }
     setText(where, s.keys.store === "none"

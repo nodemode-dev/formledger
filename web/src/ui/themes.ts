@@ -18,11 +18,9 @@ export const DEFAULT_ACCENT = "violet";
 
 export const THEMES: readonly Theme[] = [
   { id: "form-dark", label: "FORM-DARK", light: false },
-  { id: "dark", label: "FormLedger Dark", light: false },
-  { id: "light", label: "FormLedger Light", light: true },
-  { id: "amoled", label: "AMOLED Black", light: false },
   { id: "studio", label: "Studio Dark", light: false },
   { id: "nodemode-dark", label: "NodeMode Dark", light: false },
+  { id: "family-light", label: "Light", light: true },
   { id: "github-dark", label: "GitHub Dark", light: false },
   { id: "midnight", label: "Midnight Blue", light: false },
   { id: "forest", label: "Forest", light: false },
@@ -30,22 +28,27 @@ export const THEMES: readonly Theme[] = [
   { id: "violet", label: "Violet Haze", light: false },
   { id: "slate", label: "Slate", light: false },
   { id: "mono", label: "Mono Ink", light: false },
+  { id: "sand", label: "Sand", light: true },
   { id: "ocean", label: "Deep Ocean", light: false },
   { id: "rose", label: "Rose Noir", light: false },
   { id: "terminal", label: "Terminal Green", light: false },
   { id: "contrast", label: "High Contrast", light: false },
-  { id: "graphite", label: "Graphite", light: false },
-  { id: "dusk", label: "Dusk", light: false },
-  { id: "fjord", label: "Fjord", light: false },
-  { id: "aurora", label: "Aurora", light: false },
-  { id: "sand", label: "Sand", light: true },
+  { id: "amoled", label: "AMOLED Black", light: false },
   { id: "paper", label: "Paper", light: true },
   { id: "mist", label: "Mist", light: true },
   { id: "sage", label: "Sage", light: true },
   { id: "blossom", label: "Blossom", light: true },
+  { id: "graphite", label: "Graphite", light: false },
+  { id: "dusk", label: "Dusk", light: false },
+  { id: "fjord", label: "Fjord", light: false },
+  { id: "aurora", label: "Aurora", light: false },
+  { id: "cocoa", label: "Cocoa", light: false },
+  { id: "dark", label: "FormLedger Dark", light: false },
+  { id: "light", label: "FormLedger Light", light: true },
 ];
 
 const OWN = new Set(["dark", "light"]);
+export const themeIsOwn = (t: Theme): boolean => OWN.has(t.id);
 
 export const THEME_CHOICES: ReadonlyArray<readonly [ThemePref, string]> = [["auto", "Match the system"], ...THEMES.map((t) => [t.id, t.label] as const)];
 

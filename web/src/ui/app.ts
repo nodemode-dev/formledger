@@ -1,5 +1,5 @@
 import type { Engine, Health } from "../engine";
-import { byId, delayedIndicator, ref, setAttr, setText } from "./dom";
+import { delayedIndicator, ref, setAttr, setText } from "./dom";
 import { openPalette } from "./command-palette";
 import { writeSnapshot } from "./snapshot-action";
 import { dismissToast, toast } from "./toast";
@@ -14,6 +14,8 @@ import { SHELL_COMMANDS, type ShellCommandId } from "../engine/commands";
 import { mountMenus } from "./menus";
 import { mountDock, openAssistant, reserveDock } from "../dock-adapter";
 import { mountPrefsDialog, type PrefsDialog } from "./prefs-dialog";
+import { mountSelectMenus } from "./select-menu";
+import { mountSidebar, toggleSidebar } from "./sidebar";
 import { watchTrafficLights } from "./traffic-lights";
 import { mountAgentBridge } from "./agent-bridge";
 import { scaleChord } from "./ui-scale";
@@ -190,10 +192,7 @@ function bindCommands(engine: Engine): void {
   add("file.snapshot", "Write snapshot", "File", () => void writeSnapshot(engine));
   add("nav.back", "Back", "View", () => history.back());
   add("nav.forward", "Forward", "View", () => history.forward());
-  add("shell.toggleSidebar", "Toggle sidebar", "View", () => {
-    const app = byId("app");
-    setAttr(app, "data-sidebar", app.dataset.sidebar === "hidden" ? null : "hidden");
-  });
+  add("shell.toggleSidebar", "Toggle sidebar", "View", toggleSidebar);
   add("shell.theme.toggle", "Toggle dark mode", "View", () => {
     setMode(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
@@ -279,6 +278,7 @@ function mountShell(engine: Engine): void {
   };
   mountMenus(ref("menubar-host"), (id) => void engine.commands.run(id), enabled);
   mountTitlebar(ref("menubar-host"));
+  mountSelectMenus();
   attachDock(mountDock(ref("dock-host"), engine.commands, () => prefsDialog?.open("assistant")));
   prefsDialog = mountPrefsDialog(engine);
 }
@@ -287,6 +287,7 @@ export function mountApp(engine: Engine): void {
   markForm();
   reserveDock();
   watchTrafficLights();
+  mountSidebar();
   bindCommands(engine);
   bindTools(engine);
   bindNav(engine);

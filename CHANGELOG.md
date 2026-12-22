@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.20.0
+
+FormLedger's window now works the way the other FormAI apps do, and an agent program can start its MCP server with one command.
+
+### New
+- **Preferences in one window.** Every section is on one page you can scroll, with the list of sections beside it. Sections fold, the list shrinks to icons, and you can move the window by its title; it opens where you left it.
+- **A sidebar you can size.** Drag its edge to make it wider or narrower, drag it far to the left to hide it, or use the arrow at the middle of the edge. FormLedger remembers both.
+- **All 26 themes.** Light and Cocoa join the list. FormLedger Dark and FormLedger Light are still there, under More looks.
+- **Show agent dock tour again**, under Preferences, Agents. The short tour now shows by itself only the first time the dock opens; Skip, or closing the dock half way, ends it for good.
+- **One command for agents.** `formledger run mcp` starts the MCP server, and `formledger run mcp --check` says in one line whether it is there. `formledger cli mcp` still works.
+
+### Changed
+- Choice lists follow the theme on every system, and long ones have a search field.
+- The gear is the same one as in the other FormAI apps.
+- Preferences, Assistant shows the last four characters of a saved provider key, and opening it no longer asks the system keychain.
+
+### Fixed
+- The theme, the panel sizes and the dock's place are kept when FormLedger has to start on another port.
+
 ## 0.19.1
 
 A release so the Android app is built. 0.19.0's Android build stopped while downloading Kotlin from Maven Central, which turned the build machine away; nothing in FormLedger was at fault. The build now uses Google's copy of Maven Central, and 0.19.1 carries everything in 0.19.0.

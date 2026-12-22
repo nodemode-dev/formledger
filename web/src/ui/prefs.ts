@@ -1,11 +1,12 @@
 import type { Engine, Me } from "../engine";
 import { h, setAttr, setText } from "./dom";
 import type { IconName } from "./icons";
-import { ACCENTS, readAccent, readTheme, setAccent, setTheme, THEMES } from "./themes";
+import { ACCENTS, readAccent, readTheme, setAccent, setTheme, themeIsOwn, THEMES } from "./themes";
 import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 import { desktopTitlebar, setDesktopTitlebar, TITLEBAR_EVENT, titlebarSettingShown } from "./titlebar";
 import { assistantPrefs } from "./prefs-assistant";
+import { setDockTourSeen } from "../dock-tour";
 import "../styles/prefs.css";
 
 export interface DockControl {
@@ -13,6 +14,7 @@ export interface DockControl {
   open(): void;
   close(): void;
   install(kind: string): void;
+  guide(): void;
 }
 
 let dock: DockControl | null = null;
@@ -66,8 +68,9 @@ function appearance(): HTMLElement[] {
   const option = (id: string, label: string): HTMLOptionElement => h("option", { text: label, attrs: { value: id } });
   themes.append(
     option("auto", "Match the system (FormLedger Dark or Light)"),
-    h("optgroup", { attrs: { label: "Dark" } }, ...THEMES.filter((t) => !t.light).map((t) => option(t.id, t.label))),
-    h("optgroup", { attrs: { label: "Light" } }, ...THEMES.filter((t) => t.light).map((t) => option(t.id, t.label))),
+    h("optgroup", { attrs: { label: "Dark" } }, ...THEMES.filter((t) => !t.light && !themeIsOwn(t)).map((t) => option(t.id, t.label))),
+    h("optgroup", { attrs: { label: "Light" } }, ...THEMES.filter((t) => t.light && !themeIsOwn(t)).map((t) => option(t.id, t.label))),
+    h("optgroup", { attrs: { label: "More looks" } }, ...THEMES.filter(themeIsOwn).map((t) => option(t.id, t.label))),
   );
   themes.value = readTheme();
   themes.addEventListener("change", () => setTheme(themes.value));
@@ -86,7 +89,7 @@ function appearance(): HTMLElement[] {
     setText(accentName, ACCENTS.find((a) => a.id === now)?.label ?? "");
   });
   return [
-    group("Theme", themes, note("26 themes, 20 dark and 6 light. FORM-DARK is the Form apps' own black theme and AMOLED Black is true black throughout. Match the system follows the light or dark appearance of this computer as it changes.")),
+    group("Theme", themes, note("26 themes, 20 dark and 6 light, and FormLedger's own two under More looks. FORM-DARK is the Form apps' own black theme and AMOLED Black is true black throughout. Match the system follows the light or dark appearance of this computer as it changes.")),
     group("Accent", h("div", { class: "prefs__row" }, accents, accentName), note("The accent marks the selected screen, links, focus and primary buttons. Debit, credit and chart colours stay as they are.")),
     note("Theme and accent are kept on this device and apply from the first frame the window draws."),
     interfaceSize(),
@@ -172,7 +175,17 @@ function agents(): HTMLElement[] {
     const open = (e as CustomEvent<{ open?: boolean }>).detail?.open === true;
     if (row.box.checked !== open) row.box.checked = open;
   });
-  return [group("Dock", row.el, note("The dock holds the agent terminals beside your books. View, Agent Dock shows or hides it as well."))];
+  const again = h("button", { class: "btn btn--quiet prefs__btn", text: "Show agent dock tour again", attrs: { type: "button" } });
+  const said = note("The short tour shows by itself only the first time the agent dock opens.");
+  again.addEventListener("click", () => {
+    const open = dockShown();
+    setDockTourSeen(open);
+    setText(said, open ? "The tour starts now." : "The tour starts the next time you open the agent dock.");
+    if (!open) return;
+    again.closest("dialog")?.close();
+    dock?.guide();
+  });
+  return [group("Dock", row.el, note("The dock holds the agent terminals beside your books. View, Agent Dock shows or hides it as well.")), group("Agent dock tour", again, said)];
 }
 
 function security(engine: Engine): HTMLElement[] {

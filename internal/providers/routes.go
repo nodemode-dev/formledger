@@ -72,8 +72,8 @@ func (m *module) where() map[string]string {
 
 func (m *module) get(w http.ResponseWriter, _ *http.Request, _ *policy.Principal) error {
 	p, a := m.svc.Setting()
-	has, err := m.svc.HasKey(p)
-	out := map[string]any{"providers": p, "assistant": a, "presets": Presets, "keys": m.where(), "has_key": has, "error": ""}
+	has, ends, err := m.svc.HasKey(p)
+	out := map[string]any{"providers": p, "assistant": a, "presets": Presets, "keys": m.where(), "has_key": has, "key_last4": ends, "error": ""}
 	if err != nil {
 		out["error"] = err.Error()
 	}

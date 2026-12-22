@@ -1,4 +1,5 @@
 .app {
+  position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   block-size: 100dvh;
@@ -261,6 +262,77 @@ button.sb-item {
 
 .app[data-sidebar="hidden"] .sidebar {
   visibility: hidden;
+}
+
+.sidebar-seam {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--sidebar-w) - 3px);
+  z-index: var(--z-chrome);
+  inline-size: 6px;
+  outline: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-seam::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  inline-size: 1px;
+  content: "";
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.sidebar-seam:is(:hover, .is-dragging, :focus-visible)::after {
+  background: var(--accent-color);
+  transform: scaleX(2);
+}
+
+.sidebar-tab {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--sidebar-w);
+  z-index: var(--z-chrome);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 14px;
+  block-size: 56px;
+  margin-block-start: -28px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  cursor: pointer;
+}
+
+.sidebar-tab:hover {
+  color: var(--text-primary);
+  background: var(--surface-2);
+}
+
+.sidebar-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.sidebar-tab svg {
+  flex: none;
+}
+
+.app[data-sidebar="hidden"] .sidebar-seam {
+  display: none;
+}
+
+.app[data-sidebar="hidden"] .sidebar-tab {
+  inset-inline-start: 0;
+}
+
+.app[data-sidebar="hidden"] .sidebar-tab svg {
+  rotate: 180deg;
 }
 
 .hub {
@@ -702,6 +774,11 @@ button.sb-item {
   .sidebar {
     border-inline-end: 0;
     border-block-end: 1px solid var(--border);
+  }
+
+  .sidebar-seam,
+  .sidebar-tab {
+    display: none;
   }
 
   .sidebar__inner {
