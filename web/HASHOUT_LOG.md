@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.20.0
+Current build version: v0.20.1
 Last updated: 2026-12-17 (US Eastern) · v0.19.1 no web change (a release so the Android app is built again, now that formcompiler 0.35.2 reaches Maven Central through Google's mirror); 2026-11-26 · account screens, and the fixes from the throttled browser check
 
 ---
@@ -33,6 +33,7 @@ web/
     │   └── health.ts                   GET /api/health poller
     ├── ui/
     │   ├── app.ts                      binds nav and status line to the engine
+    │   ├── browser-menu.ts             the family's rule for the browser's right-click menu
     │   ├── dom.ts                      ref, setText, setAttr, h, delayedIndicator
     │   ├── icons.ts                    inline currentColor SVG paths
     │   ├── toast.ts                    toast stack
@@ -1210,3 +1211,11 @@ The shared dock module marks its tour as seen only when it is finished, so closi
 - logged: v0.20.0 · 2026-12-21 (EST)
 
 Cocoa and the family's Light were missing. The id `light` already means FormLedger Light in saved choices, so the family's Light is `family-light`. FormLedger Dark and Light stay, under More looks after the 26. The gear in `icons.ts` is FormDeck's path; the Setup row uses the same table entry and changes with it.
+
+### web/src/ui/browser-menu.ts, web/src/main.ts · hideBrowserMenu
+
+- refers-to: web/src/ui/browser-menu.ts :: keepsBrowserMenu, hideBrowserMenu; web/src/main.ts; src-tauri/splash/index.html
+- kind: rationale
+- logged: v0.20.1 · 2026-12-23 (EST)
+
+The family file, copied unchanged. The desktop window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). The listener is on `document`, bubble phase; the splash has the same rule as one line in its script. The menu stays only where text is typed: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are listed out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Android is skipped: a long press selects text there and no browser menu exists.

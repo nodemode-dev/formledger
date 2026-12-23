@@ -1,6 +1,6 @@
 # User Manual
 
-This is the user manual for FormLedger v0.20.0, written for the person keeping the books, not for a developer. FormLedger keeps a small company's sales, purchases, payments and stock in one ledger on your own computer. Each document you post updates the general ledger and the stock ledger at once, and the reports read straight from them.
+This is the user manual for FormLedger v0.20.1, written for the person keeping the books, not for a developer. FormLedger keeps a small company's sales, purchases, payments and stock in one ledger on your own computer. Each document you post updates the general ledger and the stock ledger at once, and the reports read straight from them.
 
 The deeper notes are in the repository's `docs/` folder: `docs/selling/`, `docs/buying/`, `docs/stock/`, `docs/ledger/`, `docs/window/README.md`, `docs/ROLES.md`, `docs/EXPORT.md`, `docs/PRINT.md`, `docs/SNAPSHOT.md` and `docs/ENCRYPTION.md`. These pages link to them where it helps.
 
