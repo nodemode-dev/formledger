@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.1
+
+A small fix release.
+
+### Fixed
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste.
+
 ## 0.20.0
 
 FormLedger's window now works the way the other FormAI apps do, and an agent program can start its MCP server with one command.
