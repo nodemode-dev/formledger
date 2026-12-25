@@ -26,13 +26,13 @@ Type in "Message to the assistant" and **Send**. The Assistant works through the
 
 ## What waits for your yes
 
-Posting, cancelling, allocating, amending, confirming and deleting; locking and unlocking periods; inviting people, withdrawing invitations, the app lock, signing out, closing or reloading the window. These open a Consent dialog in the window: **Deny**, **Allow once** or **Always allow** (for that kind of action from that agent, until FormLedger restarts). With no window open they are refused.
+Posting, cancelling, allocating, amending, confirming and deleting; locking and unlocking periods; inviting people, withdrawing invitations, the app lock, signing out, closing or reloading the window. These open a Consent dialog in the window: **Deny**, **Allow once** or **Always allow** (for that kind of action from that agent, until FormLedger restarts). With no window open they are refused. The rule holds whichever way the agent goes: the MCP tools, `formledger cli` in its terminal, or a request of its own to the server.
 
 Never reachable by agents: signing in, setting up, unlocking, accepting invitations, claiming the books, app tokens and the dock's terminals. A read-only token stays read-only.
 
 ## Agents from outside the dock
 
-1. Account > App tokens: **Make token** (read or write). It is shown once.
+1. Account > App tokens: **Make token** with the scope "write, for an agent" (or read). It is shown once. A plain write token becomes an agent's token as soon as an agent uses it over MCP, so give a script of your own a separate one.
 2. Add FormLedger's MCP server to the agent. For Claude Code:
 
 ```sh

@@ -37,7 +37,7 @@ Every change is written to an audit trail that the database will not let anyone 
 
 ## App tokens
 
-Account > App tokens: **Make token** with a Name and a Scope (read or write) for the command line or an agent. The token is shown once: **Copy token** and keep it. **Revoke** ends it.
+Account > App tokens: **Make token** with a Name and a Scope: read, write, or "write, for an agent", with which posting, cancelling and deleting wait for your yes in the window. The token is shown once: **Copy token** and keep it. **Revoke** ends it.
 
 ## The app lock
 

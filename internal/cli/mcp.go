@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/nodemode-ai/formledger/internal/app"
 	"github.com/nodemode-ai/formledger/internal/export"
@@ -67,13 +68,13 @@ func mcpTools() []mcpTool {
 		{Name: "ledger_routes", Title: "Engine routes", Description: "Every engine route an agent may call, with the approval class of those that wait for the owner (post, cancel, delete, allocate, amend, confirm, lock, invite, app lock).", InputSchema: obj(map[string]any{"text": prop("string", "Only routes containing this text, for example 'sales' or 'payments'.")}), Annotations: hints(true, false)},
 		{Name: "ledger_get", Title: "Read the books", Description: "GET one engine route, for example /api/sales/docs with query {\"kind\":\"invoice\",\"status\":\"posted\"}, /api/reports/trial-balance or /api/customers/{id}. Compact JSON.", InputSchema: obj(map[string]any{"path": prop("string", "An /api/ path from ledger_routes, with ids filled in."), "query": queryProp, "limit": limitProp}, "path"), Annotations: hints(true, false)},
 		{Name: "ledger_call", Title: "Change the books", Description: "POST, PATCH, PUT or DELETE one engine route with a JSON body. Drafts and master data change at once; posting, cancelling, allocating, amending, confirming, deleting, period locks and invitations wait for the owner's yes in the window. Answers the result, or a job id while it waits.", InputSchema: obj(map[string]any{"method": map[string]any{"type": "string", "enum": []string{"POST", "PATCH", "PUT", "DELETE"}}, "path": prop("string", "An /api/ path from ledger_routes."), "query": queryProp, "body": map[string]any{"type": "object", "description": "The JSON body. Money is integer minor units."}, "limit": limitProp, "wait": waitProp}, "method", "path"), Annotations: hints(false, true)},
-		{Name: "ledger_cli", Title: "Run a cli command", Description: "Run one 'formledger cli' command, for example [\"sales\",\"list\",\"--kind\",\"invoice\"], [\"report\",\"trial-balance\"] or [\"invoice\",\"post\",\"SINV-0001\"]. [\"help\"] or [GROUP,\"help\"] lists them. Writes go through the same approval as ledger_call.", InputSchema: obj(map[string]any{"args": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "The words after 'formledger cli'."}}, "args"), Annotations: hints(false, true)},
+		{Name: "ledger_cli", Title: "Run a cli command", Description: "Run one 'formledger cli' command, for example [\"sales\",\"list\",\"--kind\",\"invoice\"], [\"report\",\"trial-balance\"] or [\"invoice\",\"post\",\"SINV-0001\"]. [\"help\"] or [GROUP,\"help\"] lists them. Writes go through the same approval as ledger_call. When the owner has not answered within 50 seconds it names a job id: poll that with job_status and do not run the command again.", InputSchema: obj(map[string]any{"args": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "The words after 'formledger cli'."}}, "args"), Annotations: hints(false, true)},
 		{Name: "ledger_export", Title: "Export CSV to a file", Description: "Write one export (any list or report) as CSV to a file on this computer, the same bytes as File, Export CSV. Names: " + strings.Join(export.Names(), ", ") + ".", InputSchema: obj(map[string]any{"name": prop("string", "The export name."), "out": prop("string", "Absolute path of the CSV file to write."), "query": queryProp}, "name", "out"), Annotations: hints(false, false)},
 		{Name: "ledger_print", Title: "Print a document to PDF", Description: "Write a quote, order, invoice, purchase document or statement as a PDF file on this computer, the same as the Print button.", InputSchema: obj(map[string]any{"kind": prop("string", "Document kind, for example invoice, quote, order, purchase-order, purchase-invoice, goods-receipt, or statement."), "number": prop("string", "The document number (or the customer for a statement)."), "out": prop("string", "Absolute path of the PDF file to write.")}, "kind", "number", "out"), Annotations: hints(false, false)},
 		{Name: "app_commands", Title: "Window commands", Description: "List the FormLedger window's commands: every menu item, button, page action and Preference, with argument names and approval class. Needs the window open.", InputSchema: obj(map[string]any{"text": prop("string", "Words that must all appear in the id, label or group."), "group": prop("string", "Only this group, for example Navigation, Sales, Payments, Preferences.")}), Annotations: hints(true, false)},
 		{Name: "app_command", Title: "Describe a window command", Description: "One window command with its typed arguments (type, required, enum, min, max).", InputSchema: obj(map[string]any{"id": prop("string", "The command id from app_commands.")}, "id"), Annotations: hints(true, false)},
 		{Name: "app_run", Title: "Run a window command", Description: "Run one command in the open FormLedger window, as if the person clicked it, and answer its compact result. Approval-class commands wait for the owner's yes.", InputSchema: obj(map[string]any{"id": prop("string", "The command id."), "params": map[string]any{"type": "object", "description": "The command's arguments."}, "wait": waitProp}, "id"), Annotations: hints(false, true)},
-		{Name: "job_status", Title: "Poll a job", Description: "The state of a job id answered by ledger_call, ledger_get or app_run: running, waiting_consent, done (with result), failed or denied.", InputSchema: obj(map[string]any{"job": prop("string", "The job id."), "wait": waitProp}, "job"), Annotations: hints(true, false)},
+		{Name: "job_status", Title: "Poll a job", Description: "The state of a job id answered by ledger_call, ledger_get, ledger_cli or app_run: running, waiting_consent, done (with result), failed or denied.", InputSchema: obj(map[string]any{"job": prop("string", "The job id."), "wait": waitProp}, "job"), Annotations: hints(true, false)},
 	}
 }
 
@@ -152,6 +153,7 @@ func (s *mcpServer) handle(m rpcIn) {
 	reply := func(result any) { s.send(map[string]any{"jsonrpc": "2.0", "id": m.ID, "result": result}) }
 	switch m.Method {
 	case "initialize":
+		go s.announce()
 		var p struct {
 			ProtocolVersion string `json:"protocolVersion"`
 		}
@@ -207,9 +209,15 @@ func (s *mcpServer) api() (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Agent = s.agent
+	c.Agent, c.Wait = s.agent, mcpWait
 	s.client = c
 	return c, nil
+}
+
+func (s *mcpServer) announce() {
+	if c, err := s.api(); err == nil {
+		_, _ = c.direct(http.MethodGet, "/api/agent", nil, nil)
+	}
 }
 
 func sArg(a map[string]any, k string) string {
@@ -340,15 +348,16 @@ func (c *Client) viaAgent(method, path string, q url.Values, body any) (json.Raw
 			query[k] = v[0]
 		}
 	}
-	in := map[string]any{"method": method, "path": path, "query": query, "limit": 500, "wait": 60}
+	in := map[string]any{"method": method, "path": path, "query": query, "limit": 500, "wait": pollWait.Seconds()}
 	if body != nil {
 		in["body"] = body
 	}
+	until := time.Now().Add(c.Wait)
 	raw, err := c.direct(http.MethodPost, "/api/agent/call", nil, in)
 	if err != nil {
 		return nil, err
 	}
-	var j struct {
+	type job struct {
 		Job    string `json:"job"`
 		State  string `json:"state"`
 		Error  string `json:"error"`
@@ -357,8 +366,19 @@ func (c *Client) viaAgent(method, path string, q url.Values, body any) (json.Raw
 			Data   json.RawMessage `json:"data"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal(raw, &j); err != nil {
-		return nil, plain("the server's answer to %s %s was not understood", method, path)
+	var j job
+	for {
+		j = job{Job: j.Job}
+		if err := json.Unmarshal(raw, &j); err != nil {
+			return nil, plain("the server's answer to %s %s was not understood", method, path)
+		}
+		left := min(time.Until(until), pollWait)
+		if (j.State != "running" && j.State != "waiting_consent") || left < time.Second {
+			break
+		}
+		if raw, err = c.direct(http.MethodGet, "/api/agent/jobs/"+url.PathEscape(j.Job), url.Values{"wait": {fmt.Sprint(left.Seconds())}}, nil); err != nil {
+			return nil, plain("%s %s was waiting as job %s when the server stopped answering: %v", method, path, j.Job, err)
+		}
 	}
 	switch j.State {
 	case "done":

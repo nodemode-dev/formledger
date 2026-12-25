@@ -26,6 +26,7 @@ export interface AppToken {
   name: string;
   prefix: string;
   scope: "read" | "write";
+  agent: boolean;
   createdAt: number;
   lastUsedAt: number;
   token?: string;
@@ -217,7 +218,7 @@ export function createEngine(options: EngineOptions): Engine {
     label: () => "Make an app token",
     group: () => "Account",
     enabled: () => state.get("screen") === "app",
-    params: { name: { type: "string", required: true }, scope: { type: "string", required: true, enum: ["read", "write"] } },
+    params: { name: { type: "string", required: true }, scope: { type: "string", required: true, enum: ["read", "write", "agent"] } },
     run: async (p) => {
       const out = await api.call<AppToken>("POST", "/api/me/tokens", { name: str(p, "name"), scope: str(p, "scope") });
       state.set("newToken", out);

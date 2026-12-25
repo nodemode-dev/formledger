@@ -8,7 +8,7 @@ In the agent dock nothing needs setting up. Each agent tab (Claude Code, Codex, 
 
 Outside the dock:
 
-1. Under Account, App tokens, make an app token (read or write). It is shown once.
+1. Under Account, App tokens, make an app token (read, or write, for an agent). It is shown once.
 2. Add the MCP server to the agent. For Claude Code:
 
 ```
@@ -49,11 +49,15 @@ These wait for the owner in the window's Consent dialog (Deny, Allow once, Alway
 
 Always allow covers that kind of action from that credential until FormLedger restarts. With no window open these are refused with `consent_needs_window`. Nothing in FormLedger sends mail or anything else off this computer.
 
+The engine itself holds to this for every token that belongs to an agent. That is the token of a dock tab, a token made with the scope "write, for an agent" (`"scope":"agent"` over the API), and any write token from the moment it is used over MCP or `/api/agent/*`; Account, App tokens says "for an agent" beside it. Sent straight to an engine route, one of the actions above answers 403 `consent_required` to such a token and changes nothing. `formledger cli` then asks in the window by itself, in a dock tab and anywhere else, and waits up to two and a half minutes for the answer. A request that carries the `X-FormLedger-Agent` header is held to the same rule, whatever its token.
+
+A write token that no agent has used posts at once, so scripts of your own keep working. Give a script and an agent a token each: a script that shares an agent's token has to wait for a yes as well.
+
 Never reachable by agents: sign-in, set-up, unlock, invitation acceptance, claiming the books, app tokens and the dock's terminals. A read-only token stays read-only on every path: it may GET engine routes and run only the window's read commands (`view.current`, `prefs.get`, `cash.get`, `template.use`, the `*.get` and `*.list` commands, `payment.openInvoices`, `report.*` and `dashboard.*`). Every other window command is refused to it, including those that change only the window, such as `prefs.set`, the theme toggle and navigation (`view.open`, `go.*`, `nav.*`), because they change what the owner sees.
 
 ## Compact results and jobs
 
-Lists longer than the limit (default 50, at most 500) are cut and their full length is reported under `truncated`. Binary output is not sent; `ledger_export` and `ledger_print` write files instead. A call that takes longer than its wait (default 15 s, at most 60) answers `{ job, state }`; poll it with `job_status`. States: `running`, `waiting_consent`, `done`, `failed`, `denied`.
+Lists longer than the limit (default 50, at most 500) are cut and their full length is reported under `truncated`. Binary output is not sent; `ledger_export` and `ledger_print` write files instead. A call that takes longer than its wait (default 15 s, at most 60) answers `{ job, state }`; poll it with `job_status`. `ledger_cli` waits 50 s for the owner's yes and then answers with the job id in the same way; the action is still carried out when the yes comes later, so poll the job and do not send the command again. States: `running`, `waiting_consent`, `done`, `failed` (with the engine's answer under `result`), `denied`.
 
 ## Live
 

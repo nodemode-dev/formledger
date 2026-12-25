@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -56,6 +57,19 @@ func blocked(path string) bool {
 		}
 	}
 	return inviteAccept.MatchString(path)
+}
+
+func routePath(raw string) (path, target string, ok bool) {
+	parts := strings.Split(strings.TrimLeft(strings.TrimSpace(raw), "/"), "/")
+	for i, part := range parts {
+		plain, err := url.PathUnescape(part)
+		if err != nil || strings.Contains(plain, "..") || strings.ContainsAny(part, "?#") {
+			return "", "", false
+		}
+		path += "/" + plain
+		parts[i] = url.PathEscape(plain)
+	}
+	return path, "/" + strings.Join(parts, "/"), strings.HasPrefix(path, "/api/")
 }
 
 func routeClass(method, path string) string {
@@ -155,8 +169,8 @@ func (m *module) call(w http.ResponseWriter, r *http.Request, p *policy.Principa
 	default:
 		return httpx.Fail(http.StatusBadRequest, "bad_method", "method must be GET, POST, PATCH, PUT or DELETE")
 	}
-	path := "/" + strings.TrimLeft(strings.TrimSpace(in.Path), "/")
-	if !strings.HasPrefix(path, "/api/") || strings.Contains(path, "..") || strings.ContainsAny(path, "?#") {
+	path, target, ok := routePath(in.Path)
+	if !ok {
 		return httpx.Fail(http.StatusBadRequest, "bad_path", "path must be an /api/ route without a query string; pass query separately (see ledger_routes)")
 	}
 	if blocked(path) {
@@ -172,10 +186,9 @@ func (m *module) call(w http.ResponseWriter, r *http.Request, p *policy.Principa
 	limit = min(limit, maxLimit)
 	q := make([]string, 0, len(in.Query))
 	for k, v := range in.Query {
-		q = append(q, k+"="+urlEscape(v))
+		q = append(q, urlEscape(k)+"="+urlEscape(v))
 	}
 	sort.Strings(q)
-	target := path
 	if len(q) > 0 {
 		target += "?" + strings.Join(q, "&")
 	}
@@ -191,6 +204,7 @@ func (m *module) call(w http.ResponseWriter, r *http.Request, p *policy.Principa
 				m.jobs.finish(x, deniedOr(err), nil, err.Error())
 				return
 			}
+			ctx = context.WithValue(ctx, approvedKey{}, class)
 		}
 		var body *bytes.Reader
 		if len(in.Body) > 0 && string(in.Body) != "null" {

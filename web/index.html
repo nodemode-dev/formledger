@@ -193,10 +193,10 @@
               </section>
               <section class="panel" data-ref="tokens" hidden aria-labelledby="tokens-title">
                 <h2 class="panel__title" id="tokens-title">App tokens</h2>
-                <p class="card__lead">An app token lets the command line, an MCP server or a script use these books as you. The agent dock makes one for each agent tab and withdraws it when the tab closes.</p>
+                <p class="card__lead">An app token lets the command line, an MCP server or a script use these books as you. With a token for an agent, posting, cancelling and deleting wait for your yes in this window; a token becomes one when an agent uses it over MCP. The agent dock makes one for each agent tab and withdraws it when the tab closes.</p>
                 <form class="form form--row" data-form="token-new" novalidate>
                   <label class="field"><span class="field__label">Name</span><input class="input" name="name" type="text" autocomplete="off" maxlength="80" required /></label>
-                  <label class="field"><span class="field__label">Scope</span><select class="input" name="scope"><option value="read">read</option><option value="write" selected>write</option></select></label>
+                  <label class="field"><span class="field__label">Scope</span><select class="input" name="scope"><option value="read">read</option><option value="write" selected>write</option><option value="agent">write, for an agent</option></select></label>
                   <button class="btn btn--primary" type="submit">Make token</button>
                   <p class="form__error" data-error role="alert"></p>
                 </form>

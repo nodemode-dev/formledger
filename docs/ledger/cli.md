@@ -34,7 +34,7 @@ curl -b jar -H 'Content-Type: application/json' \
   -d '{"name":"cli","scope":"write"}' "$FORMLEDGER_URL/api/me/tokens"
 ```
 
-Use `"scope":"read"` for a read-only token: it may read and run reports and is refused on every change. A token acts with its owner's role (see `docs/ROLES.md`). `formledger cli whoami` shows the token's user, role and allowed actions.
+Use `"scope":"read"` for a read-only token: it may read and run reports and is refused on every change. Use `"scope":"agent"` for a token you hand to an agent: it writes, but posting, cancelling, deleting and the other steps listed in [agents.md](agents.md) wait for the owner's yes in the window. A plain write token becomes an agent's token once an agent uses it over MCP, so give your own scripts a token of their own. A token acts with its owner's role (see `docs/ROLES.md`). `formledger cli whoami` shows the token's user, role and allowed actions.
 
 ## Commands
 

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,14 @@ const (
 	DefaultURL = "http://127.0.0.1:8340"
 	URLEnv     = "FORMLEDGER_URL"
 	TokenEnv   = "FORMLEDGER_TOKEN"
+
+	answerLimit = 30 * time.Second
+	agentLimit  = 75 * time.Second
+	pollWait    = 25 * time.Second
+	shellWait   = 150 * time.Second
+	mcpWait     = 50 * time.Second
+
+	needsConsent = "consent_required"
 )
 
 type Client struct {
@@ -24,13 +33,14 @@ type Client struct {
 	Token string
 	HTTP  *http.Client
 	Agent string
+	Wait  time.Duration
 }
 
-type userError struct{ msg string }
+type userError struct{ msg, code string }
 
 func (e *userError) Error() string { return e.msg }
 
-func plain(format string, a ...any) error { return &userError{fmt.Sprintf(format, a...)} }
+func plain(format string, a ...any) error { return &userError{msg: fmt.Sprintf(format, a...)} }
 
 func NewClient(tokenFile string) (*Client, error) {
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv(URLEnv)), "/")
@@ -51,14 +61,19 @@ func NewClient(tokenFile string) (*Client, error) {
 	if token == "" {
 		return nil, plain("no app token: set %s or pass --token-file; make one under Account in the web app (see docs/ledger/cli.md)", TokenEnv)
 	}
-	return &Client{Base: base, Token: token, HTTP: &http.Client{Timeout: 30 * time.Second}}, nil
+	return &Client{Base: base, Token: token, HTTP: &http.Client{}, Agent: strings.TrimSpace(os.Getenv(AgentEnv)), Wait: shellWait}, nil
 }
 
 func (c *Client) Do(method, path string, q url.Values, body any) (json.RawMessage, error) {
 	if c.Agent != "" && method != http.MethodGet && method != http.MethodHead {
 		return c.viaAgent(method, path, q, body)
 	}
-	return c.direct(method, path, q, body)
+	raw, err := c.direct(method, path, q, body)
+	var refused *userError
+	if errors.As(err, &refused) && refused.code == needsConsent {
+		return c.viaAgent(method, path, q, body)
+	}
+	return raw, err
 }
 
 func (c *Client) direct(method, path string, q url.Values, body any) (json.RawMessage, error) {
@@ -74,7 +89,13 @@ func (c *Client) direct(method, path string, q url.Values, body any) (json.RawMe
 		}
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, u, rd)
+	limit := answerLimit
+	if strings.HasPrefix(path, "/api/agent/") {
+		limit = agentLimit
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
 		return nil, plain("bad server address %q: %v", c.Base, err)
 	}
@@ -87,6 +108,9 @@ func (c *Client) direct(method, path string, q url.Values, body any) (json.RawMe
 		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := c.HTTP.Do(req)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil, plain("the FormLedger server at %s took longer than %s over %s %s; it may still carry it out, so look at the books before you try again", c.Base, limit, method, path)
+	}
 	if err != nil {
 		return nil, plain("the FormLedger server at %s does not answer; start it with ./formledger backend or set %s", c.Base, URLEnv)
 	}
@@ -121,6 +145,8 @@ func apiFailure(status int, method, path string, raw []byte) error {
 		return plain("the server refused the app token; check %s or the token file, or make a new token under Account", TokenEnv)
 	case status == http.StatusForbidden && code == "read_only":
 		return plain("this app token is read-only, so it may not change anything")
+	case code == needsConsent:
+		return &userError{msg: msg, code: code}
 	case code == "agent_blocked" || strings.HasPrefix(code, "consent_") || code == "no_window" || code == "no_command":
 		return plain("%s", msg)
 	case status == http.StatusForbidden && code == "session_only":

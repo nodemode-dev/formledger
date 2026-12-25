@@ -36,13 +36,15 @@ On Android there are no terminals: the dock has the Assistant, Ollama by its add
 
 Posting, cancelling, allocating, amending, confirming, deleting, period locks, invitations, the app lock, signing out, and closing or reloading the window wait for the owner in the window's Consent dialog (Deny, Allow once, Always allow until restart), whichever path they come by. With no window open they are refused (`consent_needs_window`). A read-only token stays read-only on every path.
 
+The engine enforces it, not only the bridge: `gate` in `internal/agent/module.go` answers 403 `consent_required` when an agent's token (`api_tokens.agent`: dock tabs, tokens made for an agent, any write token once it has been used over `/api/agent/*`) calls such a route directly. `formledger cli` then goes through the bridge by itself. A write token no agent has used posts at once, for the owner's own scripts.
+
 ## The contract
 
 1. Every new user action is a window command with typed parameters and the right approval class; agents then reach it through `app_run` without new MCP code.
-2. A new engine route that changes money, people or deletes must be in the approval list the agent module enforces.
+2. A new engine route that changes money, people or deletes must be in the approval list the agent module enforces (`routeClass` in `internal/agent/call.go`, which reads the decoded path).
 3. Never expose sign-in, set-up, unlock, invitations, the claim, app tokens or terminals to agents.
 4. Binary output is written to files (`ledger_export`, `ledger_print`), never sent through MCP.
-5. Long calls answer a job id within their wait (default 15 s, at most 60) and are polled with `job_status`.
+5. Long calls answer a job id within their wait (default 15 s, at most 60) and are polled with `job_status`; `ledger_cli` waits 50 s, `formledger cli` in a terminal up to two and a half minutes.
 
 ## Gotchas
 

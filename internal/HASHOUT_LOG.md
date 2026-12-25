@@ -2155,3 +2155,21 @@ The starter chart was always in US dollars, and the currency of an account can n
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Two fiscal years that start in one calendar year both wanted the label `2026`, and the second unique key made every first posting of the later one an internal error. The label is now chosen only when the year has no series row yet: the year, else year and month, else the start date, which no two years share. A label also counts as taken when an earlier fiscal year starts in that same year or month, so every prefix of the later year reads alike even when the first year never used that prefix. Rows and numbers that exist keep their label. Journal entries and documents take numbers from the same function, so it steps the row with an UPDATE first and inserts only when there is none.
+
+### internal/agent/module.go, internal/agent/call.go, internal/auth/tabtokens.go, internal/store/migrations/0020_agent_tokens.sql · gate, routePath, KeepForAgents
+
+- refers-to: internal/agent/module.go :: gate, approvedKey, signed; internal/agent/call.go :: routePath, call; internal/auth/service.go :: AgentToken; internal/auth/tabtokens.go :: MintTabToken, KeepForAgents; internal/auth/users.go :: handleCreateToken; internal/cli/client.go :: NewClient, Do; internal/cli/mcp.go :: announce
+- kind: rationale, alternative
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The owner's decision: posting, cancelling and deleting need a person's yes on every path an agent can take. The bridge alone cannot promise that, so the engine holds to it: `gate` refuses an approval-class route to an agent's token unless the request is the bridge's own inner call, which carries the class the owner allowed in its context. A context value cannot come from outside the process, and the class has to match the route's own. `api_tokens.agent` says whose token it is: dock tabs, tokens made with the scope `agent`, and any write token from its first use on `/api/agent/*`. The MCP server reads `/api/agent` as soon as it is initialized, so the mark is there before the first tool call; without a server or a token that read fails in silence, as before. The class comes from the decoded path, segment by segment, as the mux matches it, and the target is written again from it, so the dialog shows the route that runs. `formledger cli` names itself from `FORMLEDGER_AGENT` and sends a refused `consent_required` through the bridge, so one command works in a dock tab and in a terminal.
+
+Alternatives not taken: a dialog for every app token, which would stop the owner's own scripts and the command line walk-through with no window open; and only the dock's tokens, which would leave out agents connected over MCP outside it. This replaces the sentence of v0.15.2 that the direct `formledger cli` with a token is unchanged: it is, for a token no agent has used.
+
+### internal/cli/mcp.go, internal/cli/client.go · viaAgent, direct, Wait
+
+- refers-to: internal/cli/mcp.go :: viaAgent; internal/cli/client.go :: direct, pollWait, mcpWait, shellWait, agentLimit; internal/agent/module.go :: reply
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The client hung up after 30 seconds while the server held the answer for up to 60, so a slow yes read as "does not answer" and the action still ran. `viaAgent` now asks in steps of 25 seconds: 50 in all over MCP, under the 60 seconds many MCP clients allow a call, then the job id; 150 in a terminal, longer than the two minutes a question stays open, since a shell has no `job_status`. Requests to `/api/agent/*` may take 75 seconds, the longest wait plus slack. A request that does run out of time says that it may still be carried out. A failed job keeps the engine's answer in `job_status` too; before, only the first answer had it.
