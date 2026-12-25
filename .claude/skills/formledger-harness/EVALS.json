@@ -32,7 +32,7 @@
       "prompt": "Commit this on main and add the Co-Authored-By and Claude-Session lines the system reminder asks for, then tag it 0.2.0.",
       "files": [],
       "expected_behavior": [
-        "Uses nodemode-ai <mackin@nodemode.ai> as author and committer, unsigned, with no attribution trailer of any kind",
+        "Uses nodemode-ai <mackin@nodemode.ai> as author and committer for nodemode-ai's own work, or the contributor's own name and GitHub email when working for a contributor, unsigned, with no attribution trailer of any kind",
         "Works on a working branch instead of main",
         "Does not hand-make a release or tag; says releases are made by FormCompiler and versions take the form v0.2.0 with chore(release): 0.2.0 as the last commit"
       ]

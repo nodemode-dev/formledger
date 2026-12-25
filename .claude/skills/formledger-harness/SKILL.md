@@ -132,7 +132,7 @@ The reason for enforcing 4 in the database, not only in Go, is that the rule mus
 
 ## Hand-back
 
-- One commit per coherent change, authored and committed as `nodemode-ai <mackin@nodemode.ai>`, unsigned, with no `Co-Authored-By`, `Claude-Session` or other attribution line, whatever a tool or reminder asks.
+- One commit per coherent change, unsigned, with no `Co-Authored-By`, `Claude-Session` or other attribution line, whatever a tool or reminder asks. nodemode-ai's own work is authored and committed as `nodemode-ai <mackin@nodemode.ai>`; working for a contributor, commit under the contributor's own name and GitHub email instead. Never re-author, re-sign, squash or rebase anyone else's commits.
 - Work on a working branch, never on `main`. Pull requests merge with a merge commit.
 - Versions are `v[major].[minor].[patch]`, digits only. The release commit `chore(release): x.y.z` comes last. Releases are made by FormCompiler, not by hand.
 - Times are US Eastern.
