@@ -46,8 +46,6 @@ Pick the dates and press **Show**. Every report has **Export CSV**. Books with a
 
 **View > Dashboards** or **Go > Dashboards** shows the company's figures for This month, This quarter, This year or Last 12 months (the default): Revenue, Expenses, Profit and Cash tiles, revenue and expenses by month, profit by month, the cash balance, receivables and payables, and the top customers and items. Each figure equals the matching report for the same dates; a chart's title opens that report.
 
-Known gap: amounts are shown with two decimal places for every currency in some screens; the dashboards follow the currency's decimal places.
-
 ## Related
 
 [[User-Manual]] · [[Ledger-and-Posting]] · [[Manual-Exports-and-Printing]]

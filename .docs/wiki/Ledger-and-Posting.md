@@ -36,7 +36,6 @@ The ledger core: the chart of accounts, fiscal years and their monthly periods, 
 
 - Year-end closing is not built yet.
 - A document date must fall in a fiscal year's period, or posting refuses with `no_period`; a fresh company needs a fiscal year first.
-- Some window screens show two decimals for every currency; the dashboards follow the currency's own decimal places.
 
 ## Related
 

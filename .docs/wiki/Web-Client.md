@@ -41,7 +41,6 @@ The window is a vanilla TypeScript client with no UI framework, built by Vite in
 
 - `npm run build` runs the type check first (`npm run check`), so a type error stops the build and CI.
 - The Vite dev server is loopback only (`host` false); never expose it.
-- `docs/window/README.md` still says there is no printing in the window; Print exists since the PDF work. The wiki follows the code.
 
 ## Related
 

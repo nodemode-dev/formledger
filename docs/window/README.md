@@ -58,8 +58,7 @@ Trial balance (as of a day, and whether it balances), general ledger (one accoun
 
 ## Not there yet
 
-- The ledger screens, the statements and the tiles on Home show two decimal places for every currency.
 - Journal entries have no screen; they are written with `./formledger cli journal` (`docs/ledger/cli.md`) or over the routes.
 - Receipts and delivery notes cannot be edited before posting.
-- There is no search across documents and no printing.
+- There is no search across documents.
 - The setup lists have no delete, because the server has none.
