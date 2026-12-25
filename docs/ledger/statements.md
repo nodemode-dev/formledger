@@ -13,15 +13,15 @@ Two statements built from the same journal lines as the trial balance: every lin
 
 ## Balance sheet
 
-`GET /api/reports/balance-sheet?as_of=YYYY-MM-DD`
+`GET /api/reports/balance-sheet?asOf=YYYY-MM-DD`
 
-- `as_of` defaults to today in US Eastern time. All lines dated on or before `as_of`.
+- `asOf` defaults to today in US Eastern time. The older spelling `as_of` is still read when `asOf` is not given. All lines dated on or before that day.
 - Sections `assets` (debit minus credit), `liabilities` and `equity` (credit minus debit), in the same section shape as above.
-- `unclosedResult` is income minus expenses over every line up to `as_of`, the same sum the profit and loss gives from the first entry to `as_of`. `totalEquity` is the equity section total plus `unclosedResult`, and `totalLiabilitiesAndEquity` is liabilities plus `totalEquity`. `balanced` is true when assets equal that sum.
+- `unclosedResult` is income minus expenses over every line up to `asOf`, the same sum the profit and loss gives from the first entry to `asOf`. `totalEquity` is the equity section total plus `unclosedResult`, and `totalLiabilitiesAndEquity` is liabilities plus `totalEquity`. `balanced` is true when assets equal that sum.
 
 ### How the year's result reaches the balance sheet
 
-FormLedger has no year-end closing entry yet: income and expense accounts are never moved to retained earnings by a posting. So the balance sheet carries the result itself. Every income and expense line ever posted up to `as_of` is summed into one line, "Unclosed result", shown inside equity. Since every posted entry balances, assets always equal liabilities plus equity plus that result. When a closing step is added later, the closing entry moves the result into retained earnings (`3200` in the starter chart) and this line falls to the result of the years not yet closed. Nothing in this route has to change for that.
+FormLedger has no year-end closing entry yet: income and expense accounts are never moved to retained earnings by a posting. So the balance sheet carries the result itself. Every income and expense line ever posted up to `asOf` is summed into one line, "Unclosed result", shown inside equity. Since every posted entry balances, assets always equal liabilities plus equity plus that result. When a closing step is added later, the closing entry moves the result into retained earnings (`3200` in the starter chart) and this line falls to the result of the years not yet closed. Nothing in this route has to change for that.
 
 ## Accounting source for the layout
 

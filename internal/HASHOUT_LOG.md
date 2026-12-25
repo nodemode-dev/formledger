@@ -2075,3 +2075,11 @@ CONTRACTS.md C2. FormLedger had no language model feature, so it gains the setti
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 A document's entry could be cancelled on its own, which left the document posted and owed with nothing in the ledger, and no way back. The guard sits in `Service.Cancel` and not in `ReverseIn`, which the documents themselves call. The tables are named in SQL here because the document packages import posting, not the other way round; a new document table with a `journal_entry_id` joins `ownerSQL` and the check in verify.go. Books already hurt: the documents call `ReverseForDocument`, which takes a reversal that is already there in place of failing, and a receipt or delivery note then dates its stock moves with that reversal, so stock and ledger agree on every day.
+
+### internal/reports/statements_routes.go · balanceSheetRoute
+
+- refers-to: internal/reports/statements_routes.go :: balanceSheetRoute; web/src/ui/views/statements.ts :: mountExport params; internal/cli/statements.go :: statementBS
+- kind: warning-context
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Supersedes the last sentence of the note on `profitAndLossRoute`. The route read only `as_of` while the window's export and docs/EXPORT.md say `asOf`, and an unknown parameter is ignored, so the balance sheet CSV was always today's. `asOf` is the name now, as on every other report; `as_of` is still read because the window's statement call, the command line and people's scripts send it.
