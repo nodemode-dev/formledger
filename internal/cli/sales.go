@@ -11,7 +11,7 @@ import (
 
 func salesVerbs() []verb {
 	return []verb{
-		{"new", "KIND --customer CODE --date D [--due D] [--memo M] [--currency XXX] LINE...", "create a draft quote, order or invoice; a LINE is ITEMCODE:QTY or ITEMCODE:QTY:PRICE, QTY with up to three decimals, PRICE in --currency (default USD)", salesNew},
+		{"new", "KIND --customer CODE --date D [--due D] [--memo M] [--currency XXX] LINE...", "create a draft quote, order or invoice; a LINE is ITEMCODE:QTY or ITEMCODE:QTY:PRICE, QTY with up to three decimals, PRICE in the customer's currency; --currency only checks that it is the one you mean", salesNew},
 		{"list", "[--kind K] [--status S] [--customer CODE] [--limit N] [--cursor C]", "list sales documents", salesList},
 		{"show", "ID", "show one sales document with its lines and totals", salesShow},
 		{"delete", "ID", "delete a draft sales document", salesDelete},
@@ -82,7 +82,7 @@ func salesNew(e *env, args []string) error {
 	date := fs.String("date", "", "document date, YYYY-MM-DD")
 	due := fs.String("due", "", "due date, YYYY-MM-DD")
 	memo := fs.String("memo", "", "memo")
-	currency := fs.String("currency", money.DefaultCurrency, "ISO 4217 code that PRICE is written in")
+	currency := fs.String("currency", "", "ISO 4217 code that PRICE is written in (default: the customer's)")
 	pos, err := e.parse(fs, args, 2, -1)
 	if err != nil {
 		return err
@@ -90,7 +90,10 @@ func salesNew(e *env, args []string) error {
 	if *customer == "" || *date == "" {
 		return badUsage("--customer and --date are required")
 	}
-	cur := strings.ToUpper(*currency)
+	cur, err := e.priceCurrency("customer", *customer, *currency, pos[1:])
+	if err != nil {
+		return err
+	}
 	lines := make([]salesLineIn, 0, len(pos)-1)
 	for _, s := range pos[1:] {
 		l, err := parseSalesLine(s, cur)

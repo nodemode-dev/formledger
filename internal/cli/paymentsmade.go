@@ -19,23 +19,6 @@ func payVerbs() []verb {
 	}
 }
 
-func (e *env) supplierCurrency(code string) string {
-	c, err := e.api()
-	if err != nil {
-		return money.DefaultCurrency
-	}
-	raw, err := c.Do("GET", "/api/suppliers", nil, nil)
-	if err != nil {
-		return money.DefaultCurrency
-	}
-	for _, m := range listOf(raw, "suppliers", "items") {
-		if str(m, "code") == code {
-			return orText(str(m, "currency"), money.DefaultCurrency)
-		}
-	}
-	return money.DefaultCurrency
-}
-
 func payNew(e *env, args []string) error {
 	fs := e.flags("pay new")
 	supplier := fs.String("supplier", "", "supplier code")
@@ -49,7 +32,11 @@ func payNew(e *env, args []string) error {
 	if *supplier == "" || *date == "" || *amt == "" {
 		return badUsage("--supplier, --date and --amount are required")
 	}
-	n, err := money.Parse(*amt, e.supplierCurrency(*supplier))
+	cur, err := e.partyCurrency("supplier", *supplier)
+	if err != nil {
+		return err
+	}
+	n, err := money.Parse(*amt, cur)
 	if err != nil {
 		return badUsage("--amount: %v", err)
 	}

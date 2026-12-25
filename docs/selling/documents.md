@@ -113,4 +113,4 @@ Worked example 2, same rate, showing the half-up on the subtotal:
 ./formledger cli sales delete ID
 ```
 
-A LINE is `ITEMCODE:QTY` or `ITEMCODE:QTY:PRICE`. QTY has at most three decimals and is read without floating point; PRICE is read by `money.Parse` in `--currency` (default `USD`), which must be the customer's currency. Free lines are made through the API. Add `--table` for a table instead of JSON.
+A LINE is `ITEMCODE:QTY` or `ITEMCODE:QTY:PRICE`. QTY has at most three decimals and is read without floating point; PRICE is read by `money.Parse` in the customer's currency, which the command line asks the server for. `--currency` is a check: when it names another currency the command stops and makes no draft. Free lines are made through the API. Add `--table` for a table instead of JSON.

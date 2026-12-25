@@ -10,7 +10,7 @@ import (
 
 func purchaseVerbs() []verb {
 	return []verb{
-		{"new", "KIND --supplier CODE --date D [--due D] [--warehouse CODE] [--ref R] [--memo M] [--currency XXX] LINE...", "create a draft purchase order, receipt or invoice; a LINE is ITEMCODE:QTY or ITEMCODE:QTY:PRICE, QTY with up to three decimals, PRICE in --currency (default USD)", purchaseNew},
+		{"new", "KIND --supplier CODE --date D [--due D] [--warehouse CODE] [--ref R] [--memo M] [--currency XXX] LINE...", "create a draft purchase order, receipt or invoice; a LINE is ITEMCODE:QTY or ITEMCODE:QTY:PRICE, QTY with up to three decimals, PRICE in the supplier's currency; --currency only checks that it is the one you mean", purchaseNew},
 		{"list", "[--kind K] [--status S] [--supplier CODE] [--limit N] [--cursor C]", "list purchase documents", purchaseList},
 		{"show", "ID", "show one purchase document with its lines and totals", purchaseShow},
 		{"delete", "ID", "delete a draft purchase document", purchaseDelete},
@@ -25,7 +25,7 @@ func purchaseNew(e *env, args []string) error {
 	warehouse := fs.String("warehouse", "", "warehouse code")
 	ref := fs.String("ref", "", "the supplier's own reference")
 	memo := fs.String("memo", "", "memo")
-	currency := fs.String("currency", money.DefaultCurrency, "ISO 4217 code that PRICE is written in")
+	currency := fs.String("currency", "", "ISO 4217 code that PRICE is written in (default: the supplier's)")
 	pos, err := e.parse(fs, args, 2, -1)
 	if err != nil {
 		return err
@@ -33,7 +33,10 @@ func purchaseNew(e *env, args []string) error {
 	if *supplier == "" || *date == "" {
 		return badUsage("--supplier and --date are required")
 	}
-	cur := strings.ToUpper(*currency)
+	cur, err := e.priceCurrency("supplier", *supplier, *currency, pos[1:])
+	if err != nil {
+		return err
+	}
 	lines := make([]salesLineIn, 0, len(pos)-1)
 	for _, s := range pos[1:] {
 		l, err := parseSalesLine(s, cur)

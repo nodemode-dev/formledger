@@ -2131,3 +2131,11 @@ A note keeps no currency of its own. Its value is stock value, so the currency i
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Rule 4 of docs/ledger/money.md. Every report total was a sum over all accounts, so yen were added to cents. Each now answers `totals`, one row per currency. The old single fields stay as they were for books in one currency and are omitted, not zero or null, when a second currency has a figure, so a script that reads them fails instead of getting a wrong number. A currency counts only once an account in it has a figure: an unused yen account changes nothing. Roll-up rows split by the children's currency, not the group's own label. The dashboards keep to one currency and name the others (`leftOut`); `baseCurrency` now asks first which currency most posted-to accounts have, because the starter chart is in USD and a company that posts only in yen would otherwise see zeros.
+
+### internal/cli/payments.go · partyCurrency, priceCurrency
+
+- refers-to: internal/cli/payments.go :: partyCurrency, priceCurrency, paymentNew; internal/cli/paymentsmade.go :: payNew; internal/cli/sales.go :: salesNew; internal/cli/purchase.go :: purchaseNew
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`payment new` and `pay new` looked for the party on the first page of 50 and read the amount as US dollars when it was not there or the call failed, and `sales new` and `purchase new` read prices as US dollars unless told otherwise, so 5000 for a yen party became 500000. The party is now searched by code through every page and then by id, and no answer is an error: a figure is never read in a guessed currency. A `--currency` that is not the party's stops the command. The party is only asked for when a line has a price.
