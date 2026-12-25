@@ -32,7 +32,7 @@ import { mountPicker, type Picked } from "../parts/picker";
 import { emptyBlock, mountTable, statusTone } from "../parts/table";
 import { sayUnsaved, unsavedStates } from "../parts/unsaved";
 import { dismissToast, toast } from "../toast";
-import type { ViewContext, ViewDef } from "../views";
+import { hashFor, type ViewContext, type ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
 
@@ -431,7 +431,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const saveDraft = async (): Promise<string | null> => {
     const d = draftBody();
     if (!d) return null;
-    const p = current ? await updatePayment(ctx.api, f, current.id, d) : await createPayment(ctx.api, f, d);
+    const at = seq;
+    const was = current;
+    const p = was ? await updatePayment(ctx.api, f, was.id, d) : await createPayment(ctx.api, f, d);
+    if (at === seq) {
+      current = p;
+      if (!was && location.hash === hashFor(formId)) history.replaceState(history.state, "", hashFor(formId, { id: p.id }));
+    }
     return p.id;
   };
 

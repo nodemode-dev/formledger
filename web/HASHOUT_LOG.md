@@ -1307,3 +1307,11 @@ New books have no accounts and no fiscal year, so the first Post was refused, an
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The item form had no stocked switch and no purchase price, so goods receipts and delivery notes made from the window moved nothing. The two live on a route of their own (`/api/items/{id}/stock`) and are not in the list's rows: `late` fields are read when a row is opened and stay disabled until they arrive, so a save can never write a value that was only a blank. The PUT makes a new row stocked unless told otherwise, so `stocked` always goes with it. When the item is saved and its stock settings are refused, the form says exactly that and keeps the new item open. A new record is offered the currency most accounts have, because one in another currency than its account is refused and US dollars was the only suggestion.
+
+### web/src/ui/views/payments.ts · saveDraft
+
+- refers-to: web/src/ui/views/payments.ts :: mountForm, saveDraft, run
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Post saves a draft first and posts it second. When the second step was refused the form did not know its draft, so every further press made another one. The saved payment now becomes the form's own before anything else can fail. The address takes its id with `replaceState`, which fires no `hashchange`: the view would read the draft again and clear the typed allocations and the refusal. With the id in the address, New payment is a different address and opens an empty form. Both steps are skipped when another payment or screen was opened while the save ran.
