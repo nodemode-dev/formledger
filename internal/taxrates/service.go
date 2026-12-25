@@ -201,13 +201,10 @@ func (s *Service) Create(ctx context.Context, q store.Querier, in NewTaxRate) (T
 }
 
 func (s *Service) inUse(ctx context.Context, q store.Querier, id string) (bool, error) {
-	var n int
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sales_lines'`).Scan(&n)
-	if err != nil || n == 0 {
-		return false, err
-	}
-	err = q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sales_lines WHERE tax_rate_id = ?)`, id).Scan(&n)
-	return n == 1, err
+	var used bool
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sales_lines WHERE tax_rate_id = ?1)
+		OR EXISTS (SELECT 1 FROM purchase_lines WHERE tax_rate_id = ?1)`, id).Scan(&used)
+	return used, err
 }
 
 func (s *Service) Update(ctx context.Context, q store.Querier, id string, p Patch) (before, after TaxRate, err error) {
