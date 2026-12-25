@@ -42,7 +42,7 @@ Use `"scope":"read"` for a read-only token: it may read and run reports and is r
 |---|---|
 | `accounts list [--tree]` | `GET /api/accounts` |
 | `accounts add CODE NAME TYPE [--parent CODE] [--group] [--currency XXX]` | `POST /api/accounts` |
-| `accounts starter` | `POST /api/accounts/starter` |
+| `accounts starter [--currency XXX]` | `POST /api/accounts/starter` |
 | `accounts rename CODE NAME` | `PATCH /api/accounts/{id}` |
 | `accounts deactivate CODE` | `PATCH /api/accounts/{id}` |
 | `year add NAME START END` | `POST /api/fiscal-years` (the server makes monthly periods) |

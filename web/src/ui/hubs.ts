@@ -29,6 +29,7 @@ export const SETUP_SCREENS: readonly HubScreen[] = [
   { id: "tax-rates", title: "Tax rates", group: "Setup" },
   { id: "warehouses", title: "Warehouses", group: "Setup" },
   { id: "accounts", title: "Chart of accounts", group: "Setup" },
+  { id: "fiscal-years", title: "Fiscal years and periods", group: "Setup" },
 ];
 
 export const HUB_OF: Record<string, string> = Object.fromEntries([

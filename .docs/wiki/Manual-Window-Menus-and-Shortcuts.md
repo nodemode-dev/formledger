@@ -22,7 +22,7 @@ The **Go** submenus:
 | Buying | Purchase Orders, Goods Receipts, Purchase Invoices, Payments Made, Payables Aging |
 | Stock | Delivery Notes, Stock Balance |
 | Ledger | All Reports, Trial Balance, General Ledger, Profit and Loss, Balance Sheet |
-| Setup | All Setup, Customers, Suppliers, Items, Tax Rates, Warehouses, Chart of Accounts |
+| Setup | All Setup, Customers, Suppliers, Items, Tax Rates, Warehouses, Chart of Accounts, Fiscal Years and Periods |
 
 A screen shows only the actions your role allows. The address names the screen (for example `#/quotes?status=posted`), so a reload or a bookmark comes back to the same place.
 

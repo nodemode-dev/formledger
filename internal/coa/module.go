@@ -33,9 +33,17 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 }
 
 func (m module) starter(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	var in struct {
+		Currency string `json:"currency"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(r, &in); err != nil {
+			return err
+		}
+	}
 	var created int
 	err := m.st.Tx(r.Context(), func(tx *sql.Tx) error {
-		n, err := m.svc.LoadStarter(r.Context(), tx)
+		n, err := m.svc.LoadStarter(r.Context(), tx, in.Currency)
 		if err != nil || n == 0 {
 			return err
 		}

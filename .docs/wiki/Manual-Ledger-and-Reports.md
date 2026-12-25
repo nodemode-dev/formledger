@@ -12,11 +12,13 @@ The chart of accounts, journal entries, fiscal years and period locks, and every
 
 ## The chart of accounts
 
-**Go > Setup > Chart of Accounts** lists the accounts with their Code, Name, Type, Parent and Status. **New** adds one; open a row to change it and **Save**. A group account only gathers others and cannot be posted to. An asset account that is not a group can be marked **Cash or bank account**; Home's Cash and bank figure adds those up (the setting "Cash on Home counts:" with Accounts marked cash or bank, Accounts named cash or bank, or Automatic). A new company starts with a starter chart, with 1110 Cash on hand and 1120 Bank account flagged.
+**Go > Setup > Chart of Accounts** lists the accounts with their Code, Name, Type, Parent and Status. **New** adds one; open a row to change it and **Save**. A group account only gathers others and cannot be posted to. An asset account that is not a group can be marked **Cash or bank account**; Home's Cash and bank figure adds those up (the setting "Cash on Home counts:" with Accounts marked cash or bank, Accounts named cash or bank, or Automatic). A new company has no accounts; **Set up the books** on Home adds a starter chart in the currency you choose, with 1110 Cash on hand and 1120 Bank account flagged.
 
 ## Journals, fiscal years and period locks
 
-Journal entries (dated sets of debit and credit lines), fiscal years with their monthly periods, and period locks are kept by the server and reached from the command line and the routes in this version, not from a window screen:
+**Go > Setup > Fiscal Years and Periods** shows a fiscal year with its monthly periods and whether each is Open or Locked. The form at the side adds a year of at most 18 months; its dates cannot be changed afterwards. **Lock** closes the first open period to postings and **Unlock** opens the last locked one again, so the locked months are always one run from the start of the year.
+
+Journal entries (dated sets of debit and credit lines) are kept by the server and reached from the command line and the routes in this version, not from a window screen:
 
 ```sh
 ./formledger cli --help        # accounts, journal, fiscal, report, export, print ...

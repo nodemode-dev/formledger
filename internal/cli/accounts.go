@@ -4,13 +4,15 @@ import (
 	"encoding/json"
 	"net/url"
 	"strings"
+
+	"github.com/nodemode-ai/formledger/internal/money"
 )
 
 func accountVerbs() []verb {
 	return []verb{
 		{"list", "[--tree]", "list the accounts, or as a tree with --tree", accountsList},
 		{"add", "CODE NAME TYPE [--parent CODE] [--group] [--currency XXX]", "add an account; TYPE is asset, liability, equity, income or expense", accountsAdd},
-		{"starter", "", "load the starter chart into a company with no accounts", accountsStarter},
+		{"starter", "[--currency XXX]", "load the starter chart into a company with no accounts; the currency defaults to USD", accountsStarter},
 		{"rename", "CODE NAME", "give an account a new name", accountsRename},
 		{"deactivate", "CODE", "mark an account inactive so nothing new posts to it", accountsDeactivate},
 	}
@@ -76,10 +78,12 @@ func accountsAdd(e *env, args []string) error {
 }
 
 func accountsStarter(e *env, args []string) error {
-	if _, err := e.parse(e.flags("accounts starter"), args, 0, 0); err != nil {
+	fs := e.flags("accounts starter")
+	currency := fs.String("currency", money.DefaultCurrency, "ISO 4217 code of every account in the chart")
+	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
-	return e.call("POST", "/api/accounts/starter", nil, map[string]any{}, nil)
+	return e.call("POST", "/api/accounts/starter", nil, map[string]any{"currency": *currency}, nil)
 }
 
 func accountsRename(e *env, args []string) error {

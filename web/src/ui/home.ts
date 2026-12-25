@@ -1,5 +1,6 @@
 import type { Engine } from "../engine";
 import { minorUnits, money, perCurrency, today } from "../engine/format";
+import { booksSetup } from "./books-setup";
 import { h, setAttr, setText } from "./dom";
 import { hashFor } from "./views";
 
@@ -85,10 +86,13 @@ export function mountHome(engine: Engine): void {
   const cashEl = tile("Cash and bank", "balance-sheet", "Cash and bank accounts");
   const sales = recentBlock("Last sales invoices", "sales-invoices", "sales-doc", "No sales invoices yet. Start one from Sales invoices.");
   const buys = recentBlock("Last purchase invoices", "purchase-invoices", "purchase-doc", "No purchase invoices yet. Start one from Purchase invoices.");
-  placeholder.replaceWith(
-    section("At a glance", ["#/dashboards", "Dashboards"], h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0])),
-    section("Recent", null, h("div", { class: "recents" }, sales.el, buys.el)),
-  );
+  const glance = section("At a glance", ["#/dashboards", "Dashboards"], h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0]));
+  const recent = section("Recent", null, h("div", { class: "recents" }, sales.el, buys.el));
+  const setup = booksSetup(engine, (yes) => {
+    glance.hidden = recent.hidden = yes;
+  });
+  placeholder.replaceWith(setup.el, glance, recent);
+  document.addEventListener("formledger:live", () => setup.check());
 
   const api = engine.api;
   const amount = (t: Tile, p: Promise<{ currency: string; value: number }[]>) =>
@@ -108,6 +112,7 @@ export function mountHome(engine: Engine): void {
     if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me) return;
     const mine = ++seq;
     const live = () => mine === seq;
+    setup.check();
     void amount(owed, api.call<{ totals: { currency: string; customers: number }[] }>("GET", `/api/receivables/reconcile?asOf=${today()}`).then((r) => r.totals.map((t) => ({ currency: t.currency, value: t.customers }))));
     void amount(oweEl[1], api.call<{ totals: { currency: string; suppliers: number }[] }>("GET", `/api/payables/reconcile?asOf=${today()}`).then((r) => r.totals.map((t) => ({ currency: t.currency, value: t.suppliers }))));
     void amount(

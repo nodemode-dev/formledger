@@ -203,6 +203,24 @@
   text-decoration: underline;
 }
 
+.books-setup__form {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-14) * 3), 1fr));
+  align-items: end;
+  column-gap: var(--space-3);
+}
+
+.books-setup__form .field {
+  grid-template-rows: auto auto;
+}
+
+.books-setup__form .form__error {
+  grid-column: 1 / -1;
+}
+
+.home-section .card__lead {
+  max-inline-size: 90ch;
+}
+
 @media (max-width: 760px) {
   .home__head {
     flex-direction: column;

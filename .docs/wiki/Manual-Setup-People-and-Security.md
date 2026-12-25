@@ -10,10 +10,13 @@ The lists that every document draws on, the people who may use the books and wha
 | --- | --- |
 | Customers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Receivable account, Active |
 | Suppliers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Payable account, Active |
-| Items | Code, Name, Description, Unit, Sale price, Income account, Tax rate, Active; stock settings (inventory and cost accounts) are set through the routes and the command line |
+| Items | Code, Name, Description, Unit, Sale price, Currency, Income account, Tax rate, Purchase price, Stocked (receipts and deliveries count it), Active; other inventory and cost accounts than the usual ones are set on the command line |
 | Tax rates | Code, Name, Rate (basis points: 800 is 8%), Payable account |
 | Warehouses | Code, Name |
 | Chart of accounts | Code, Name, Type, Parent, Group account, Cash or bank account (see [[Manual-Ledger-and-Reports]]) |
+| Fiscal years and periods | Name, First day, Last day; Lock and Unlock for the months (see [[Manual-Ledger-and-Reports]]) |
+
+New books have no accounts and no fiscal year, and nothing can be posted until they do. Home then shows **Set up the books** to the owner and the accountant: choose the first and last day of your fiscal year and the currency of the accounts, and press the button. It adds a starter chart of accounts and the year. An account keeps its currency for good.
 
 ## People and roles
 

@@ -2139,3 +2139,11 @@ Rule 4 of docs/ledger/money.md. Every report total was a sum over all accounts, 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 `payment new` and `pay new` looked for the party on the first page of 50 and read the amount as US dollars when it was not there or the call failed, and `sales new` and `purchase new` read prices as US dollars unless told otherwise, so 5000 for a yen party became 500000. The party is now searched by code through every page and then by id, and no answer is an error: a figure is never read in a guessed currency. A `--currency` that is not the party's stops the command. The party is only asked for when a line has a price.
+
+### internal/coa/starter.go · LoadStarter
+
+- refers-to: internal/coa/starter.go :: LoadStarter; internal/coa/module.go :: starter; internal/cli/accounts.go :: accountsStarter; web/src/engine/fiscal.ts :: setUpBooks
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The starter chart was always in US dollars, and the currency of an account can never change, so a company that keeps its books in another currency could not use it. The route takes an optional `currency` for every account of the chart; a call without a body or without the field gets US dollars as before. A code that is not in the ISO table is refused by `Create` and the transaction leaves no account behind.

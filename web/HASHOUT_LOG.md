@@ -1291,3 +1291,19 @@ There is one form per family, so opening another document wiped a half-typed one
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Cancelling writes a reversal that cannot be undone, and one click did it. The button asks on itself, as Delete on a template does. It takes the focus when it asks, because WebKit does not focus a clicked button and the blur that puts it back would never come; the second click of a double click does not count; and every refresh of the buttons puts it back, so it can never stay armed for another document. Its width is held while it asks.
+
+### web/src/ui/books-setup.ts, web/src/engine/fiscal.ts · booksSetup, setUpBooks
+
+- refers-to: web/src/ui/books-setup.ts :: booksSetup; web/src/engine/fiscal.ts :: missingBooks, setUpBooks, nextYear, yearName; web/src/ui/home.ts :: mountHome; web/src/ui/views/fiscal.ts :: mountFiscal; web/src/engine/agent.ts :: books.setup, fiscal.list, fiscal.add, period.lock, period.unlock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+New books have no accounts and no fiscal year, so the first Post was refused, and only the command line could add either. The server still seeds nothing: the days of the year and the currency are the person's to choose, and neither can be changed afterwards, so Home asks. The panel takes the place of the figures, which are all zero then, and shows only to people who may post to the ledger. It adds only what is missing. The year goes first because its dates are what a person can get wrong; a refused year leaves no chart in a currency that is about to be corrected. A `formledger:live` event afterwards lets every open screen read again. On the periods screen Lock and Unlock name the one period the server would accept, the first open one and the last locked one. For agents both wait for the owner's approval.
+
+### web/src/engine/masters.ts · Field.late, itemStock, saveRow, baseCurrency
+
+- refers-to: web/src/engine/masters.ts :: MASTERS (items), itemStock, setItemStock, saveRow, baseCurrency; web/src/ui/views/masters.ts :: loadStock, syncBase, fill; web/src/engine/agent.ts :: item.stock; internal/stock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The item form had no stocked switch and no purchase price, so goods receipts and delivery notes made from the window moved nothing. The two live on a route of their own (`/api/items/{id}/stock`) and are not in the list's rows: `late` fields are read when a row is opened and stay disabled until they arrive, so a save can never write a value that was only a blank. The PUT makes a new row stocked unless told otherwise, so `stocked` always goes with it. When the item is saved and its stock settings are refused, the form says exactly that and keeps the new item open. A new record is offered the currency most accounts have, because one in another currency than its account is refused and US dollars was the only suggestion.

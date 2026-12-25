@@ -44,7 +44,13 @@ These are made from an order and shown read-only, with Post and Cancel. Here and
 
 ## Setup
 
-Customers, suppliers, items, tax rates, warehouses and the chart of accounts each have a list and a small form to add one or edit the opened row. Linked accounts and tax rates are typed as codes for now.
+While the books have no accounts or no fiscal year nothing can be posted. Home then shows the owner and the accountant the panel "Set up the books": the first and last day of the fiscal year and the currency of the accounts. It adds the starter chart of accounts (`docs/ledger/accounts.md`) and the year with its monthly periods (`docs/ledger/periods.md`), only what is missing, and then makes way for the figures. An account keeps its currency for good, so choose it before pressing the button.
+
+Customers, suppliers, items, tax rates, warehouses and the chart of accounts each have a list and a small form to add one or edit the opened row. Linked accounts and tax rates are typed as codes for now. A new record is offered the currency most of the accounts have.
+
+An item also has its purchase price and the switch "Stocked: receipts and deliveries count it". Goods receipts and delivery notes move stock only for a stocked item, and the switch can be turned off only while none is on hand. The inventory and cost of sales accounts are the ones the server finds by its rule (`docs/stock/ledger.md`); another choice is made on the command line.
+
+Fiscal years and periods shows one year at a time with the state of each month. Lock closes the first open period to postings, Unlock opens the last locked one again, and the form at the side adds a year.
 
 ## Ledger and position screens
 
@@ -53,6 +59,7 @@ Trial balance (as of a day, and whether it balances), general ledger (one accoun
 ## Not there yet
 
 - The ledger screens, the statements and the tiles on Home show two decimal places for every currency.
+- Journal entries have no screen; they are written with `./formledger cli journal` (`docs/ledger/cli.md`) or over the routes.
 - Receipts and delivery notes cannot be edited before posting.
 - There is no search across documents and no printing.
 - The setup lists have no delete, because the server has none.

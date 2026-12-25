@@ -1,6 +1,6 @@
 # Fiscal years and periods
 
-The package `internal/fiscal` keeps the company's fiscal years, their monthly periods and the period lock. It covers B-PERIOD-01, B-PERIOD-02 and B-PERIOD-04 in `docs/BEHAVIOURS.md`. Year-end closing (B-PERIOD-05) is not built yet.
+The package `internal/fiscal` keeps the company's fiscal years, their monthly periods and the period lock. It covers B-PERIOD-01, B-PERIOD-02 and B-PERIOD-04 in `docs/BEHAVIOURS.md`. Year-end closing (B-PERIOD-05) is not built yet. In the window, Go > Setup > Fiscal Years and Periods shows the years, adds one and locks or unlocks a period; the first year of new books can be added from Home.
 
 ## The model
 

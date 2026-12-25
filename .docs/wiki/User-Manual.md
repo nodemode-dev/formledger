@@ -8,7 +8,8 @@ The deeper notes are in the repository's `docs/` folder: `docs/selling/`, `docs/
 
 1. Open FormLedger. The first screen is **Create your account**: the first person claims this copy (**Claim this copy**) and becomes its owner. Give a name, an email and a password of at least 8 characters, then **Create my account**.
 2. If the books are encrypted with a key FormLedger made, a notice says where the key is kept: back it up, then press **I have backed up the key**. Losing the key loses the books.
-3. Set up what you sell and buy under **Setup** (customers, suppliers, items, tax rates, warehouses, the chart of accounts); see [[Manual-Setup-People-and-Security]].
+3. On Home, fill in **Set up the books**: the first and last day of your fiscal year and the currency of your accounts. This adds a starter chart of accounts and the year; nothing can be posted before that.
+4. Set up what you sell and buy under **Setup** (customers, suppliers, items, tax rates, warehouses); see [[Manual-Setup-People-and-Security]].
 
 Later starts show **Sign in** (Welcome back. Sign in to open your books.).
 

@@ -21,7 +21,7 @@ Other packages turn a code into an account with `coa.Service.Resolve(ctx, q, cod
 
 ## The starter chart
 
-A new company can load a small generic chart for a trading company with one call. It loads only when the chart is empty; once any account exists the call creates nothing and answers `{"created":0}`.
+A new company can load a small generic chart for a trading company with one call. It loads only when the chart is empty; once any account exists the call creates nothing and answers `{"created":0}`. Every account in it is in the currency given in the call, `USD` when none is given. In the window, Home offers it while the books have no accounts or no fiscal year.
 
 This chart is a default written for FormLedger. The owner has not yet reviewed it, and it is not advice for any jurisdiction. Rename, deactivate or add accounts to fit the business.
 
@@ -62,7 +62,7 @@ This chart is a default written for FormLedger. The owner has not yet reviewed i
 | 6500 | Bank charges | expense | | 6000 |
 | 6600 | Depreciation | expense | | 6000 |
 
-That is 33 accounts, 9 of them groups. Accumulated depreciation is an asset account that carries a credit balance, because the five types have no separate contra type. Sales returns and discounts is likewise an income account that carries a debit balance.
+That is 34 accounts, 9 of them groups. Accumulated depreciation is an asset account that carries a credit balance, because the five types have no separate contra type. Sales returns and discounts is likewise an income account that carries a debit balance.
 
 ## Routes
 
@@ -74,6 +74,6 @@ All answers are JSON. Errors answer `{"error":{"code","message"}}`.
 | `GET /api/accounts?tree=1` | `reports.read` | `{accounts:[...]}` as roots, each with `children`, ordered by code at every level. |
 | `POST /api/accounts` | `ledger.post` | Body `{code,name,type,parent?,isGroup?,currency?}`, `parent` is a code. Answers 201 with the account. Audit row `account.create`. |
 | `PATCH /api/accounts/{id}` | `ledger.post` | Body `{name?,active?}`. Answers the account. Audit row `account.update` with name and active before and after. |
-| `POST /api/accounts/starter` | `ledger.post` | Loads the starter chart into an empty chart. Answers `{created}`. Audit row `account.starter` when something was created. |
+| `POST /api/accounts/starter` | `ledger.post` | Body `{currency?}`. Loads the starter chart into an empty chart. Answers `{created}`. Audit row `account.starter` when something was created. |
 
 Refusals: a taken code is 409 `code_taken`; a bad code, name, type or currency is 422 `bad_code`, `bad_name`, `bad_type` or `bad_currency`; a parent that does not exist, is not a group, or has another type is 422 `bad_parent`; an unknown id is 404 `account_not_found`; an unknown field in a body is 400 `bad_json`. A signed-in person without the needed action gets 403 `forbidden`.

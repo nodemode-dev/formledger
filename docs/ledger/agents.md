@@ -35,7 +35,7 @@ claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger cli 
 
 ## The window's commands
 
-Every action of the window is a command in one registry (`web/src/engine/commands.ts`) with typed parameters (type, required, enum, min, max). The palette, the menus, the keyboard and agents all run the same commands. Groups: Navigation (`view.open`, `view.current`, `go.*`, `nav.*`), File and New (`new.*`, `file.*`), View, Window and Edit (the menus), Preferences (`prefs.get`, `prefs.set`, `app.preferences`), Account and People (`account.lock`, `invites.*`, `session.logout`), Documents (`doc.*`), Payments (`payment.*`), Stock (`stockdoc.*`), Setup (`master.*`, `cash.*`), Reports (`report.*`, `dashboard.*`) and Templates (`template.*`).
+Every action of the window is a command in one registry (`web/src/engine/commands.ts`) with typed parameters (type, required, enum, min, max). The palette, the menus, the keyboard and agents all run the same commands. Groups: Navigation (`view.open`, `view.current`, `go.*`, `nav.*`), File and New (`new.*`, `file.*`), View, Window and Edit (the menus), Preferences (`prefs.get`, `prefs.set`, `app.preferences`), Account and People (`account.lock`, `invites.*`, `session.logout`), Documents (`doc.*`), Payments (`payment.*`), Stock (`stockdoc.*`), Setup (`master.*`, `item.stock`, `cash.*`, `books.setup`, `fiscal.*`, `period.*`), Reports (`report.*`, `dashboard.*`) and Templates (`template.*`).
 
 `view.open { view, id, kind, status, template, from, to, asOf }` opens any page or one document, so an agent can show the person what it did.
 

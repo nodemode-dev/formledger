@@ -23,7 +23,7 @@ const LEDGER: [(&str, &str); 5] = [
     ("profit-and-loss", "Profit and Loss"),
     ("balance-sheet", "Balance Sheet"),
 ];
-const SETUP: [(&str, &str); 7] = [
+const SETUP: [(&str, &str); 8] = [
     ("setup", "All Setup"),
     ("customers", "Customers"),
     ("suppliers", "Suppliers"),
@@ -31,6 +31,7 @@ const SETUP: [(&str, &str); 7] = [
     ("tax-rates", "Tax Rates"),
     ("warehouses", "Warehouses"),
     ("accounts", "Chart of Accounts"),
+    ("fiscal-years", "Fiscal Years and Periods"),
 ];
 
 fn item<R: Runtime>(app: &AppHandle<R>, id: &str, label: &str, keys: Option<&str>) -> tauri::Result<tauri::menu::MenuItem<R>> {

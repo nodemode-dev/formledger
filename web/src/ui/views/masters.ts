@@ -1,4 +1,4 @@
-import { boolValue, buildBody, CASH_CHOICES, cashAllowed, cashSummary, cell, create, depthOf, fieldText, listAll, loadCashPreference, MASTERS, saveCashPreference, title, update, type CashPreference, type Field, type Master, type Raw, type Row } from "../../engine/masters";
+import { baseCurrency, boolValue, buildBody, CASH_CHOICES, cashAllowed, cashSummary, cell, depthOf, fieldText, itemStock, listAll, loadCashPreference, MASTERS, saveCashPreference, saveRow, title, type CashPreference, type Field, type Master, type Raw, type Row } from "../../engine/masters";
 import { ApiError } from "../../engine/session";
 import { h, setAttr, setText } from "../dom";
 import type { IconName } from "../icons";
@@ -137,6 +137,34 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   inputs.get("isGroup")?.input.addEventListener("change", syncCash);
 
   let current: Row | null = null;
+  const currency = inputs.get("currency")?.input;
+  let base = inputs.get("currency")?.field.fallback ?? "";
+  const syncBase = () => {
+    if (!currency) return;
+    void baseCurrency(ctx.api).then(
+      (code) => {
+        if (!current && currency.value === base) currency.value = code;
+        base = code;
+      },
+      () => undefined,
+    );
+  };
+  const loadStock = (row: Row) =>
+    void itemStock(ctx.api, String(row.id)).then(
+      (stock) => {
+        if (current !== row) return;
+        current = { ...row, ...stock };
+        for (const { field, input } of inputs.values()) {
+          if (!field.late) continue;
+          if (input instanceof HTMLInputElement && input.type === "checkbox") input.checked = boolValue(field, current);
+          else input.value = fieldText(field, current);
+          input.disabled = false;
+        }
+      },
+      (e: unknown) => {
+        if (current === row) setText(error, `The stock settings of this item could not be read: ${e instanceof Error ? e.message : String(e)}`);
+      },
+    );
   const fill = (row: Row | null) => {
     current = row;
     for (const { field, input } of inputs.values()) {
@@ -146,9 +174,11 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
       } else if (input.value !== fieldText(field, row)) {
         input.value = fieldText(field, row);
       }
-      const locked = Boolean(row) && field.createOnly === true;
+      const locked = Boolean(row) && (field.createOnly === true || (field.late === true && row?.[field.key] === undefined));
       if (input.disabled !== locked) input.disabled = locked;
     }
+    if (row && m.id === "items" && row.stocked === undefined) loadStock(row);
+    if (!row && currency) currency.value = base;
     syncCash();
     setText(heading, title(m, row));
     setText(error, "");
@@ -203,12 +233,13 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
     setText(error, "");
     try {
       const isNew = !current;
-      const row = current ? await update(ctx.api, m, String(current.id), built.body) : await create(ctx.api, m, built.body);
+      const { row, error: rest } = await saveRow(ctx.api, m, current, built.body, raw);
       if (tree && isNew) depth.set(String(row.code ?? ""), row.parentCode ? (depth.get(String(row.parentCode)) ?? 0) + 1 : 0);
       table.patchRow(row);
       decorate(rowEl(String(row.id)));
       if (isNew) place(row);
       fill(row);
+      setText(error, rest);
       if (tree) refreshCash();
     } catch (e) {
       setText(error, e instanceof ApiError ? e.message : "The change could not be saved.");
@@ -245,6 +276,7 @@ function mountMaster(m: Master, host: HTMLElement, ctx: ViewContext): { show(): 
   return {
     show() {
       gate();
+      syncBase();
       if (loaded) return;
       void load();
       if (tree) loadCash();

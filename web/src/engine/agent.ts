@@ -1,9 +1,10 @@
 import type { Commands, CommandParam } from "./commands";
 import { periodRange, series, top, type Metric, type TopWhat } from "./dashboards";
 import { amendDoc, cancelDoc, confirmDoc, loadDoc, makeNext, saveDraft, SPECS, type Draft, type Family } from "./docform";
+import { addYear, listPeriods, listYears, setPeriodLock, setUpBooks } from "./fiscal";
 import { today } from "./format";
 import { loadAgeing, loadLedger, loadStock, loadTrial } from "./ledger-screens";
-import { create, listAll, loadCashPreference, MASTERS, saveCashPreference, update, type CashPreference } from "./masters";
+import { create, listAll, loadCashPreference, MASTERS, saveCashPreference, setItemStock, update, type CashPreference } from "./masters";
 import { allocatePayment, cancelPayment, createPayment, FAMILIES, getPayment, getStockDoc, listPayments, openInvoices, postPayment, stockAction, updatePayment, type AllocationInput, type PayDir, type PaymentDraft, type StockKind } from "./payments";
 import type { Api } from "./session";
 import { balanceSheet, profitAndLoss } from "./statements";
@@ -123,9 +124,22 @@ export function registerAgentCommands(commands: Commands, api: Api, inApp: () =>
   add({ id: "master.save", label: () => "Add or change a customer, supplier, item, tax rate, warehouse or account", group: () => "Setup", description: "body is the record's JSON as the engine takes it (see docs/selling and docs/ledger); no id adds one.",
     params: { master, id: { type: "string" }, body: { type: "object", required: true } },
     run: (p) => (s(p, "id") ? update(api, masterOf(p), s(p, "id"), o(p, "body")) : create(api, masterOf(p), o(p, "body"))) });
+  add({ id: "item.stock", label: () => "Set an item's stock settings", group: () => "Setup", description: "stocked: whether goods receipts and delivery notes count it; purchasePrice in minor units, kept as it is when left out.",
+    params: { id, stocked: { type: "boolean", required: true }, purchasePrice: { type: "integer", min: 0 } },
+    run: (p) => setItemStock(api, s(p, "id"), { stocked: p?.stocked === true, ...(typeof p?.purchasePrice === "number" ? { purchasePrice: p.purchasePrice } : {}) }) });
   add({ id: "cash.get", label: () => "How cash is counted", group: () => "Setup", mutates: false, run: async () => ({ preference: await loadCashPreference(api) }) });
   add({ id: "cash.set", label: () => "Set how cash is counted", group: () => "Setup", params: { preference: { type: "string", required: true, enum: ["auto", "flagged", "named"] } },
     run: async (p) => ({ preference: await saveCashPreference(api, s(p, "preference") as CashPreference) }) });
+  add({ id: "books.setup", label: () => "Set up empty books", group: () => "Setup", description: "Adds the starter chart when there are no accounts and the first fiscal year when there is none; does nothing for what exists. currency is the ISO 4217 code of every account in the chart and cannot be changed later.",
+    params: { startDate: { ...day, required: true }, endDate: { ...day, required: true }, currency: { type: "string", required: true } }, run: (p) => setUpBooks(api, s(p, "startDate"), s(p, "endDate"), s(p, "currency")) });
+  add({ id: "fiscal.list", label: () => "List fiscal years and their periods", group: () => "Setup", mutates: false,
+    run: async () => Promise.all((await listYears(api)).map(async (y) => ({ ...y, periods: await listPeriods(api, y.id) }))) });
+  add({ id: "fiscal.add", label: () => "Add a fiscal year", group: () => "Setup", description: "Makes the year and one period for each month; at most 18 months, no overlap, dates fixed afterwards.",
+    params: { name: { type: "string", required: true }, startDate: { ...day, required: true }, endDate: { ...day, required: true } }, run: (p) => addYear(api, s(p, "name"), s(p, "startDate"), s(p, "endDate")) });
+  for (const act of ["lock", "unlock"] as const) {
+    add({ id: `period.${act}`, label: () => (act === "lock" ? "Lock a period" : "Unlock a period"), group: () => "Setup", risky: true, description: act === "lock" ? "Every earlier period of the year must be locked already." : "Only the last locked period of a year can be unlocked.",
+      params: { id }, run: (p) => setPeriodLock(api, s(p, "id"), act === "lock") });
+  }
 
   add({ id: "report.trialBalance", label: () => "Trial balance", group: () => "Reports", mutates: false, params: { asOf: day, limit },
     run: async (p) => { const t = await loadTrial(api, s(p, "asOf", today())); return { ...t, ...cut(t.rows, n(p, "limit", LIMIT)) }; } });
