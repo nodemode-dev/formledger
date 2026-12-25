@@ -8,6 +8,7 @@ pub const KEY_HOME_ENV: &str = "FORMLEDGER_KEY_HOME";
 pub const ADDRESS_WAIT: Duration = Duration::from_secs(90);
 pub const EXIT_WAIT: Duration = Duration::from_secs(1);
 pub const BUSY_CODE: i32 = 2;
+pub const KEY_CODE: i32 = 3;
 const LOG_NAME: &str = "formledger-server.log";
 const KEPT_LINES: usize = 200;
 const TAIL_LINES: usize = 12;
@@ -45,6 +46,7 @@ pub fn sentence(failure: &Failure) -> String {
     match failure {
         Failure::NotStarted(reason) => format!("The {APP} server could not start: {reason}"),
         Failure::Stopped(Some(BUSY_CODE)) => format!("{APP} could not start: another copy of its server holds its data folder."),
+        Failure::Stopped(Some(KEY_CODE)) => format!("{APP} could not start: the key of your books is missing or does not open them."),
         Failure::Stopped(Some(code)) => format!("{APP} could not start: its server stopped with code {code} before the window could open."),
         Failure::Stopped(None) => format!("{APP} could not start: its server stopped before the window could open."),
         Failure::TimedOut => format!(

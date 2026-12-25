@@ -54,5 +54,14 @@ func androidLedgerKey(keys *formsecrets.Store, dataDir string) (*crypt.Key, erro
 	if err != nil {
 		return nil, err
 	}
+	if !crypt.Encrypted(dataDir) {
+		sealed, err := store.Sealed(dataDir)
+		if err == nil && sealed {
+			err = store.Remark(dataDir, k)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 	return crypt.Use(dataDir, k, hasData)
 }

@@ -26,6 +26,8 @@ import (
 	"github.com/nodemode-ai/formledger/internal/store"
 )
 
+const keyExit = 3
+
 func main() {
 	os.Exit(run(os.Args[1:]))
 }
@@ -149,19 +151,29 @@ func serve() int {
 	if replaced > 0 {
 		log.Info("an engine left running by an earlier start was stopped", "pid", replaced)
 	}
+	sealed, err := store.Sealed(cfg.DataDir)
+	if err != nil {
+		log.Error("data directory", "err", err)
+		return 1
+	}
 	keyPath := crypt.KeyPath(cfg.KeyFile)
 	if keyPath == "" && cfg.KeyHome != "" {
-		path, made, err := crypt.EnsureHome(cfg.KeyHome)
+		path, made, err := crypt.EnsureHome(cfg.KeyHome, sealed || crypt.Encrypted(cfg.DataDir))
+		if errors.Is(err, crypt.ErrKeyMissing) {
+			log.Error("encryption", "err", err, "expected", path)
+			log.Error("put your backed-up formledger.key at that path and start FormLedger again; no new key was made and the books were not changed")
+			return keyExit
+		}
 		if err != nil {
 			log.Error("encryption", "err", fmt.Errorf("making the desktop key: %w", err))
-			return 2
+			return keyExit
 		}
 		keyPath = path
 		if made {
 			log.Warn("made this computer's FormLedger key", "key", path)
 			log.Warn(crypt.LossWarning)
 		}
-		if store.HasData(cfg.DataDir) && !crypt.Encrypted(cfg.DataDir) {
+		if store.HasData(cfg.DataDir) && !sealed && !crypt.Encrypted(cfg.DataDir) {
 			copyPath, err := store.Encrypt(ctx, cfg.DataDir, path)
 			if err != nil {
 				log.Error("encryption", "err", err)
@@ -171,15 +183,35 @@ func serve() int {
 			log.Warn(store.PlainCopyNote)
 		}
 	}
+	if keyPath != "" && sealed && !crypt.Encrypted(cfg.DataDir) {
+		k, err := crypt.ReadKey(keyPath)
+		if err == nil {
+			err = store.Remark(cfg.DataDir, k)
+		}
+		if err != nil {
+			log.Error("encryption", "err", err, "key", keyPath)
+			return keyExit
+		}
+		log.Warn("an earlier start was stopped while it encrypted these books; the key opens them, so encryption.json was written again")
+		log.Warn("that start may have left a formledger-plain-copy file in the data folder. " + store.PlainCopyNote)
+	}
 	var key *crypt.Key
 	if cfg.KeyPipe {
 		key, err = androidLedgerKey(keys, cfg.DataDir)
 	} else {
 		key, err = crypt.Load(cfg.DataDir, keyPath, store.HasData(cfg.DataDir))
 	}
+	if err == nil && key == nil && sealed {
+		err = crypt.ErrLocked
+	}
+	if errors.Is(err, crypt.ErrWrongKey) && keyPath != "" {
+		log.Error("encryption", "err", err, "key", keyPath)
+		log.Error("put the key these books were encrypted with at that path and start FormLedger again; the books were not changed")
+		return keyExit
+	}
 	if err != nil {
 		log.Error("encryption", "err", err)
-		return 2
+		return keyExit
 	}
 	st, err := store.Open(ctx, cfg.DataDir, key)
 	if err != nil {

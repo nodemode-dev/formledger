@@ -47,7 +47,7 @@ Preferences > Security > App lock: "Ask for the owner's password when the window
 
 When the server has a key, every page of the database is encrypted on disk. The desktop and Android apps make and keep their own key; a server you run yourself encrypts when you give it a key file (`formledger keygen`, then `FORMLEDGER_KEY_FILE`), and `formledger encrypt` converts an existing ledger. Without a key the books are stored plain and the server says so when it starts.
 
-When FormLedger made the key, a notice says "Your books are encrypted. Back up the key." and where it keeps it. Back it up, then press **I have backed up the key**. Losing the key loses the books: nobody, including you, can read them without it. A snapshot you write is never encrypted.
+When FormLedger made the key, a notice says "Your books are encrypted. Back up the key." and where it keeps it. Back it up, then press **I have backed up the key**. Losing the key loses the books: nobody, including you, can read them without it. If you move to a new computer, bring the key as well as the books: without it FormLedger does not start, makes no new key, and says where to put the one you backed up. A snapshot you write is never encrypted.
 
 ## Sign out
 
