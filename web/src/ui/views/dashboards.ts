@@ -103,6 +103,7 @@ function dashboardsView(): ViewDef {
         top(c.api, "items", from, to),
       ]) as [MetricSeries, MetricSeries, MetricSeries, MetricSeries, MetricSeries, MetricSeries, TopRow[], TopRow[]];
       if (mine !== seq) return;
+      if (rv.leftOut.length) setText(status, `${from} to ${to} · ${rv.currency} only, ${rv.leftOut.join(", ")} not counted`);
       tiles.revenue.fill(rv, true);
       tiles.expenses.fill(ex, false);
       tiles.profit.fill(pr, true);

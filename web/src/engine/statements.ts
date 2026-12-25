@@ -12,7 +12,14 @@ export interface StatementSection {
   type: string;
   title: string;
   lines: StatementLine[];
-  total: number;
+  total?: number;
+}
+
+export interface ResultTotals {
+  currency: string;
+  income: number;
+  expenses: number;
+  netProfit: number;
 }
 
 export interface ProfitAndLoss {
@@ -20,7 +27,19 @@ export interface ProfitAndLoss {
   to: string;
   income: StatementSection;
   expenses: StatementSection;
-  netProfit: number;
+  netProfit?: number;
+  totals: ResultTotals[];
+}
+
+export interface PositionTotals {
+  currency: string;
+  assets: number;
+  liabilities: number;
+  equity: number;
+  unclosedResult: number;
+  totalEquity: number;
+  totalLiabilitiesAndEquity: number;
+  balanced: boolean;
 }
 
 export interface BalanceSheet {
@@ -28,10 +47,11 @@ export interface BalanceSheet {
   assets: StatementSection;
   liabilities: StatementSection;
   equity: StatementSection;
-  unclosedResult: number;
-  totalEquity: number;
-  totalLiabilitiesAndEquity: number;
+  unclosedResult?: number;
+  totalEquity?: number;
+  totalLiabilitiesAndEquity?: number;
   balanced: boolean;
+  totals: PositionTotals[];
 }
 
 export function yearStart(day: string): string {

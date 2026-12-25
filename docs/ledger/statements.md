@@ -38,5 +38,5 @@ Two views in the Ledger group, "Profit and loss" (a From and To date) and "Balan
 
 ## Defaults to confirm
 
-- One currency: amounts of accounts in different currencies are added together as they are. Every account in the starter chart is in `USD`.
+- Currencies are kept apart and never converted (rule 4 of `money.md`). Both routes also answer `totals`, one row per currency with that currency's figures: `{currency, income, expenses, netProfit}` for the profit and loss, `{currency, assets, liabilities, equity, unclosedResult, totalEquity, totalLiabilitiesAndEquity, balanced}` for the balance sheet. With one currency the plain fields (`total`, `netProfit`, `unclosedResult`, `totalEquity`, `totalLiabilitiesAndEquity`) hold the same figures; with more than one they are left out, because no single number would be right. `balanced` is true when every currency balances. In the window each section then has one total row per currency. Every account in the starter chart is in `USD`.
 - In the window, the profit and loss starts on the first day of the fiscal year (from `GET /api/fiscal-years`) that contains the end date, and on the first of January of the end date's year when no fiscal year contains it. The route itself, called without `from`, still uses the first of January.

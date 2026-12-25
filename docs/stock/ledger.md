@@ -38,7 +38,7 @@ Reads need `reports.read`; every change needs `stock.post` and records an audit 
 - `GET /api/stock/balances?warehouse=&item=&asOf=` · quantity per item and warehouse on a day (default today, US Eastern)
 - `GET /api/stock/moves?item=&warehouse=&from=&to=&limit=&cursor=` · the moves in `seq` order, `nextCursor` when there are more
 - `GET /api/stock/valuation?asOf=` · per item: quantity, average cost, value; `totals` per currency and `total`
-- `GET /api/stock/reconcile?asOf=` · the valuation total against the balance of every inventory account named in `item_stock`, read from journal entries posted or cancelled up to the day (the trial balance's rule), with `difference` (ledger minus stock) and `matched`
+- `GET /api/stock/reconcile?asOf=` · the valuation total against the balance of every inventory account named in `item_stock`, read from journal entries posted or cancelled up to the day (the trial balance's rule), with `difference` (ledger minus stock) and `matched`, and the same per currency in `totals`. Here and in the valuation the single totals are left out when stock is kept in more than one currency
 - `GET /api/stock/settings`, `PUT /api/stock/settings` `{allowNegative}`
 
 As-of figures add up the moves dated on or before the day, so a back-dated move counts on its own date.

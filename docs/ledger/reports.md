@@ -18,6 +18,8 @@ Read-only queries over the journal. Every route needs `reports.read`, which ever
 | `GET /api/reports/period-activity` | `period=ID` (required) | debits and credits per account inside that period, with totals |
 | `GET /api/reports/verify` | none | `{ok, checks:[{name, ok, message, entryIds}], totalDebit, totalCredit}` |
 
+The trial balance and the period activity also answer `totals: [{currency, debit, credit, balanced}]`, one row per currency. `totalDebit` and `totalCredit` are left out when accounts of more than one currency have a figure, since amounts in different currencies are never added; `balanced` is true when every currency balances. A roll-up row is given once per currency found under its group.
+
 The general ledger's running balance is computed before the page is cut, so a second page carries on from the first page's last balance. `opening` is the balance before `from`. Period activity goes by the period an entry was posted into, not by its date.
 
 ## The integrity check

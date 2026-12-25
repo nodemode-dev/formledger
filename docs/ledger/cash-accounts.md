@@ -46,7 +46,7 @@ The company preference `cash.accounts` has three values:
 }
 ```
 
-`rule` is `flagged` or `named`, never `auto`: it says which rule `auto` resolved to. Amounts are minor units, debit minus credit, as of `asOf`. `total` adds balances across currencies as they are.
+`rule` is `flagged` or `named`, never `auto`: it says which rule `auto` resolved to. Amounts are minor units, debit minus credit, as of `asOf`. `totals: [{currency, total}]` gives one figure per currency that has cash; `total` is that figure when there is one currency and is left out when there are more, since they cannot be added.
 
 ## Switching
 

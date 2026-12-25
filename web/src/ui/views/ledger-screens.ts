@@ -1,6 +1,6 @@
 import { ApiError } from "../../engine/session";
 import { amount, loadAccounts, loadAgeing, loadLedger, loadStock, loadTrial, type AgeingRow, type LedgerLine, type StockRow, type TrialRow } from "../../engine/ledger-screens";
-import { qty, today } from "../../engine/format";
+import { perCurrency, qty, today } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import type { ViewContext, ViewDef, ViewGroup } from "../views";
 import { mountTable, type Column, type TableHandle } from "../parts/table";
@@ -30,6 +30,7 @@ const choose = (options: [string, string][]): Control => {
 };
 
 const dash = (n: number) => (n ? amount(n) : "");
+const named = <T extends { name: string; currency: string }>(rows: T[]): T[] => rows.map((r) => ({ ...r, name: `${r.name} · ${r.currency}` }));
 const OPENING = "opening";
 const PICK = "Pick an account to see its ledger lines.";
 
@@ -104,9 +105,16 @@ function trialScreen(): ViewDef {
       reload = () =>
         void run(async () => {
           const t = await loadTrial(ctx.api, asOf.read());
+          if (t.totals.length > 1) {
+            table.setRows(named(t.rows));
+            table.setFoot({ name: `Totals: ${perCurrency(t.totals.map((c) => ({ currency: c.currency, value: c.debit })))}` });
+            mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : "Not balanced");
+            return `${t.rows.length} accounts with a balance`;
+          }
+          const [debit, credit] = [t.totalDebit ?? 0, t.totalCredit ?? 0];
           table.setRows(t.rows);
-          table.setFoot({ name: "Total", debit: amount(t.totalDebit), credit: amount(t.totalCredit) });
-          mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : `Out by ${amount(Math.abs(t.totalDebit - t.totalCredit))}`);
+          table.setFoot({ name: "Total", debit: amount(debit), credit: amount(credit) });
+          mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : `Out by ${amount(Math.abs(debit - credit))}`);
           return `${t.rows.length} accounts with a balance`;
         });
     },
@@ -251,9 +259,10 @@ function stockScreen(): ViewDef {
       reload = () =>
         void run(async () => {
           const s = await loadStock(ctx.api, asOf.read());
-          table.setRows(s.rows);
-          table.setFoot({ name: "Total", value: amount(s.total) });
-          mark(badge, s.matched ? "ok" : "bad", s.matched ? "Agrees with ledger" : `Differs by ${amount(Math.abs(s.difference))}`);
+          const mixed = s.totals.length > 1;
+          table.setRows(mixed ? named(s.rows) : s.rows);
+          table.setFoot(mixed ? { name: `Totals: ${perCurrency(s.totals)}` } : { name: "Total", value: amount(s.total ?? 0) });
+          mark(badge, s.matched ? "ok" : "bad", s.matched ? "Agrees with ledger" : s.difference === undefined ? "Differs from ledger" : `Differs by ${amount(Math.abs(s.difference))}`);
           return `${s.rows.length} items`;
         });
     },

@@ -1227,3 +1227,11 @@ The family file, copied unchanged. The desktop window is a web page, so a right-
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The server dates what it is given no date for with the US Eastern day, which is yesterday for much of the day in Europe, Asia and Australia. The window sends its own day wherever it makes, cancels or fills in a document, and asks Home's three figures for that day. The server refuses a cancellation before the document's own day, so `cancelDay` takes the later of the two; `cancelPayment` and `stockAction` read the document first for that, which keeps their callers (the screens and the agents' commands) as they are.
+
+### web/src/ui/views/statements.ts · figures, fillSection, fillResult
+
+- refers-to: web/src/ui/views/statements.ts :: figures, totalRow, fillSection, fillResult; web/src/ui/views/ledger-screens.ts :: named; web/src/ui/views/dashboards.ts :: load; web/src/ui/home.ts :: amount; web/src/engine/format.ts :: perCurrency; web/src/engine/ledger-screens.ts :: balanceLine, tieLine
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server answers `totals` per currency and drops the single totals when there are several. With one currency every screen looks as it did. With more, a section gets one total row per currency (the first row is reused, the rest come and go with the data), amounts carry their code, and the fixed-height result strip and the Home tiles write the figures in a smaller size in the space they already have. The trial balance names the currency after the account instead of gaining a column. `balanceLine` and `tieLine` had no caller and read the single totals; they are removed.

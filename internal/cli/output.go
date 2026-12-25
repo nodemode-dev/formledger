@@ -55,6 +55,20 @@ func listOf(raw json.RawMessage, keys ...string) []map[string]any {
 	return nil
 }
 
+func totalsOf(raw json.RawMessage, currency string) []map[string]any {
+	if t := listOf(raw, "totals"); len(t) > 0 {
+		return t
+	}
+	return []map[string]any{{"currency": currency}}
+}
+
+func totalLabel(label string, t map[string]any, of int) string {
+	if of > 1 {
+		return label + " " + str(t, "currency")
+	}
+	return label
+}
+
 func str(m map[string]any, keys ...string) string {
 	for _, k := range keys {
 		switch v := m[k].(type) {

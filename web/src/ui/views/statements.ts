@@ -1,5 +1,5 @@
 import { ApiError } from "../../engine";
-import { money, today } from "../../engine/format";
+import { minorUnits, money, perCurrency, today } from "../../engine/format";
 import {
   balanceSheet,
   fiscalStart,
@@ -36,36 +36,78 @@ function runIcon(): SVGSVGElement {
   return svg;
 }
 
+interface Figure {
+  currency: string;
+  value: number;
+}
+
+interface TotalRow {
+  el: HTMLElement;
+  label: HTMLElement;
+  value: HTMLElement;
+}
+
 interface Section {
+  name: string;
+  box: HTMLElement;
   list: HTMLElement;
   none: HTMLElement;
-  total: HTMLElement;
+  totals: TotalRow[];
+}
+
+function figures<T extends { currency: string }>(totals: T[], one: number | undefined, pick: (t: T) => number): Figure[] {
+  return totals.length > 1 ? totals.map((t) => ({ currency: t.currency, value: pick(t) })) : [{ currency: "", value: one ?? 0 }];
+}
+
+function totalRow(name: string): TotalRow {
+  const label = h("span", { text: `Total ${name}` });
+  const value = h("span", { class: "num", text: money(0) });
+  return { el: h("p", { class: "st__sub" }, label, value), label, value };
 }
 
 function mountSection(host: HTMLElement, title: string, span = "in this range"): Section {
   const list = h("div", { class: "st__lines" });
   const none = h("p", { class: "st__none", text: `No ${title.toLowerCase()} ${span}.` });
-  const total = h("span", { class: "num", text: money(0) });
-  const sub = h("p", { class: "st__sub" }, h("span", { text: `Total ${title.toLowerCase()}` }), total);
-  host.append(h("section", { class: "st__section", attrs: { "aria-label": title } }, h("h2", { class: "st__heading", text: title }), list, none, sub));
-  return { list, none, total };
+  const name = title.toLowerCase();
+  const total = totalRow(name);
+  const box = h("section", { class: "st__section", attrs: { "aria-label": title } }, h("h2", { class: "st__heading", text: title }), list, none, total.el);
+  host.append(box);
+  return { name, box, list, none, totals: [total] };
 }
 
-function lineRow(l: StatementLine): HTMLElement {
+function lineRow(l: StatementLine, mixed: boolean): HTMLElement {
   return h(
     "div",
     { class: "st__line" },
     h("span", { class: "st__code", text: l.code }),
     h("span", { class: "st__name", text: l.name }),
-    h("span", { class: "st__amount num", text: money(l.amount) }),
+    h("span", { class: "st__amount num", text: mixed ? perCurrency([{ currency: l.currency, value: l.amount }]) : money(l.amount) }),
   );
 }
 
-function fillSection(s: Section, data: StatementSection, extra: StatementLine[] = [], total = data.total): void {
+function fillSection(s: Section, data: StatementSection, totals: Figure[], extra: StatementLine[] = []): void {
   const all = [...data.lines, ...extra];
-  s.list.replaceChildren(...all.map(lineRow));
+  const mixed = totals.length > 1;
+  s.list.replaceChildren(...all.map((l) => lineRow(l, mixed)));
   setAttr(s.none, "hidden", all.length ? "" : null);
-  setText(s.total, money(total));
+  totals.forEach((t, i) => {
+    let row = s.totals[i];
+    if (!row) {
+      row = totalRow(s.name);
+      s.totals.push(row);
+      s.box.append(row.el);
+    }
+    setText(row.label, mixed ? `Total ${s.name}, ${t.currency}` : `Total ${s.name}`);
+    setText(row.value, mixed ? money(t.value, minorUnits(t.currency)) : money(t.value));
+  });
+  for (const row of s.totals.splice(totals.length)) row.el.remove();
+}
+
+function fillResult(shell: Shell, label: string, totals: Figure[]): void {
+  const mixed = totals.length > 1;
+  setText(shell.result.label, label);
+  setAttr(shell.result.value, "data-mixed", mixed ? "true" : null);
+  setText(shell.result.value, mixed ? perCurrency(totals) : money(totals[0]?.value ?? 0));
 }
 
 interface Shell {
@@ -147,11 +189,11 @@ function profitAndLossView(): ViewDef {
       refresh = runner(shell, async () => {
         if (!ctx) return "";
         const p = await profitAndLoss(ctx.api, from.value, to.value);
-        fillSection(income, p.income);
-        fillSection(expenses, p.expenses);
-        setText(shell.result.label, resultLabel(p.netProfit));
-        setText(shell.result.value, money(p.netProfit));
-        setAttr(shell.result.value, "data-tone", p.netProfit < 0 ? "danger" : null);
+        const net = figures(p.totals, p.netProfit, (t) => t.netProfit);
+        fillSection(income, p.income, figures(p.totals, p.income.total, (t) => t.income));
+        fillSection(expenses, p.expenses, figures(p.totals, p.expenses.total, (t) => t.expenses));
+        fillResult(shell, net.length > 1 ? "Net profit or loss" : resultLabel(net[0]?.value ?? 0), net);
+        setAttr(shell.result.value, "data-tone", net.length === 1 && (net[0]?.value ?? 0) < 0 ? "danger" : null);
         return `${p.from} to ${p.to}`;
       });
       shell.bar.addEventListener("submit", (e) => {
@@ -200,13 +242,15 @@ function balanceSheetView(): ViewDef {
       refresh = runner(shell, async () => {
         if (!ctx) return "";
         const b = await balanceSheet(ctx.api, asOf.value);
-        fillSection(assets, b.assets);
-        fillSection(liabilities, b.liabilities);
-        const unclosed: StatementLine[] = b.unclosedResult ? [{ accountId: "", code: "", name: "Unclosed result", currency: "", amount: b.unclosedResult }] : [];
-        fillSection(equity, b.equity, unclosed, b.totalEquity);
-        setText(shell.result.value, money(b.totalLiabilitiesAndEquity));
+        fillSection(assets, b.assets, figures(b.totals, b.assets.total, (t) => t.assets));
+        fillSection(liabilities, b.liabilities, figures(b.totals, b.liabilities.total, (t) => t.liabilities));
+        const unclosed: StatementLine[] = figures(b.totals, b.unclosedResult, (t) => t.unclosedResult)
+          .filter((t) => t.value)
+          .map((t) => ({ accountId: "", code: "", name: "Unclosed result", currency: t.currency, amount: t.value }));
+        fillSection(equity, b.equity, figures(b.totals, b.totalEquity, (t) => t.totalEquity), unclosed);
+        fillResult(shell, "Total liabilities and equity", figures(b.totals, b.totalLiabilitiesAndEquity, (t) => t.totalLiabilitiesAndEquity));
         setAttr(shell.badge, "data-tone", b.balanced ? "ok" : "bad");
-        setText(shell.badge, b.balanced ? "Balanced" : `Out by ${money(Math.abs(b.assets.total - b.totalLiabilitiesAndEquity))}`);
+        setText(shell.badge, b.balanced ? "Balanced" : b.totals.length > 1 ? "Not balanced" : `Out by ${money(Math.abs((b.assets.total ?? 0) - (b.totalLiabilitiesAndEquity ?? 0)))}`);
         return `As of ${b.asOf}`;
       });
       shell.bar.addEventListener("submit", (e) => {

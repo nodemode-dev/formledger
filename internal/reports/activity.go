@@ -31,7 +31,7 @@ type activityRow struct {
 
 const activitySQL = `
 SELECT a.id, a.code, a.name, a.type, a.currency, SUM(l.debit), SUM(l.credit), SUM(l.debit) - SUM(l.credit),
-	SUM(SUM(l.debit)) OVER (), SUM(SUM(l.credit)) OVER ()
+	SUM(SUM(l.debit)) OVER (PARTITION BY a.currency), SUM(SUM(l.credit)) OVER (PARTITION BY a.currency)
 FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id
 WHERE ` + counted + ` AND e.period_id = ?
 GROUP BY a.id
@@ -57,16 +57,22 @@ func activity(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	}
 	defer rows.Close()
 	out := []activityRow{}
-	var totalDebit, totalCredit int64
+	totals := []sideTotals{}
 	for rows.Next() {
 		var a activityRow
-		if err := rows.Scan(&a.AccountID, &a.Code, &a.Name, &a.Type, &a.Currency, &a.Debit, &a.Credit, &a.Net, &totalDebit, &totalCredit); err != nil {
+		var debit, credit int64
+		if err := rows.Scan(&a.AccountID, &a.Code, &a.Name, &a.Type, &a.Currency, &a.Debit, &a.Credit, &a.Net, &debit, &credit); err != nil {
 			return nil, err
 		}
+		totals = addSides(totals, a.Currency, debit, credit)
 		out = append(out, a)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return map[string]any{"period": p, "rows": out, "totalDebit": totalDebit, "totalCredit": totalCredit}, nil
+	answer := map[string]any{"period": p, "rows": out, "totals": totals}
+	if debit, credit := oneCurrency(totals); debit != nil {
+		answer["totalDebit"], answer["totalCredit"] = debit, credit
+	}
+	return answer, nil
 }

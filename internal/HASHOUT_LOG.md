@@ -2123,3 +2123,11 @@ The server's default day stays US Eastern: a hosted server's own zone is often U
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 A note keeps no currency of its own. Its value is stock value, so the currency is the journal entry's, not the order's, which may differ. Without the field the CSV fell back to `money.DefaultCurrency` and wrote 500 yen as 5.00 USD; the snapshot took the order's currency for the same figure and does not any more.
+
+### internal/reports/totals.go · sideTotals, oneCurrency, perCurrency
+
+- refers-to: internal/reports/totals.go; internal/reports/{trial,activity,statements,cash,series,series_routes}.go; internal/{receivables,payables}/reconcile.go; internal/stock/queries.go :: Value, ReconcileAt; internal/cli/output.go :: totalsOf
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Rule 4 of docs/ledger/money.md. Every report total was a sum over all accounts, so yen were added to cents. Each now answers `totals`, one row per currency. The old single fields stay as they were for books in one currency and are omitted, not zero or null, when a second currency has a figure, so a script that reads them fails instead of getting a wrong number. A currency counts only once an account in it has a figure: an unused yen account changes nothing. Roll-up rows split by the children's currency, not the group's own label. The dashboards keep to one currency and name the others (`leftOut`); `baseCurrency` now asks first which currency most posted-to accounts have, because the starter chart is in USD and a company that posts only in yen would otherwise see zeros.

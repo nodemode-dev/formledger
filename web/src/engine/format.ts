@@ -14,6 +14,10 @@ export function money(minor: number, places = 2): string {
   return `${neg ? "-" : ""}${whole}${frac}`;
 }
 
+export function perCurrency(list: { currency: string; value: number }[]): string {
+  return list.map((a) => `${money(a.value, minorUnits(a.currency))} ${a.currency}`).join(" · ");
+}
+
 export function parseMoney(text: string, places = 2): number | null {
   const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text.replace(/[,\s]/g, ""));
   if (!m || (!m[2] && !m[3])) return null;

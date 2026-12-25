@@ -20,12 +20,13 @@ type trialRow struct {
 }
 
 type trialBalance struct {
-	AsOf        string     `json:"asOf"`
-	Groups      bool       `json:"groups"`
-	Rows        []trialRow `json:"rows"`
-	TotalDebit  int64      `json:"totalDebit"`
-	TotalCredit int64      `json:"totalCredit"`
-	Balanced    bool       `json:"balanced"`
+	AsOf        string       `json:"asOf"`
+	Groups      bool         `json:"groups"`
+	Rows        []trialRow   `json:"rows"`
+	TotalDebit  *int64       `json:"totalDebit,omitempty"`
+	TotalCredit *int64       `json:"totalCredit,omitempty"`
+	Totals      []sideTotals `json:"totals"`
+	Balanced    bool         `json:"balanced"`
 }
 
 const trialLeafSQL = `
@@ -38,8 +39,8 @@ WITH mv AS (
 SELECT a.id, a.code, a.name, a.type, a.currency, a.is_group, COALESCE(a.parent_id, ''),
 	CASE WHEN mv.net > 0 THEN mv.net ELSE 0 END AS debit,
 	CASE WHEN mv.net < 0 THEN -mv.net ELSE 0 END AS credit,
-	SUM(CASE WHEN mv.net > 0 THEN mv.net ELSE 0 END) OVER () AS total_debit,
-	SUM(CASE WHEN mv.net < 0 THEN -mv.net ELSE 0 END) OVER () AS total_credit
+	SUM(CASE WHEN mv.net > 0 THEN mv.net ELSE 0 END) OVER (PARTITION BY a.currency) AS total_debit,
+	SUM(CASE WHEN mv.net < 0 THEN -mv.net ELSE 0 END) OVER (PARTITION BY a.currency) AS total_credit
 FROM mv JOIN accounts a ON a.id = mv.account_id
 WHERE mv.net <> 0
 ORDER BY a.code`
@@ -55,14 +56,15 @@ WITH RECURSIVE mv AS (
 	UNION
 	SELECT up.account_id, p.parent_id FROM up JOIN accounts p ON p.id = up.anc WHERE p.parent_id IS NOT NULL
 ), roll AS (
-	SELECT up.anc AS id, SUM(mv.net) AS net FROM up JOIN mv ON mv.account_id = up.account_id GROUP BY up.anc
+	SELECT up.anc AS id, a.currency AS currency, SUM(mv.net) AS net
+	FROM up JOIN mv ON mv.account_id = up.account_id JOIN accounts a ON a.id = mv.account_id GROUP BY up.anc, a.currency
 )
-SELECT g.id, g.code, g.name, g.type, g.currency, g.is_group, COALESCE(g.parent_id, ''),
+SELECT g.id, g.code, g.name, g.type, roll.currency, g.is_group, COALESCE(g.parent_id, ''),
 	CASE WHEN roll.net > 0 THEN roll.net ELSE 0 END,
 	CASE WHEN roll.net < 0 THEN -roll.net ELSE 0 END
 FROM roll JOIN accounts g ON g.id = roll.id
 WHERE roll.net <> 0
-ORDER BY g.code`
+ORDER BY g.code, roll.currency`
 
 func groupRows(ctx context.Context, db *sql.DB, asOf string) ([]trialRow, error) {
 	rows, err := db.QueryContext(ctx, trialGroupSQL, asOf)
@@ -86,10 +88,12 @@ func scanTrial(rows *sql.Rows, tb *trialBalance) error {
 	defer rows.Close()
 	for rows.Next() {
 		var t trialRow
+		var debit, credit int64
 		if err := rows.Scan(&t.AccountID, &t.Code, &t.Name, &t.Type, &t.Currency, &t.IsGroup, &t.ParentID,
-			&t.Debit, &t.Credit, &tb.TotalDebit, &tb.TotalCredit); err != nil {
+			&t.Debit, &t.Credit, &debit, &credit); err != nil {
 			return err
 		}
+		tb.Totals = addSides(tb.Totals, t.Currency, debit, credit)
 		tb.Rows = append(tb.Rows, t)
 	}
 	return rows.Err()
@@ -100,7 +104,7 @@ func trial(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	tb := &trialBalance{AsOf: asOf, Rows: []trialRow{}, Groups: r.URL.Query().Get("groups") == "1"}
+	tb := &trialBalance{AsOf: asOf, Rows: []trialRow{}, Totals: []sideTotals{}, Groups: r.URL.Query().Get("groups") == "1"}
 	rows, err := db.QueryContext(ctx, trialLeafSQL, asOf)
 	if err != nil {
 		return nil, err
@@ -108,7 +112,8 @@ func trial(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	if err := scanTrial(rows, tb); err != nil {
 		return nil, err
 	}
-	tb.Balanced = tb.TotalDebit == tb.TotalCredit
+	tb.TotalDebit, tb.TotalCredit = oneCurrency(tb.Totals)
+	tb.Balanced = allBalanced(tb.Totals)
 	if tb.Groups {
 		g, err := groupRows(ctx, db, asOf)
 		if err != nil {

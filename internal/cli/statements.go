@@ -14,7 +14,15 @@ func statementVerbs() []verb {
 	}
 }
 
-func sectionRows(sec map[string]any, cur string) [][]string {
+func totalRows(label, key string, totals []map[string]any) [][]string {
+	var rows [][]string
+	for _, t := range totals {
+		rows = append(rows, []string{"", totalLabel(label, t, len(totals)), money.Format(minor(t, key), str(t, "currency"))})
+	}
+	return rows
+}
+
+func sectionRows(sec map[string]any, key, cur string, totals []map[string]any) [][]string {
 	var rows [][]string
 	lines, _ := sec["lines"].([]any)
 	for _, x := range lines {
@@ -22,7 +30,7 @@ func sectionRows(sec map[string]any, cur string) [][]string {
 			rows = append(rows, []string{str(l, "code"), str(l, "name"), money.Format(minor(l, "amount"), cur)})
 		}
 	}
-	return append(rows, []string{"", "Total " + str(sec, "title"), money.Format(minor(sec, "total"), cur)})
+	return append(rows, totalRows("Total "+str(sec, "title"), key, totals)...)
 }
 
 func statementPL(e *env, args []string) error {
@@ -47,8 +55,9 @@ func statementPL(e *env, args []string) error {
 		}
 		inc, _ := m["income"].(map[string]any)
 		exp, _ := m["expenses"].(map[string]any)
-		rows := append(sectionRows(inc, *cur), sectionRows(exp, *cur)...)
-		rows = append(rows, []string{"", "Net profit", money.Format(minor(m, "netProfit"), *cur)})
+		totals := totalsOf(raw, *cur)
+		rows := append(sectionRows(inc, "income", *cur, totals), sectionRows(exp, "expenses", *cur, totals)...)
+		rows = append(rows, totalRows("Net profit", "netProfit", totals)...)
 		e.out.Write([]byte("Profit and loss from " + str(m, "from") + " to " + str(m, "to") + "\n"))
 		return printTable(e.out, []string{"CODE", "NAME", "AMOUNT"}, rows)
 	})
@@ -71,14 +80,14 @@ func statementBS(e *env, args []string) error {
 			return err
 		}
 		var rows [][]string
+		totals := totalsOf(raw, *cur)
 		for _, k := range []string{"assets", "liabilities", "equity"} {
 			sec, _ := m[k].(map[string]any)
-			rows = append(rows, sectionRows(sec, *cur)...)
+			rows = append(rows, sectionRows(sec, k, *cur, totals)...)
 		}
-		rows = append(rows,
-			[]string{"", "Unclosed result", money.Format(minor(m, "unclosedResult"), *cur)},
-			[]string{"", "Total liabilities and equity", money.Format(minor(m, "totalLiabilitiesAndEquity"), *cur)},
-			[]string{"", "Balanced", str(m, "balanced")})
+		rows = append(rows, totalRows("Unclosed result", "unclosedResult", totals)...)
+		rows = append(rows, totalRows("Total liabilities and equity", "totalLiabilitiesAndEquity", totals)...)
+		rows = append(rows, []string{"", "Balanced", str(m, "balanced")})
 		e.out.Write([]byte("Balance sheet as of " + str(m, "asOf") + "\n"))
 		return printTable(e.out, []string{"CODE", "NAME", "AMOUNT"}, rows)
 	})

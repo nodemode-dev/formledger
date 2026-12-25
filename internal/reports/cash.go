@@ -32,8 +32,15 @@ type cashAccount struct {
 type cashFigure struct {
 	Preference string        `json:"preference"`
 	Rule       string        `json:"rule"`
-	Total      int64         `json:"total"`
+	Total      *int64        `json:"total,omitempty"`
+	Totals     []cashTotal   `json:"totals"`
 	Accounts   []cashAccount `json:"accounts"`
+	by         perCurrency
+}
+
+type cashTotal struct {
+	Currency string `json:"currency"`
+	Total    int64  `json:"total"`
 }
 
 func cashPreference(ctx context.Context, q store.Querier) (string, error) {
@@ -69,13 +76,23 @@ func cashOf(pref string, rows []balanceRow) cashFigure {
 			}
 		}
 	}
-	out := cashFigure{Preference: pref, Rule: rule, Accounts: []cashAccount{}}
+	out := cashFigure{Preference: pref, Rule: rule, Totals: []cashTotal{}, Accounts: []cashAccount{}, by: perCurrency{}}
 	for _, b := range rows {
 		if rule == CashFlagged && !b.IsCash || rule == CashNamed && !namedCash(b) {
 			continue
 		}
-		out.Total += b.Balance
+		if b.Balance != 0 {
+			out.by[b.Currency] += b.Balance
+		}
 		out.Accounts = append(out.Accounts, cashAccount{b.Code, b.Name, b.Currency, b.Balance})
+	}
+	var one int64
+	for _, c := range currencies(out.by) {
+		one = out.by[c]
+		out.Totals = append(out.Totals, cashTotal{c, one})
+	}
+	if len(out.Totals) < 2 {
+		out.Total = &one
 	}
 	return out
 }

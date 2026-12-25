@@ -34,7 +34,11 @@ func reportTB(e *env, args []string) error {
 		for _, r := range listOf(raw, "rows") {
 			rows = append(rows, []string{str(r, "code"), str(r, "name"), str(r, "type"), amount(minor(r, "debit"), *cur), amount(minor(r, "credit"), *cur)})
 		}
-		rows = append(rows, []string{"", "Total", "", money.Format(minor(m, "totalDebit"), *cur), money.Format(minor(m, "totalCredit"), *cur)})
+		totals := totalsOf(raw, *cur)
+		for _, t := range totals {
+			c := str(t, "currency")
+			rows = append(rows, []string{"", totalLabel("Total", t, len(totals)), "", money.Format(minor(t, "debit"), c), money.Format(minor(t, "credit"), c)})
+		}
 		e.out.Write([]byte("Trial balance as of " + str(m, "asOf") + "\n"))
 		return printTable(e.out, []string{"CODE", "NAME", "TYPE", "DEBIT", "CREDIT"}, rows)
 	})

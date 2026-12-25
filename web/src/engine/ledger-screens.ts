@@ -6,6 +6,7 @@ export interface TrialRow {
   code: string;
   name: string;
   type: string;
+  currency: string;
   isGroup: boolean;
   debit: number;
   credit: number;
@@ -13,8 +14,9 @@ export interface TrialRow {
 export interface Trial {
   asOf: string;
   rows: TrialRow[];
-  totalDebit: number;
-  totalCredit: number;
+  totalDebit?: number;
+  totalCredit?: number;
+  totals: { currency: string; debit: number; credit: number; balanced: boolean }[];
   balanced: boolean;
 }
 export interface LedgerLine {
@@ -59,6 +61,7 @@ export interface StockRow {
   itemId: string;
   code: string;
   name: string;
+  currency: string;
   qtyMilli: number;
   averageCost: number;
   value: number;
@@ -66,9 +69,10 @@ export interface StockRow {
 }
 export interface Stock {
   rows: StockRow[];
-  total: number;
-  ledgerTotal: number;
-  difference: number;
+  total: number | undefined;
+  totals: { currency: string; value: number }[];
+  ledgerTotal: number | undefined;
+  difference: number | undefined;
   matched: boolean;
 }
 
@@ -106,9 +110,9 @@ export async function loadAgeing(api: Api, side: "receivables" | "payables", asO
 export async function loadStock(api: Api, asOf: string): Promise<Stock> {
   const q = query({ asOf });
   const [val, bal, rec] = await Promise.all([
-    api.call<{ items: { itemId: string; itemCode: string; itemName: string; qtyMilli: number; averageCost: number; value: number }[]; total: number }>("GET", `/api/stock/valuation${q}`),
+    api.call<{ items: { itemId: string; itemCode: string; itemName: string; currency: string; qtyMilli: number; averageCost: number; value: number }[]; totals: Record<string, number>; total?: number }>("GET", `/api/stock/valuation${q}`),
     api.call<{ balances: { itemId: string; warehouseCode: string; qtyMilli: number }[] }>("GET", `/api/stock/balances${q}`),
-    api.call<{ ledgerTotal: number; stockTotal: number; difference: number; matched: boolean }>("GET", `/api/stock/reconcile${q}`),
+    api.call<{ ledgerTotal?: number; stockTotal?: number; difference?: number; matched: boolean }>("GET", `/api/stock/reconcile${q}`),
   ]);
   const where = new Map<string, string[]>();
   for (const b of bal.balances ?? []) {
@@ -121,20 +125,12 @@ export async function loadStock(api: Api, asOf: string): Promise<Stock> {
     itemId: i.itemId,
     code: i.itemCode,
     name: i.itemName,
+    currency: i.currency,
     qtyMilli: i.qtyMilli,
     averageCost: i.averageCost,
     value: i.value,
     where: (where.get(i.itemId) ?? []).join(", "),
   }));
-  return { rows, total: val.total ?? 0, ledgerTotal: rec.ledgerTotal, difference: rec.difference, matched: rec.matched };
-}
-
-export function balanceLine(t: { balanced: boolean; totalDebit: number; totalCredit: number }): string {
-  return t.balanced ? "The trial balance balances." : `The trial balance does not balance: difference ${amount(t.totalDebit - t.totalCredit)}.`;
-}
-
-export function tieLine(s: Stock): string {
-  return s.matched
-    ? `Stock value ${amount(s.total)} agrees with the inventory accounts in the ledger (${amount(s.ledgerTotal)}).`
-    : `Stock value ${amount(s.total)} differs from the ledger ${amount(s.ledgerTotal)} by ${amount(s.difference)}.`;
+  const totals = Object.entries(val.totals ?? {}).map(([currency, value]) => ({ currency, value }));
+  return { rows, total: val.total, totals, ledgerTotal: rec.ledgerTotal, difference: rec.difference, matched: rec.matched };
 }

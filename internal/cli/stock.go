@@ -2,7 +2,9 @@ package cli
 
 import (
 	"encoding/json"
+	"maps"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -177,7 +179,13 @@ func stockValuation(e *env, args []string) error {
 			rows = append(rows, []string{str(it, "itemCode"), str(it, "itemName"), stockQty(minor(it, "qtyMilli")),
 				money.Format(minor(it, "averageCost"), cur), money.Format(minor(it, "value"), cur)})
 		}
-		rows = append(rows, []string{"TOTAL", "", "", "", money.Format(minor(stockObject(raw), "total"), cur)})
+		totals, _ := stockObject(raw)["totals"].(map[string]any)
+		if len(totals) == 0 {
+			totals = map[string]any{cur: nil}
+		}
+		for _, c := range slices.Sorted(maps.Keys(totals)) {
+			rows = append(rows, []string{totalLabel("TOTAL", map[string]any{"currency": c}, len(totals)), "", "", "", money.Format(minor(totals, c), c)})
+		}
 		return printTable(e.out, []string{"ITEM", "NAME", "QUANTITY", "AVERAGE", "VALUE"}, rows)
 	})
 }
@@ -197,9 +205,13 @@ func stockReconcile(e *env, args []string) error {
 			rows = append(rows, []string{"account " + str(a, "code"), str(a, "name"), money.Format(minor(a, "balance"), cur)})
 		}
 		o := stockObject(raw)
-		rows = append(rows, []string{"ledger total", "", money.Format(minor(o, "ledgerTotal"), cur)},
-			[]string{"stock total", "", money.Format(minor(o, "stockTotal"), cur)},
-			[]string{"difference", str(o, "matched"), money.Format(minor(o, "difference"), cur)})
+		totals := totalsOf(raw, cur)
+		for _, t := range totals {
+			c := str(t, "currency")
+			rows = append(rows, []string{totalLabel("ledger total", t, len(totals)), "", money.Format(minor(t, "ledgerTotal"), c)},
+				[]string{totalLabel("stock total", t, len(totals)), "", money.Format(minor(t, "stockTotal"), c)},
+				[]string{totalLabel("difference", t, len(totals)), str(o, "matched"), money.Format(minor(t, "difference"), c)})
+		}
 		return printTable(e.out, []string{"LINE", "NAME", "AMOUNT"}, rows)
 	})
 }
