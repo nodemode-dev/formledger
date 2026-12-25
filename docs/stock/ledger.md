@@ -13,8 +13,8 @@ The stock ledger is the list of every movement of stock, one row per item and wa
 Every function runs inside the caller's transaction on the single writer, so the stock move and the journal entry of a document commit together or not at all.
 
 - `ReceiveIn(ctx, tx, Move, actorID) (*Moved, error)` adds stock at `Move.UnitCost`.
-- `IssueIn(ctx, tx, Move, actorID) (*Moved, error)` removes stock at the item's moving average; `Move.UnitCost` is ignored and the cost used is answered. Refused with `negative_stock` (naming the item, the warehouse and the shortfall) when the warehouse would go below zero, unless `stock.allow_negative` is on.
-- `ReverseIn(ctx, tx, moveID, actorID, date) (*Moved, error)` writes the opposite move at the same value. Refused with `already_reversed` or `is_reversal`. Reversing a receipt takes stock out and runs the same negative check. An empty date keeps the original's date.
+- `IssueIn(ctx, tx, Move, actorID) (*Moved, error)` removes stock at the item's moving average; `Move.UnitCost` is ignored and the cost used is answered. Refused with `negative_stock` (naming the item, the warehouse and the shortfall) when the warehouse would go below zero, now or on any day from the move's date on (the message and `data.date` name the first such day), unless `stock.allow_negative` is on.
+- `ReverseIn(ctx, tx, moveID, actorID, date) (*Moved, error)` writes the opposite move at the same value. Refused with `already_reversed` or `is_reversal`. Reversing a receipt takes stock out and runs the same negative check, and is refused with `stock_value_left` when it would leave a value on no units or units with a value below zero (see `valuation.md`). An empty date keeps the original's date.
 - `IsStocked(ctx, q, itemID)` answers the inventory account id, the cost of sales account id and whether the item is stocked.
 
 `Moved` answers the move id, the quantity, the unit cost and the value, all above zero; the row in the table keeps the sign. Other refusals: `bad_date`, `bad_quantity`, `bad_source`, `bad_actor`, `unknown_item`, `not_stocked`, `unknown_warehouse`, `inactive_warehouse`, `bad_unit_cost`.
@@ -28,7 +28,7 @@ Every function runs inside the caller's transaction on the single writer, so the
 3. the account with code `1300` (inventory) or `5100` (cost of sales);
 4. the lowest code among accounts whose name contains "inventory" or "cost of".
 
-Every candidate must be active, not a group, in the item's currency, and of the right type: the inventory account an asset account, the cost of sales account an expense account. A wrong type is refused with `bad_inventory_account` or `bad_cogs_account`; when nothing fits, `no_inventory_account` or `no_cost_of_sales_account`. A new row is stocked unless the body says `stocked: false`. Turning `stocked` off is refused with `item_holds_stock` while the item has a quantity on hand.
+Every candidate must be active, not a group, in the item's currency, and of the right type: the inventory account an asset account, the cost of sales account an expense account. A wrong type is refused with `bad_inventory_account` or `bad_cogs_account`; when nothing fits, `no_inventory_account` or `no_cost_of_sales_account`. A new row is stocked unless the body says `stocked: false`. Turning `stocked` off is refused with `item_holds_stock` while the item has a quantity on hand, and so is another inventory account while the item has a quantity or a value on hand, because the value would stay behind on the old account. The cost of sales account may change at any time. In books where the account was changed under stock before version 0.20.2, a journal entry between the two inventory accounts puts the value where the item now keeps it.
 
 ## Routes
 

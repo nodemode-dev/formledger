@@ -2107,3 +2107,11 @@ B-SELL-05. A draft made from an order kept its link whatever was typed into it, 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The server's default day stays US Eastern: a hosted server's own zone is often UTC, so `time.Local` would be wrong there, and a company time zone is the owner's to add. The window knows the person's day and now sends it. A reversal before its entry left the ledger negative for the days between, so an earlier date is refused; with no date given the later of today and the entry's own day is taken, which also keeps a document dated ahead cancellable.
+
+### internal/stock/ledger.go · refuseShortDay, refuseStrandedValue
+
+- refers-to: internal/stock/ledger.go :: refuseShortDay, refuseStrandedValue; internal/stock/seam.go :: IssueIn, ReverseIn; internal/stock/itemstock.go :: PutItemStock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`refuseNegative` reads the quantity after the last move whatever its date, so a delivery dated before its receipt passed and the days between went negative. `refuseShortDay` runs after it and sums the moves by date from the document's day on; the value rule (the average at the moment of posting) is unchanged. `refuseStrandedValue` guards the other half of the mirror rule: a receipt goes back at its own cost, so after a sale at the average it could leave 0 units worth -5.00 and the next sale took the error. Posting the difference to cost of sales would keep the cancel possible but adds a ledger line nobody asked for; refusing loses nothing. The comparison with the state before the original move lets a receipt be undone on an item that already carried such a remainder. Both stay silent with negative stock allowed. `PutItemStock` refuses another inventory account under stock for the same reason: nothing moves the value along.

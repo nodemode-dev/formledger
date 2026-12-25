@@ -57,7 +57,7 @@ Refusals: `wrong_kind`, `not_draft`, `no_lines`, `totals_mismatch`, `warehouse_r
 
 ### Cancel · `POST /api/purchase/receipts/{id}/cancel` `{date?, memo?}`
 
-Needs `stock.post`. Finds the receipt's moves by source, reverses each with `stock.ReverseIn`, reverses its entry with `posting.ReverseIn` dated `date` (default today), and moves the receipt to `cancelled`; audit action `receipt.cancel`. Refused with `already_cancelled`, `not_posted` (a draft is deleted instead), and `negative_stock` when the warehouse no longer holds the quantity received (the goods have already gone out), unless setting `stock.allow_negative` is on. A locked period on the original entry or on the reversal date refuses it as posting does.
+Needs `stock.post`. Finds the receipt's moves by source, reverses each with `stock.ReverseIn`, reverses its entry with `posting.ReverseIn` dated `date` (default today), and moves the receipt to `cancelled`; audit action `receipt.cancel`. Refused with `already_cancelled`, `not_posted` (a draft is deleted instead), and `negative_stock` when the warehouse no longer holds the quantity received (the goods have already gone out) and `stock_value_left` when goods went out at the average since and the cancel would leave a wrong value behind (`docs/stock/valuation.md`), unless setting `stock.allow_negative` is on. A locked period on the original entry or on the reversal date refuses it as posting does.
 
 ## Ledger effect, worked
 
