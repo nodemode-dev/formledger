@@ -33,6 +33,14 @@ WHERE ` + counted + ` AND (e.number IS NULL OR e.number = '' OR p.id IS NULL) OR
 	{"cancelled_have_reversal", "every cancelled entry has a posted reversal that points back at it", `
 SELECT e.id FROM journal_entries e LEFT JOIN journal_entries r ON r.id = e.reversed_by_id
 WHERE e.status = 'cancelled' AND (r.id IS NULL OR r.status <> 'posted' OR COALESCE(r.reverses_id, '') <> e.id) ORDER BY e.id`},
+	{"documents_have_live_entries", "every posted document's entry is still posted; where an entry was cancelled on its own, cancel its document to set it right", `
+SELECT e.id FROM journal_entries e WHERE e.status <> 'posted' AND e.id IN (
+	SELECT journal_entry_id FROM sales_docs WHERE status = 'posted'
+	UNION ALL SELECT journal_entry_id FROM purchase_docs WHERE status = 'posted'
+	UNION ALL SELECT journal_entry_id FROM payments WHERE status = 'posted'
+	UNION ALL SELECT journal_entry_id FROM payments_made WHERE status = 'posted'
+	UNION ALL SELECT journal_entry_id FROM delivery_notes WHERE status = 'posted'
+) ORDER BY e.id`},
 }
 
 const grandTotalsSQL = `

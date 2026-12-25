@@ -22,12 +22,13 @@ The general ledger's running balance is computed before the page is cut, so a se
 
 ## The integrity check
 
-`verify` runs five checks and lists the entry ids of any that fail:
+`verify` runs six checks and lists the entry ids of any that fail:
 
 - `entries_balance` · every posted or cancelled entry has equal debits and credits
 - `lines_have_accounts` · every line points at an existing account
 - `posted_have_number_and_period` · every posted entry has a number and a period
 - `cancelled_have_reversal` · every cancelled entry has a posted reversal
+- `documents_have_live_entries` · every posted document's entry is still posted; where an entry was cancelled on its own (possible before version 0.20.2), cancelling its document sets it right
 - `grand_totals_agree` · total debits equal total credits across the ledger
 
 ## Refusals

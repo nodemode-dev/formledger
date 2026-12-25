@@ -75,6 +75,15 @@ func (s *Service) CancelReceipt(ctx context.Context, id, date, memo string, a Ac
 		if err != nil {
 			return nil, nil, err
 		}
+		if d.JournalEntryID != nil {
+			done, err := posting.ReversalOf(ctx, tx, *d.JournalEntryID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if done != nil {
+				when = max(done.Date, d.Date)
+			}
+		}
 		moves, err := receiptMoves(ctx, tx, d.ID)
 		if err != nil {
 			return nil, nil, err
@@ -92,7 +101,7 @@ func (s *Service) CancelReceipt(ctx context.Context, id, date, memo string, a Ac
 			if memo == "" {
 				memo = "Cancellation of goods receipt " + label(d)
 			}
-			rev, err := posting.ReverseIn(ctx, tx, *d.JournalEntryID, a, when, memo)
+			rev, err := posting.ReverseForDocument(ctx, tx, *d.JournalEntryID, a, when, memo)
 			if err != nil {
 				return nil, nil, err
 			}

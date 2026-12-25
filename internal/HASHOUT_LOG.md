@@ -2067,3 +2067,11 @@ CONTRACTS.md C2. FormLedger had no language model feature, so it gains the setti
 - logged: v0.20.0 · 2026-12-21 (EST)
 
 `keys.json` in the data folder (0600) lists which keys are saved and the last four characters of a provider key, never a key, so Preferences answers without the system keychain. Only names that start with `provider:` get their last four written: the ledger's own at-rest key goes through the same store on Android and nothing of it may be on disk in the clear. A key read once is held for the session. The first start after the update fills the list from the store's own names; a key the store no longer has leaves the list at its next use. This file differs from FormSocial's in that name test only.
+
+### internal/posting/owner.go · checkNoOwner, ReversalOf, ReverseForDocument
+
+- refers-to: internal/posting/owner.go; internal/posting/cancel.go :: Service.Cancel; internal/{invoicing,billing,delivery}/cancel.go, internal/{payments,paymentsmade}/post.go, internal/purchaseflow/rcancel.go; internal/reports/verify.go :: documents_have_live_entries
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A document's entry could be cancelled on its own, which left the document posted and owed with nothing in the ledger, and no way back. The guard sits in `Service.Cancel` and not in `ReverseIn`, which the documents themselves call. The tables are named in SQL here because the document packages import posting, not the other way round; a new document table with a `journal_entry_id` joins `ownerSQL` and the check in verify.go. Books already hurt: the documents call `ReverseForDocument`, which takes a reversal that is already there in place of failing, and a receipt or delivery note then dates its stock moves with that reversal, so stock and ledger agree on every day.

@@ -78,7 +78,10 @@ func (s *Service) Cancel(ctx context.Context, entryID string, a Actor, date, mem
 	}
 	var orig, rev *Entry
 	err := s.st.Tx(ctx, func(tx *sql.Tx) error {
-		var err error
+		err := checkNoOwner(ctx, tx, entryID)
+		if err != nil {
+			return err
+		}
 		if rev, err = ReverseIn(ctx, tx, entryID, a, date, memo); err != nil {
 			return err
 		}

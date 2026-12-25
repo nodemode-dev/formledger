@@ -45,6 +45,8 @@ Two fiscal years that start in the same calendar year cannot both have a series;
 
 Only a posted entry can be cancelled, and not one that is itself a reversal or is already cancelled (codes `not_posted`, `is_reversal`, `already_cancelled`). Cancelling is also refused with `period_locked` when the original's period has been locked since it posted.
 
+An entry that belongs to a posted document (a sales or purchase invoice, a goods receipt, a delivery note, a payment received or made) is refused here with `belongs_to_document`, naming the document: cancel the document, and its entry is reversed with it. Otherwise the document would still count as posted while the ledger no longer held it.
+
 In one transaction, cancelling:
 
 1. writes a new entry as a draft, with the same currency and lines but debit and credit swapped, `reverses_id` set to the original, dated with the date asked for or today (US Eastern), and with the memo asked for or `Reversal of <number>`;
@@ -60,6 +62,7 @@ Documents that carry ledger lines (a sales invoice, a payment received) post thr
 
 - `PostNew(ctx, tx, NewEntry{Date, Memo, Currency, Lines []NewLine{AccountID, Debit, Credit, Memo}}, actor)` inserts a draft entry with its lines, numbered 1 to n in the order given, and posts it with every check above and the next `JE` number. It answers the posted entry. An empty currency means `USD`; a date not written `YYYY-MM-DD` is `bad_date` (400). An entry made for a document passes exactly what a hand-made entry passes and is refused with the same codes.
 - `ReverseIn(ctx, tx, entryID, actor, date, memo)` is the cancelling described above, steps 1 to 3, inside the caller's transaction. It answers the posted reversal.
+- `ReverseForDocument(ctx, tx, entryID, actor, date, memo)` is what the documents call. It is `ReverseIn`, except that an entry which already has a reversal (books from before version 0.20.2, where a document's entry could be cancelled on its own) keeps that reversal and nothing new is written, so the document can still be cancelled and the books agree again. A delivery note or a goods receipt then dates its stock moves with that reversal.
 
 Neither writes a `journal.post` or `journal.cancel` audit row: the calling document writes its own (for example `invoice.post`). `POST /api/journal/{id}/cancel` itself runs through `ReverseIn` and then writes `journal.cancel`, so a hand-made cancel and a document's cancel share one path.
 

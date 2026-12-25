@@ -88,7 +88,7 @@ func Cancel(ctx context.Context, tx *sql.Tx, id string, a posting.Actor, date, m
 	if memo == "" {
 		memo = fmt.Sprintf("Cancel payment %s from %s", *p.Number, p.Customer)
 	}
-	rev, err := posting.ReverseIn(ctx, tx, *p.JournalEntryID, a, date, memo)
+	rev, err := posting.ReverseForDocument(ctx, tx, *p.JournalEntryID, a, date, memo)
 	if err != nil {
 		return nil, nil, err
 	}
