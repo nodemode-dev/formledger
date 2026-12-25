@@ -28,6 +28,19 @@ func ValidDate(s string) bool {
 	return err == nil && t.Format(dateLayout) == s
 }
 
+func ReversalDate(date, entryDate string) (string, error) {
+	if date == "" {
+		return max(Today(), entryDate), nil
+	}
+	if !ValidDate(date) {
+		return "", httpx.Fail(http.StatusBadRequest, "bad_date", "date must be a calendar date written YYYY-MM-DD")
+	}
+	if date < entryDate {
+		return "", refuse("reversal_before_entry", fmt.Sprintf("a cancellation dated %s would come before what it cancels, dated %s; give that day or a later one", date, entryDate))
+	}
+	return date, nil
+}
+
 func checkCancellable(e *Entry) error {
 	switch {
 	case e.Status == "cancelled" || e.ReversedByID != nil:
@@ -70,12 +83,6 @@ func writeReversal(ctx context.Context, tx *sql.Tx, e *Entry, a Actor, date, mem
 }
 
 func (s *Service) Cancel(ctx context.Context, entryID string, a Actor, date, memo string) (*Entry, *Entry, error) {
-	if date == "" {
-		date = Today()
-	}
-	if !ValidDate(date) {
-		return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_date", "date must be a calendar date written YYYY-MM-DD")
-	}
 	var orig, rev *Entry
 	err := s.st.Tx(ctx, func(tx *sql.Tx) error {
 		err := checkNoOwner(ctx, tx, entryID)

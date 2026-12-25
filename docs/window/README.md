@@ -20,6 +20,8 @@ The server works out every amount. Line totals and the document total appear aft
 
 The buttons along the bottom are always the same ones; a button that does not apply right now is grayed, not removed. From there a document is saved as a draft, confirmed or posted, cancelled or amended, and the next document in the chain is made: an order from a quote, an invoice from an order, a delivery note or a goods receipt.
 
+The made document, a cancellation and a draft from a template are dated with the day of your own computer, wherever you are. A document dated later than today is cancelled on its own day.
+
 When the server refuses something, for example a locked period, its own sentence is shown under the grid.
 
 ## Payments

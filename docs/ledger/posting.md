@@ -47,9 +47,11 @@ Only a posted entry can be cancelled, and not one that is itself a reversal or i
 
 An entry that belongs to a posted document (a sales or purchase invoice, a goods receipt, a delivery note, a payment received or made) is refused here with `belongs_to_document`, naming the document: cancel the document, and its entry is reversed with it. Otherwise the document would still count as posted while the ledger no longer held it.
 
+A cancellation is never dated before what it cancels: an earlier date is refused with `reversal_before_entry`, here and for every document. The window sends the day of the person's own computer (or the document's day, if that is later) with every cancellation, so the server's US Eastern day is used only by callers that give no date.
+
 In one transaction, cancelling:
 
-1. writes a new entry as a draft, with the same currency and lines but debit and credit swapped, `reverses_id` set to the original, dated with the date asked for or today (US Eastern), and with the memo asked for or `Reversal of <number>`;
+1. writes a new entry as a draft, with the same currency and lines but debit and credit swapped, `reverses_id` set to the original, dated with the date asked for, or, when none is given, with today (US Eastern) or the original's own day if that is later, and with the memo asked for or `Reversal of <number>`;
 2. posts that entry with every check above, so its date must fall in an open period and it gets its own number from its own date's fiscal year;
 3. marks the original `cancelled` with `reversed_by_id` set to the reversal;
 4. writes the audit row `journal.cancel` naming both numbers.

@@ -36,7 +36,7 @@ On the document form, "Save as template..." in the page header asks for a name i
 | `POST /api/templates` | creates one of yours |
 | `PUT /api/templates/{id}` | replaces one of yours |
 | `DELETE /api/templates/{id}` | deletes one of yours |
-| `POST /api/templates/{id}/use` | returns a new draft body; saves nothing |
+| `POST /api/templates/{id}/use` | returns a new draft body; saves nothing. Takes `{date?}`, the day to date it; the window sends the computer's own day |
 
 A line is `{item, description, quantityMilli, unitPrice, currentPrice, taxRate, account}`. When `currentPrice` is true and the line names an item, `use` takes the item's current sale price; otherwise the template's own price. `use` answers `{family, kind, date, dueDate, customer or supplier, currency, memo, lines, template}`.
 

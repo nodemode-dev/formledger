@@ -1,3 +1,4 @@
+import { cancelDay, today } from "./format";
 import type { Api } from "./index";
 
 export type Family = "sales" | "purchase";
@@ -242,7 +243,7 @@ export async function confirmDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<
 
 export async function cancelDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<Doc> {
   const path = doc.kind === "invoice" ? `${spec.base}/invoices/${enc(doc.id)}/cancel` : `${spec.base}/docs/${enc(doc.id)}/cancel`;
-  await api.call<unknown>("POST", path, {});
+  await api.call<unknown>("POST", path, doc.kind === "invoice" ? { date: cancelDay(doc.date) } : {});
   return loadDoc(api, spec, doc.id);
 }
 
@@ -252,7 +253,7 @@ export async function amendDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<st
 }
 
 export async function makeNext(api: Api, spec: FamilySpec, doc: Doc, step: MakeStep, warehouseId: string): Promise<string> {
-  const body: Record<string, unknown> = {};
+  const body: Record<string, unknown> = { date: today() };
   if (step.needsWarehouse) body.warehouse = warehouseId;
   const out = await api.call<Record<string, unknown>>("POST", `${spec.base}/docs/${enc(doc.id)}/${step.path}`, body);
   return str(out.id);

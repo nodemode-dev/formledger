@@ -1,3 +1,4 @@
+import { cancelDay } from "./format";
 import type { Api } from "./index";
 
 export type PayDir = "in" | "out";
@@ -162,7 +163,8 @@ export async function allocatePayment(api: Api, f: PayFamily, id: string, alloca
 }
 
 export async function cancelPayment(api: Api, f: PayFamily, id: string): Promise<void> {
-  await api.call<Raw>("POST", `${f.base}/${enc(id)}/cancel`, {});
+  const p = await api.call<Raw>("GET", `${f.base}/${enc(id)}`);
+  await api.call<Raw>("POST", `${f.base}/${enc(id)}/cancel`, { date: cancelDay(s(p.date)) });
 }
 
 export async function listParties(api: Api, f: PayFamily): Promise<Party[]> {
@@ -287,7 +289,12 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
 
 export async function stockAction(api: Api, kind: StockKind, id: string, action: "post" | "cancel"): Promise<void> {
   const base = kind === "receipt" ? "/api/purchase/receipts/" : "/api/delivery/notes/";
-  await api.call<Raw>("POST", `${base}${enc(id)}/${action}`, {});
+  if (action === "post") {
+    await api.call<Raw>("POST", `${base}${enc(id)}/post`, {});
+    return;
+  }
+  const d = await api.call<Raw>("GET", `${kind === "receipt" ? "/api/purchase/docs/" : base}${enc(id)}`);
+  await api.call<Raw>("POST", `${base}${enc(id)}/cancel`, { date: cancelDay(s(d.date)) });
 }
 
 export function remainder(amount: number, already: number, entered: Iterable<number>): number {

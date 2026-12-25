@@ -1,5 +1,5 @@
 import type { Engine } from "../engine";
-import { money } from "../engine/format";
+import { money, today } from "../engine/format";
 import { h, setAttr, setText } from "./dom";
 import { hashFor } from "./views";
 
@@ -102,11 +102,11 @@ export function mountHome(engine: Engine): void {
     if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me) return;
     const mine = ++seq;
     const live = () => mine === seq;
-    void amount(owed, api.call<{ customers: number }>("GET", "/api/receivables/reconcile").then((r) => r.customers));
-    void amount(oweEl[1], api.call<{ suppliers: number }>("GET", "/api/payables/reconcile").then((r) => r.suppliers));
+    void amount(owed, api.call<{ customers: number }>("GET", `/api/receivables/reconcile?asOf=${today()}`).then((r) => r.customers));
+    void amount(oweEl[1], api.call<{ suppliers: number }>("GET", `/api/payables/reconcile?asOf=${today()}`).then((r) => r.suppliers));
     void amount(
       cashEl[1],
-      api.call<{ cash: { total: number } }>("GET", "/api/reports/balances").then((r) => r.cash.total),
+      api.call<{ cash: { total: number } }>("GET", `/api/reports/balances?asOf=${today()}`).then((r) => r.cash.total),
     );
     api
       .call<{ docs: RecentDoc[] }>("GET", `/api/sales/docs?kind=invoice&limit=${RECENT_ROWS}`)

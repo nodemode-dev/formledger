@@ -121,7 +121,21 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		if err := canWrite(p, t.Kind); err != nil {
 			return err
 		}
-		body, err := svc.Use(r.Context(), t, time.Now())
+		var in struct {
+			Date string `json:"date"`
+		}
+		if r.ContentLength != 0 {
+			if err := httpx.Decode(r, &in); err != nil {
+				return err
+			}
+		}
+		day := time.Now()
+		if in.Date != "" {
+			if day, err = time.Parse(time.DateOnly, in.Date); err != nil {
+				return fail(http.StatusBadRequest, "bad_date", "date must be a calendar date written YYYY-MM-DD")
+			}
+		}
+		body, err := svc.Use(r.Context(), t, day)
 		if err != nil {
 			return err
 		}

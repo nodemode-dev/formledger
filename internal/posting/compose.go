@@ -54,17 +54,14 @@ func PostNew(ctx context.Context, tx *sql.Tx, in NewEntry, a Actor) (*Entry, err
 }
 
 func ReverseIn(ctx context.Context, tx *sql.Tx, entryID string, a Actor, date, memo string) (*Entry, error) {
-	if date == "" {
-		date = Today()
-	}
-	if !ValidDate(date) {
-		return nil, httpx.Fail(http.StatusBadRequest, "bad_date", "date must be a calendar date written YYYY-MM-DD")
-	}
 	e, err := loadEntry(ctx, tx, entryID)
 	if err != nil {
 		return nil, err
 	}
 	if err := checkCancellable(e); err != nil {
+		return nil, err
+	}
+	if date, err = ReversalDate(date, e.Date); err != nil {
 		return nil, err
 	}
 	if err := checkOriginalPeriodOpen(ctx, tx, e); err != nil {

@@ -53,8 +53,8 @@ func (s *Service) Cancel(ctx context.Context, noteID string, a posting.Actor, da
 		}
 		if done != nil {
 			date = max(done.Date, n.Date)
-		} else if date == "" {
-			date = posting.Today()
+		} else if date, err = posting.ReversalDate(date, n.Date); err != nil {
+			return err
 		}
 		moves, err := noteMoves(ctx, tx, n.ID)
 		if err != nil {

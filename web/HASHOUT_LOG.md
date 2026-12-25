@@ -1219,3 +1219,11 @@ Cocoa and the family's Light were missing. The id `light` already means FormLedg
 - logged: v0.20.1 · 2026-12-23 (EST)
 
 The family file, copied unchanged. The desktop window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). The listener is on `document`, bubble phase; the splash has the same rule as one line in its script. The menu stays only where text is typed: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are listed out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Android is skipped: a long press selects text there and no browser menu exists.
+
+### web/src/engine/format.ts · cancelDay
+
+- refers-to: web/src/engine/format.ts :: today, cancelDay; web/src/engine/docform.ts :: cancelDoc, makeNext; web/src/engine/payments.ts :: cancelPayment, stockAction; web/src/engine/templates.ts :: useTemplate; web/src/ui/home.ts :: load
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server dates what it is given no date for with the US Eastern day, which is yesterday for much of the day in Europe, Asia and Australia. The window sends its own day wherever it makes, cancels or fills in a document, and asks Home's three figures for that day. The server refuses a cancellation before the document's own day, so `cancelDay` takes the later of the two; `cancelPayment` and `stockAction` read the document first for that, which keeps their callers (the screens and the agents' commands) as they are.

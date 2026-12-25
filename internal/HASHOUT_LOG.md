@@ -2099,3 +2099,11 @@ B-DOC-09. Delivery notes came after the selling chain and live in their own tabl
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 B-SELL-05. A draft made from an order kept its link whatever was typed into it, so an order counted as invoiced by a bill for someone else or for far more. Only documents made from an order are held to it (`d.kind <> 'order'` leaves an order made from a quote, and an amendment, free). The party is refused when it is changed; the quantity only at posting, summed per item over all lines, because a draft is allowed to be unfinished. A line without an item cannot be compared with the order and stays free, so freight and fees can still be added. The five callers share one package because the sales and purchase tables differ in names only.
+
+### internal/posting/cancel.go · ReversalDate
+
+- refers-to: internal/posting/cancel.go :: ReversalDate, Today; internal/posting/compose.go :: ReverseIn; internal/delivery/cancel.go; internal/purchaseflow/rcancel.go; internal/templates/module.go :: use; web/src/engine/format.ts :: cancelDay
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server's default day stays US Eastern: a hosted server's own zone is often UTC, so `time.Local` would be wrong there, and a company time zone is the owner's to add. The window knows the person's day and now sends it. A reversal before its entry left the ledger negative for the days between, so an earlier date is refused; with no date given the later of today and the entry's own day is taken, which also keeps a document dated ahead cancellable.
