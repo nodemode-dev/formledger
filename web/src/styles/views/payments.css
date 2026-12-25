@@ -222,6 +222,10 @@
   background: none;
 }
 
+.pay__cancel {
+  min-inline-size: calc(10ch + var(--space-3) * 2);
+}
+
 .pay__field--party .pay__picker {
   block-size: auto;
 }

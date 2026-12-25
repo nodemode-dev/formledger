@@ -1283,3 +1283,11 @@ The lists behind the pickers lived as long as the page and nothing dropped them,
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 There is one form per family, so opening another document wiped a half-typed one. Saving it as a draft without being asked was considered and left out: it would write edits into a saved draft that the person may not want, and a line that cannot be read or a missing customer could not be saved anyway. So the form's content, figures that cannot be read included, is kept in memory under the address it belongs to (a document, a new document of a kind, a template) and comes back when that address is opened again; a stack per address, so two unsaved new invoices both survive. A message says so both times, with the way back or the way to start empty. "Unsaved" is a comparison of the whole form with its content right after it was filled, so an untouched template leaves nothing behind. An address that changes while a save or a load runs waits for the end of it; before, it was ignored and the form showed another document than the address. On the payment form a new address of the same payment used to clear it, so leaving to a list and coming back lost it. The server keeps no allocations with a draft, so `carry` puts the typed ones back after Save draft. `beforeunload` asks in a browser and at Reload; closing the desktop window does not raise it. On the four forms the messages sit above the row of buttons, which they covered.
+
+### web/src/ui/parts/ask-twice.ts · askTwice
+
+- refers-to: web/src/ui/parts/ask-twice.ts :: askTwice; web/src/ui/views/docform.ts :: calmCancel; web/src/ui/views/payments.ts :: calmCancel (payment, receipt and delivery note); web/src/styles/account.css :: .btn.is-armed; web/src/styles/views/payments.css :: .pay__cancel
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Cancelling writes a reversal that cannot be undone, and one click did it. The button asks on itself, as Delete on a template does. It takes the focus when it asks, because WebKit does not focus a clicked button and the blur that puts it back would never come; the second click of a double click does not count; and every refresh of the buttons puts it back, so it can never stay armed for another document. Its width is held while it asks.

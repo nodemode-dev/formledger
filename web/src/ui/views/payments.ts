@@ -26,6 +26,7 @@ import {
   type PaymentDraft,
 } from "../../engine/payments";
 import { delayedIndicator, h, setAttr, setText, syncOptions } from "../dom";
+import { askTwice } from "../parts/ask-twice";
 import { mountExport } from "../parts/exportbtn";
 import { mountPicker, type Picked } from "../parts/picker";
 import { emptyBlock, mountTable, statusTone } from "../parts/table";
@@ -350,7 +351,9 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     }
   };
 
+  let calmCancel = () => {};
   const setButtons = () => {
+    calmCancel();
     const st = current?.status ?? "new";
     setAttr(root, "data-status", st);
     const draft = st === "new" || st === "draft";
@@ -462,7 +465,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
       return current.id;
     }),
   );
-  cancel.addEventListener("click", () =>
+  calmCancel = askTwice(cancel, cancel, "Cancel it?", () =>
     void run(async () => {
       if (!current) return null;
       await cancelPayment(ctx.api, f, current.id);
@@ -596,7 +599,7 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
   const root = h("div", { class: "pay pay--stock panel", attrs: { "data-status": "new" } });
   const tableHost = h("div", { class: "pay__table" });
   const post = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: "Post" });
-  const cancel = h("button", { class: "btn btn--quiet", attrs: { type: "button" }, text: "Cancel" });
+  const cancel = h("button", { class: "btn btn--quiet pay__cancel", attrs: { type: "button" }, text: "Cancel" });
   const back = h("button", { class: "btn", attrs: { type: "button" }, text: kind === "receipt" ? "All receipts" : "All delivery notes" });
   const error = h("p", { class: "form__error pay__error", attrs: { role: "alert" } });
   root.append(
@@ -624,7 +627,9 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
   post.hidden = cancel.hidden = !canPost;
   let current: StockDoc | null = null;
   let seq = 0;
+  let calmCancel = () => {};
   const setButtons = () => {
+    calmCancel();
     const st = current?.status ?? "";
     setAttr(root, "data-status", st || "new");
     post.disabled = st !== "draft" || !canPost;
@@ -676,7 +681,7 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
     }
   };
   post.addEventListener("click", () => void act("post")());
-  cancel.addEventListener("click", () => void act("cancel")());
+  calmCancel = askTwice(cancel, cancel, "Cancel it?", () => void act("cancel")());
   back.addEventListener("click", () => ctx.go(kind === "receipt" ? "goods-receipts" : "delivery-notes"));
   return (params) => void open(params.get("id"));
 }

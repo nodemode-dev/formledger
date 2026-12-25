@@ -40,7 +40,7 @@ A payment names the party (picked by typing part of its code or name, as on the 
 
 ## Goods receipts and delivery notes
 
-These are made from an order and shown read-only, with Post and Cancel.
+These are made from an order and shown read-only, with Post and Cancel. Here and on documents and payments, Cancel asks on the button itself: the first press turns it into "Cancel it?", the second cancels, and leaving the button puts it back.
 
 ## Setup
 

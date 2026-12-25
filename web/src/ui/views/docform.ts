@@ -21,6 +21,7 @@ import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type Te
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { dismissToast, toast } from "../toast";
 import { deliverFile } from "../save-file";
+import { askTwice } from "../parts/ask-twice";
 import { mountLineGrid, type GridLine, type GridRowState, type GridTotals, type LineGridHandle } from "../parts/linegrid";
 import { mountPicker, type Picked, type PickerHandle } from "../parts/picker";
 import { sayUnsaved, unsavedStates } from "../parts/unsaved";
@@ -193,7 +194,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setAttr(b, "aria-hidden", denied ? "true" : null);
   };
 
+  let calmCancel = () => {};
   const refresh = () => {
+    calmCancel();
     const state = actionState(spec, doc, ctx.can, warehouse.get()?.id ?? "", newKind);
     const kind = doc?.kind ?? newKind;
     const postAction = kind === "invoice" ? spec.postAction : spec.draftAction;
@@ -386,8 +389,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       await fill(await confirmDoc(ctx.api, spec, saved));
     }),
   );
-  cancelBtn.addEventListener("click", () =>
-    run(async () => {
+  calmCancel = askTwice(cancelBtn, cancelBtn.querySelector(".df-btn__label") as HTMLElement, "Cancel it?", () =>
+    void run(async () => {
       if (doc) await fill(await cancelDoc(ctx.api, spec, doc));
     }),
   );
