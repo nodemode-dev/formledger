@@ -24,7 +24,7 @@ From a confirmed purchase order: **Make goods receipt** (asks for the warehouse)
 
 ## Goods receipts and delivery notes
 
-A goods receipt is made from a purchase order, and a delivery note from a sales order (**Make delivery note**). Both are shown read-only, with **Post** and **Cancel**. Posting a receipt moves stock in at its cost and debits the inventory account; posting a delivery note moves stock out at the moving average cost and posts the cost of what was sold. Known gap: receipts and delivery notes cannot be edited before posting.
+A goods receipt is made from a purchase order, and a delivery note from a sales order (**Make delivery note**). Both are shown read-only, with **Post** and **Cancel**. Posting a receipt moves stock in at its cost and debits the inventory account; posting a delivery note moves stock out at the moving average cost and posts the cost of what was sold. Goods cannot leave on a day before they came in. A receipt whose goods have since been sold at the average cost may be refused a cancel, because it would leave a wrong value on the item: cancel the later delivery notes first. An item's inventory account can change only while none of it is on hand. Known gap: receipts and delivery notes cannot be edited before posting.
 
 ## Record a supplier's bill and pay it
 

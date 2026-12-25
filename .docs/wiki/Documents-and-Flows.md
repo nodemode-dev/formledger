@@ -30,7 +30,7 @@ Selling, buying and stock are chains of numbered documents. A document is a draf
 ## The contract
 
 1. A document is edited only as a draft. After that it is cancelled (a reversal) or amended (a new draft linked by `amendsId`).
-2. Cancelling must leave every balance where it started: cancel the payment before the invoice (`has_allocations`), the invoice before amending its order (`has_invoice`).
+2. Cancelling must leave every balance where it started: cancel the payment before the invoice (`has_allocations`), the invoice (`has_invoice`) and the delivery note (`has_delivery`) before cancelling or amending their order.
 3. A line with no item posts to the default account: 4100 (`sales.income_account`) on sales, 5100 (`purchase.expense_account`) on purchases.
 4. The form.md connection only creates drafts; nothing outside the owner's approval posts.
 5. Every state change writes an audit row naming the document and the journal entry.

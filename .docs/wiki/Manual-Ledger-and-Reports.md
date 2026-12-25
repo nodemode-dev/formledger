@@ -6,7 +6,8 @@ The chart of accounts, journal entries, fiscal years and period locks, and every
 
 - Money is kept as whole minor units (cents) with a currency code, never as a decimal float.
 - Every posting balances and is written in one step, or not at all.
-- A posted entry is never edited or deleted. Cancelling writes a reversal dated when you cancel.
+- A posted entry is never edited or deleted. Cancelling writes a reversal dated when you cancel, never before the day of what it cancels.
+- The entry behind an invoice, payment, goods receipt or delivery note is cancelled with that document, not on its own.
 - A locked period refuses postings. A document's date must fall inside a fiscal year.
 
 ## The chart of accounts
@@ -29,7 +30,7 @@ Journal entries (dated sets of debit and credit lines), fiscal years with their 
 
 | Report | Where | What it shows |
 | --- | --- | --- |
-| Trial Balance | Go > Ledger > Trial Balance | Every account's debit or credit as of a day, and whether the books balance ("The trial balance balances.") |
+| Trial Balance | Go > Ledger > Trial Balance | Every account with a balance, its debit or credit as of a day, and whether the books balance ("Balanced") |
 | General Ledger | Go > Ledger > General Ledger | Every posting of one account over a range, with a running balance |
 | Profit and Loss | Go > Ledger > Profit and Loss | Income less expenses over a range that starts on a fiscal year's first day: Net profit or Net loss |
 | Balance Sheet | Go > Ledger > Balance Sheet | Assets, liabilities and equity as of a day |
@@ -37,7 +38,7 @@ Journal entries (dated sets of debit and credit lines), fiscal years with their 
 | Payables Aging | Go > Buying > Payables Aging | What you owe each supplier, by age |
 | Stock Balance | Go > Stock > Stock Balance | Stock on hand and its value, checked against the books |
 
-Pick the dates and press **Show**. Every report has **Export CSV**.
+Pick the dates and press **Show**. Every report has **Export CSV**. Books with accounts in more than one currency get one total per currency; amounts in different currencies are never added together, and the dashboards count the main currency and name the others.
 
 ## Dashboards
 

@@ -13,6 +13,8 @@ Real failure modes from the CHANGELOG, the docs and the HASHOUT logs, each with 
 | An agent's action is refused with `consent_needs_window` | Money, delete and people actions need the owner's yes in an open window | Open the window and answer the Consent dialog |
 | A posting is refused with `no_period` or `period_locked` | The date is in no fiscal year, or its period is locked | Add the fiscal year (`./formledger cli` fiscal commands) or unlock the period as the owner or accountant |
 | An invoice cannot be cancelled (`has_allocations`) | Posted payments are allocated to it | Cancel the payments first, then the invoice |
+| The integrity check (`GET /api/reports/verify`) lists entries under `documents_have_live_entries`, or an invoice could not be cancelled because its entry already was | Before v0.20.2 a document's journal entry could be cancelled on its own | Cancel the document each entry's memo names; it takes the reversal that is already there |
+| A goods receipt cannot be cancelled (`stock_value_left`) | Goods of that item went out at the average cost since | Cancel the later delivery notes of the item, cancel the receipt, then deliver again |
 | A purchase line with no item was refused for having no account (before v0.14.0) | A line with no item named no account | Fixed: such a line posts to 4100 (sales) or 5100 (purchases), or the `sales.income_account` and `purchase.expense_account` settings |
 
 ## The desktop app

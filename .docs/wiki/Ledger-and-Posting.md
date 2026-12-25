@@ -21,13 +21,13 @@ The ledger core: the chart of accounts, fiscal years and their monthly periods, 
 1. A journal entry starts as a draft with no number and no period.
 2. `POST /api/journal/{id}/post` runs one transaction on the single writer: load, run every check in order, take the next number from the fiscal year's series, set the status, number and period, write the audit row. Any failure rolls back everything, the number included.
 3. The checks, first failure wins: `not_draft`, `too_few_lines`, `line_sides`, `total_too_large`, `unbalanced`, `zero_total`, `account_missing`, `account_inactive`, `account_is_group`, `currency_mismatch`, `no_period`, `period_locked`.
-4. Cancelling (`POST /api/journal/{id}/cancel`) never edits the entry: it posts a reversal (`reverses_id` set) dated the given day or today, and marks the original cancelled.
+4. Cancelling (`POST /api/journal/{id}/cancel`) never edits the entry: it posts a reversal (`reverses_id` set) dated the given day or today, never before the entry's own day (`reversal_before_entry`), and marks the original cancelled. The entry of a posted document is refused here (`belongs_to_document`); the document's own cancel reverses it.
 5. Reports count entries whose status is posted or cancelled, so an entry and its reversal net to nothing.
 
 ## The contract
 
 1. Posted rows are never updated or deleted. The database triggers refuse it; never add an UPDATE that a trigger does not allow.
-2. Every posting balances and runs in one transaction. A document that posts calls `posting.PostNew` or `posting.ReverseIn`, never writes journal rows itself.
+2. Every posting balances and runs in one transaction. A document that posts calls `posting.PostNew` and `posting.ReverseForDocument`, never writes journal rows itself, and its table is named in `internal/posting/owner.go`.
 3. Money is whole minor units with a currency code; rates are basis points; rounding goes through `internal/money`.
 4. A locked period refuses postings, from every path: window, command line, agents.
 5. A new report reads only posted and cancelled entries, and must tie to the trial balance.

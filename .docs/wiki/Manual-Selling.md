@@ -34,7 +34,7 @@ The server works out every amount; the line totals and the document total show a
 
 When the server refuses something, for example a locked period, its own sentence shows under the grid.
 
-Rules that protect the books: an invoice with payments allocated to it cannot be cancelled (cancel the payment first); an order with an invoice that is not cancelled cannot be amended.
+Rules that protect the books: an invoice with payments allocated to it cannot be cancelled (cancel the payment first); an order with an invoice or a delivery note that is not cancelled cannot be cancelled or amended (cancel that first); an invoice made from an order keeps the order's customer and cannot bill more of an item than was ordered (less, another price and extra lines without an item are fine). Documents you make, cancel or start from a template are dated with your own computer's day.
 
 ## Bill a customer, step by step
 
