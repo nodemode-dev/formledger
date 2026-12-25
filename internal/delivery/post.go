@@ -67,6 +67,18 @@ func (s *Service) issue(ctx context.Context, tx *sql.Tx, n *Note, a posting.Acto
 	return lines, currency, total, nil
 }
 
+func checkOrderStands(ctx context.Context, q store.Querier, n *Note) error {
+	_, status, _, number, err := orderHead(ctx, q, n.SalesOrderID)
+	if err != nil || status == "posted" {
+		return err
+	}
+	ref := n.SalesOrderID
+	if number != nil {
+		ref = *number
+	}
+	return refuse("not_confirmed_order", fmt.Sprintf("order %s is %s; a delivery note is posted only while its order is confirmed, so delete this draft", ref, status))
+}
+
 func (s *Service) Post(ctx context.Context, noteID string, a posting.Actor) (*Note, error) {
 	var out *Note
 	err := s.st.Tx(ctx, func(tx *sql.Tx) error {
@@ -79,6 +91,9 @@ func (s *Service) Post(ctx context.Context, noteID string, a posting.Actor) (*No
 		}
 		if len(n.Lines) == 0 {
 			return refuse("no_lines", "a delivery note needs at least one line to post")
+		}
+		if err := checkOrderStands(ctx, tx, n); err != nil {
+			return err
 		}
 		number, err := series.Next(ctx, tx, Prefix, "", n.Date)
 		if err != nil {

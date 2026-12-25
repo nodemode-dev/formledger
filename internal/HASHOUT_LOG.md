@@ -2083,3 +2083,11 @@ A document's entry could be cancelled on its own, which left the document posted
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Supersedes the last sentence of the note on `profitAndLossRoute`. The route read only `as_of` while the window's export and docs/EXPORT.md say `asOf`, and an unknown parameter is ignored, so the balance sheet CSV was always today's. `asOf` is the name now, as on every other report; `as_of` is still read because the window's statement call, the command line and people's scripts send it.
+
+### internal/salesflow/depend.go · checkNoLiveDelivery
+
+- refers-to: internal/salesflow/depend.go :: checkNoLiveDependent, checkNoLiveDelivery; internal/salesflow/amend.go :: checkAmendable; internal/delivery/post.go :: checkOrderStands
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+B-DOC-09. Delivery notes came after the selling chain and live in their own table, so cancelling or amending a delivered order was not refused and the goods could leave twice. The invoice check stays first so its messages do not change. `checkAmendable` now asks for a cancelled order too: only books from before this version hold a cancelled order whose note is still posted, and amending one would deliver it again. `checkOrderStands` is the mirror of the goods receipt's own `not_confirmed` check, for a draft note such books may hold.

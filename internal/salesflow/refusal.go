@@ -19,6 +19,7 @@ const (
 	CodeAlreadyCancelled = "already_cancelled"
 	CodeHasOrder         = "has_order"
 	CodeHasInvoice       = "has_invoice"
+	CodeHasDelivery      = "has_delivery"
 	CodeIsDraft          = "is_draft"
 	CodeAlreadyAmended   = "already_amended"
 	CodeAmendedDependent = "amended_has_dependent"
