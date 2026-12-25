@@ -19,10 +19,11 @@ import { today } from "../../engine/format";
 import { lookup, type LookupEntry, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
-import { toast } from "../toast";
+import { dismissToast, toast } from "../toast";
 import { deliverFile } from "../save-file";
-import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
-import { mountPicker, type PickerHandle } from "../parts/picker";
+import { mountLineGrid, type GridLine, type GridRowState, type GridTotals, type LineGridHandle } from "../parts/linegrid";
+import { mountPicker, type Picked, type PickerHandle } from "../parts/picker";
+import { sayUnsaved, unsavedStates } from "../parts/unsaved";
 import type { ViewContext, ViewDef } from "../views";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -86,10 +87,25 @@ function emptyTotals(): GridTotals {
 
 type FormShow = ((params: URLSearchParams) => void) & { refresh(): void };
 
+interface FormState {
+  base: string;
+  date: string;
+  due: string;
+  reference: string;
+  memo: string;
+  party: Picked | null;
+  warehouse: Picked | null;
+  currency: string;
+  rows: GridRowState[];
+}
+
 function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headActions: HTMLElement): FormShow {
   const firstKind = spec.kinds[0]?.id ?? "order";
   let doc: Doc | null = null;
   let newKind = firstKind;
+  let fromTpl = "";
+  let clean = "";
+  let waiting: URLSearchParams | null = null;
   let loadSeq = 0;
   const accountNames = new Map<string, string>();
   const defaultCode = spec.family === "sales" ? "4100" : "5100";
@@ -226,8 +242,42 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     });
   };
 
+  const signature = () =>
+    JSON.stringify([dateInput.value, dueInput.value, refInput.value, memoInput.value, party.get()?.id, spec.family === "purchase" && warehouse.get()?.id, grid.state().map((r) => [r.line, r.qty, r.price])]);
+  const dirty = () => (!doc || doc.status === "draft") && signature() !== clean;
+  const unsaved = unsavedStates<FormState>(dirty);
+  const slot = () => doc?.id ?? (fromTpl ? `template:${fromTpl}` : `new:${newKind}`);
+  const wording = () => (doc ? `Your changes to the ${kindLabel(spec, doc.kind).toLowerCase()} draft are not saved` : `The ${kindLabel(spec, newKind).toLowerCase()} you were writing is not saved`);
+
+  const setAside = () => {
+    if (!dirty()) return;
+    const back: Record<string, string> = doc ? { id: doc.id } : fromTpl ? { template: fromTpl } : { kind: newKind };
+    unsaved.put(slot(), { base: JSON.stringify(doc), date: dateInput.value, due: dueInput.value, reference: refInput.value, memo: memoInput.value, party: party.get(), warehouse: warehouse.get(), currency: grid.currency(), rows: grid.state() });
+    sayUnsaved(`${wording()}. ${doc ? "They are" : "It is"} kept until this window closes.`, { label: "Go back to it", run: () => ctx.go(spec.view, back) });
+  };
+
+  const bringBack = (drop: () => void) => {
+    const s = unsaved.take(slot());
+    if (!s) return;
+    if (doc && doc.status !== "draft") {
+      sayUnsaved(`This document is ${statusLabel(doc.kind, doc.status).toLowerCase()} now, so your unsaved changes to it are gone.`);
+      return;
+    }
+    const moved = s.base !== JSON.stringify(doc);
+    setValue(dateInput, s.date);
+    setValue(dueInput, s.due);
+    setValue(refInput, s.reference);
+    setValue(memoInput, s.memo);
+    party.set(s.party);
+    if (s.warehouse || spec.family === "purchase") warehouse.set(s.warehouse);
+    grid.restore(s.rows, s.currency);
+    refresh();
+    sayUnsaved(moved ? "Your unsaved changes are back, but this draft was changed elsewhere since. Saving replaces that change." : `${wording()}. ${doc ? "They are" : "It is"} back as you left ${doc ? "them" : "it"}.`, { label: doc ? "Drop my changes" : "Start empty", run: drop });
+  };
+
   const fill = async (d: Doc) => {
     doc = d;
+    fromTpl = "";
     setValue(kindSelect, d.kind);
     setValue(dateInput, d.date);
     setValue(dueInput, d.dueDate);
@@ -238,15 +288,18 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     writeTotals(d);
     grid.setReadOnly(d.status !== "draft");
     refresh();
+    clean = signature();
     await Promise.all([
       party.get()?.id === d.partyId ? Promise.resolve() : party.setById(d.partyId),
       (spec.family === "sales" && !d.warehouseId) || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
     ]);
     refresh();
+    clean = signature();
   };
 
   const reset = (kind: string) => {
     doc = null;
+    fromTpl = "";
     newKind = spec.kinds.some((k) => k.id === kind) ? kind : firstKind;
     setValue(kindSelect, newKind);
     setValue(dateInput, today());
@@ -260,6 +313,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     grid.setReadOnly(false);
     setError("");
     refresh();
+    clean = signature();
   };
 
   const draft = (): Draft => ({
@@ -294,6 +348,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       done();
       root.removeAttribute("aria-busy");
       running = false;
+      const next = waiting;
+      waiting = null;
+      if (next) show(next);
     }
   };
 
@@ -309,17 +366,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     const unread = unreadLines();
     if (unread) throw new Error(`${unread} Nothing was saved.`);
     const saved = await saveDraft(ctx.api, spec, doc?.id ?? null, draft());
+    dismissToast("unsaved");
     await fill(saved);
-    if (wasNew) ctx.go(spec.view, { id: saved.id });
+    if (wasNew && !waiting) ctx.go(spec.view, { id: saved.id });
     return saved;
   };
 
-  const untouched = (d: Doc) =>
-    dateInput.value === d.date && dueInput.value === d.dueDate && refInput.value === d.reference && memoInput.value === d.memo && (party.get()?.id ?? "") === d.partyId && (spec.family === "sales" || (warehouse.get()?.id ?? "") === d.warehouseId) && sameLines(grid.getLines(), linesOf(d));
-
   const storedAsShown = async (): Promise<Doc | null> => {
     const was = doc;
-    if (!was || unreadLines() || !untouched(was)) return null;
+    if (!was || dirty()) return null;
     const now = await loadDoc(ctx.api, spec, was.id);
     return JSON.stringify(now) === JSON.stringify(was) ? now : null;
   };
@@ -427,12 +482,14 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       printBtn.disabled = !doc;
     }
   });
-  const fromTemplate = (id: string) => {
+  const fromTemplate = (id: string, again = true) => {
     const seq = ++loadSeq;
     void run(async () => {
       const used = await useTemplate(ctx.api, id);
       if (seq !== loadSeq) return;
+      setAside();
       reset(used.kind);
+      fromTpl = id;
       for (const l of used.lines) if (l.account && l.accountName) accountNames.set(l.account, `${l.account} ${l.accountName}`);
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
@@ -455,6 +512,13 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       if (!grid.currency()) grid.setCurrency(lines.find((l) => l.list)?.list?.currency ?? "");
       if (partyId) await party.setById(partyId);
       partyPicked();
+      clean = signature();
+      if (!again) return;
+      bringBack(() => {
+        if (doc) return;
+        reset(newKind);
+        fromTemplate(id, false);
+      });
     });
   };
 
@@ -479,8 +543,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     void loadDoc(ctx.api, spec, was.id)
       .then(async (d) => {
         if (seq !== loadSeq || doc !== was) return;
-        if (was.status === "draft" && !untouched(was)) {
-          toast({ id: "doc-changed", tone: "info", message: "This document was changed elsewhere. Save your edits, or open it again to see the change." });
+        if (dirty()) {
+          dismissToast("doc-changed");
+          toast({ id: "doc-changed", tone: "info", message: "This document was changed elsewhere. Save your edits, or drop them to see the change.", action: { label: "Drop my edits", run: () => void (doc === was && fill(d)) } });
           return;
         }
         await fill(d);
@@ -490,22 +555,32 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const show = (params: URLSearchParams) => {
     nameAccounts();
+    if (running) {
+      waiting = params;
+      return;
+    }
     const id = params.get("id");
     const tpl = params.get("template");
+    const asked = params.get("kind");
+    const kind = spec.kinds.some((k) => k.id === asked) ? String(asked) : firstKind;
+    if (slot() === (id || (tpl ? `template:${tpl}` : `new:${kind}`))) return;
     if (!id && tpl) {
       fromTemplate(tpl);
       return;
     }
     if (!id) {
-      const kind = params.get("kind") ?? firstKind;
-      if (doc || kind !== newKind) reset(kind);
+      setAside();
+      reset(kind);
+      bringBack(() => void (doc || reset(kind)));
       return;
     }
-    if (doc?.id === id) return;
     const seq = ++loadSeq;
     void run(async () => {
       const d = await loadDoc(ctx.api, spec, id);
-      if (seq === loadSeq) await fill(d);
+      if (seq !== loadSeq) return;
+      setAside();
+      await fill(d);
+      bringBack(() => void (doc === d && fill(d)));
     });
   };
   return Object.assign(show, { refresh: reload });

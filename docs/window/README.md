@@ -24,6 +24,10 @@ The made document, a cancellation and a draft from a template are dated with the
 
 When the server refuses something, for example a locked period, its own sentence is shown under the grid.
 
+## Edits that are not saved
+
+When another document or payment is opened while the form holds something that is not saved, the form's content is set aside and a message says so. It is back when that document, or a new one of the same kind, is opened again, with a button to start empty. What was set aside is kept until the window closes or is reloaded; a browser asks before that. Nothing is saved to the books on its own.
+
 ## Typing amounts
 
 The decimal sign is the point: `1234.56`. Commas or spaces are read only as thousands separators, in groups of three digits, as in `1,234.56`. Anything else, such as `1,50`, turns the box red. A quantity, and an amount in a currency with three decimals, also refuses `1,234` on its own, because it can mean two things: type `1234` or `1.234`. While a box is red nothing is saved, posted or allocated; the line or the message under the form says which figure to correct.

@@ -1,5 +1,6 @@
 import { minorUnits, money, moneySample, parseMoney, perCurrency, qty, today } from "../../engine/format";
 import { ApiError } from "../../engine/index";
+import { findById } from "../../engine/lookups";
 import {
   allocatePayment,
   cancelPayment,
@@ -26,9 +27,10 @@ import {
 } from "../../engine/payments";
 import { delayedIndicator, h, setAttr, setText, syncOptions } from "../dom";
 import { mountExport } from "../parts/exportbtn";
-import { mountPicker } from "../parts/picker";
+import { mountPicker, type Picked } from "../parts/picker";
 import { emptyBlock, mountTable, statusTone } from "../parts/table";
-import { toast } from "../toast";
+import { sayUnsaved, unsavedStates } from "../parts/unsaved";
+import { dismissToast, toast } from "../toast";
 import type { ViewContext, ViewDef } from "../views";
 
 const STATUSES = ["", "draft", "posted", "cancelled"];
@@ -145,6 +147,16 @@ function field(label: string, control: HTMLElement): HTMLElement {
 
 type FormShow = ((params: URLSearchParams) => void) & { refresh(): void };
 
+interface PaymentState {
+  status: string;
+  party: Picked | null;
+  date: string;
+  amount: string;
+  account: string;
+  memo: string;
+  allocations: [string, string][];
+}
+
 function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const f: PayFamily = FAMILIES[dir];
   const formId = dir === "in" ? "payment-in" : "payment-out";
@@ -222,6 +234,10 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const places = (): number => minorUnits(current && current.status !== "draft" ? current.currency : String(party.get()?.record.currency ?? current?.currency ?? ""));
   let seq = 0;
   let endBusy: (() => void) | null = null;
+  let running = false;
+  let waiting: URLSearchParams | null = null;
+  let clean = "";
+  let carry: { id: string; allocations: [string, string][] } | null = null;
 
   const busy = (on: boolean) => {
     if (on && !endBusy) endBusy = delayedIndicator(() => setAttr(root, "data-busy", "true"), () => setAttr(root, "data-busy", null));
@@ -387,9 +403,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     setText(error, "");
     busy(true);
     for (const b of [save, post, allocate, cancel]) b.disabled = true;
+    running = true;
     try {
       const id = await step();
       if (id) {
+        clean = signature();
+        dismissToast("unsaved");
+        if (waiting) return;
         if (current?.id === id) await open(id);
         else ctx.go(formId, { id });
       } else setButtons();
@@ -398,6 +418,10 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
       setButtons();
     } finally {
       busy(false);
+      running = false;
+      const next = waiting;
+      waiting = null;
+      if (next) show(next);
     }
   };
 
@@ -408,7 +432,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     return p.id;
   };
 
-  save.addEventListener("click", () => void run(saveDraft));
+  save.addEventListener("click", () =>
+    void run(async () => {
+      const id = await saveDraft();
+      carry = id ? { id, allocations: allocTexts() } : null;
+      return id;
+    }),
+  );
   post.addEventListener("click", () =>
     void run(async () => {
       const allocs = allocList();
@@ -446,6 +476,27 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     void loadInvoices(current);
   }
 
+  const allocTexts = (): [string, string][] => [...rows].filter(([, r]) => r.input.value.trim()).map(([id, r]) => [id, r.input.value]);
+  const signature = () => JSON.stringify([party.get()?.id, date.value, amount.value, account.value, memo.value, allocTexts()]);
+  const dirty = () => clean !== "" && signature() !== clean;
+  const unsaved = unsavedStates<PaymentState>(dirty);
+  const wording = () => (!current ? `The payment you were writing is not saved` : current.status === "draft" ? "Your changes to the draft payment are not saved" : `The amounts you typed for payment ${current.number ?? ""} are not allocated`);
+
+  const setAside = () => {
+    if (!dirty()) return;
+    const back: Record<string, string> = current ? { id: current.id } : { new: "1" };
+    unsaved.put(current?.id ?? "", { status: current?.status ?? "", party: party.get(), date: date.value, amount: amount.value, account: account.value, memo: memo.value, allocations: allocTexts() });
+    sayUnsaved(`${wording()}. ${current ? "They are" : "It is"} kept until this window closes.`, { label: "Go back to it", run: () => ctx.go(formId, back) });
+  };
+
+  const writeAllocations = (list: [string, string][]) => {
+    for (const [id, text] of list) {
+      const r = rows.get(id);
+      if (r && !r.input.disabled) r.input.value = text;
+    }
+    writeRemainder();
+  };
+
   const syncAccounts = async () => syncOptions(account, (await listAssetAccounts(ctx.api)).map((a) => ({ value: a.code, text: `${a.code} ${a.name}` })));
 
   const open = async (id: string | null) => {
@@ -454,11 +505,32 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     try {
       await syncAccounts().catch(fail);
       const p = id ? await getPayment(ctx.api, f, id) : null;
+      const who = p ? await findById(ctx.api, f.partyKey, p.partyId) : null;
       if (mine !== seq) return;
-      await party.setById(p?.partyId ?? "");
-      if (mine !== seq) return;
+      const moves = (p?.id ?? "") !== (current?.id ?? "");
+      if (moves) setAside();
+      party.set(who);
       fill(p);
+      clean = signature();
+      const s = moves ? unsaved.take(p?.id ?? "") : undefined;
+      const back = s && s.status === (p?.status ?? "") ? s : undefined;
+      if (back) {
+        party.set(back.party);
+        date.value = back.date;
+        amount.value = back.amount;
+        account.value = back.account;
+        memo.value = back.memo;
+      }
       await loadInvoices(p);
+      if (mine !== seq) return;
+      if (carry && carry.id === p?.id) {
+        writeAllocations(carry.allocations);
+        carry = null;
+      }
+      if (back) {
+        writeAllocations(back.allocations);
+        sayUnsaved(`${wording()}. ${p ? "They are" : "It is"} back as you left ${p ? "them" : "it"}.`, { label: p ? "Drop my changes" : "Start empty", run: () => void (current === p && open(id)) });
+      } else if (s) sayUnsaved(`This payment is ${p?.status === "cancelled" ? "canceled" : (p?.status ?? "saved")} now, so your unsaved changes to it are gone.`);
     } catch (e) {
       if (mine === seq) fail(e);
     } finally {
@@ -466,18 +538,28 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     }
   };
 
-  const untouched = (p: Payment) => date.value === p.date && amount.value === money(p.amount, minorUnits(p.currency)) && account.value === p.account && memo.value === p.memo && [...rows.values()].every((r) => r.input.value === "");
   const reload = () => {
     const was = current;
-    if (!was) return;
-    if (was.status === "draft" && !untouched(was)) {
-      toast({ id: "payment-changed", tone: "info", message: "This payment was changed elsewhere. Save your edits, or open it again to see the change." });
+    if (!was || running) return;
+    if (dirty()) {
+      dismissToast("payment-changed");
+      toast({ id: "payment-changed", tone: "info", message: "Something was changed elsewhere, and this payment has edits that are not saved. Save them, or drop them to see the change.", action: { label: "Drop my edits", run: () => void (current === was && open(was.id)) } });
       return;
     }
     void open(was.id);
   };
 
-  return Object.assign((params: URLSearchParams) => void open(params.get("id")), { refresh: reload });
+  function show(params: URLSearchParams): void {
+    if (running) {
+      waiting = params;
+      return;
+    }
+    const id = params.get("id");
+    if ((id ?? "") === (current?.id ?? "") && dirty()) return;
+    void open(id);
+  }
+
+  return Object.assign(show, { refresh: reload });
 }
 
 function formView(dir: PayDir): ViewDef {

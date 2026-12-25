@@ -14,6 +14,17 @@ export interface GridLine {
   list?: { price: number; currency: string } | undefined;
 }
 
+export interface GridRowState {
+  line: GridLine;
+  qty: string;
+  price: string;
+  badQty: boolean;
+  badPrice: boolean;
+  flags: string[];
+  error: string;
+  touched: boolean;
+}
+
 export interface GridLineTotals {
   subtotal: number;
   tax: number;
@@ -40,6 +51,8 @@ export interface LineGridHandle {
   getLines(): GridLine[];
   setLines(lines: GridLine[], currency?: string): void;
   currency(): string;
+  state(): GridRowState[];
+  restore(states: GridRowState[], currency: string): void;
   setTotals(totals: GridTotals): void;
   setReadOnly(readOnly: boolean): void;
   setLineError(index: number, message: string): void;
@@ -53,6 +66,7 @@ export interface LineGridHandle {
 const SVG = "http://www.w3.org/2000/svg";
 const COLS = ["item", "desc", "qty", "price", "tax"] as const;
 type Col = (typeof COLS)[number];
+const FLAGS = ["needs-item", "has-unread", "has-error"];
 
 interface Row {
   el: HTMLElement;
@@ -474,6 +488,30 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     return r;
   }
 
+  function stateOf(r: Row): GridRowState {
+    return {
+      line: { ...r.line },
+      qty: r.qty.value,
+      price: r.price.value,
+      badQty: r.qty.classList.contains("is-invalid"),
+      badPrice: r.price.classList.contains("is-invalid"),
+      flags: FLAGS.filter((c) => r.el.classList.contains(c)),
+      error: r.error.textContent ?? "",
+      touched: r.touched,
+    };
+  }
+
+  function putState(r: Row, s: GridRowState): void {
+    writeLine(r, s.line);
+    r.touched = s.touched;
+    for (const c of FLAGS) r.el.classList.toggle(c, s.flags.includes(c));
+    put(r.error, s.error);
+    r.qty.value = s.qty;
+    r.price.value = s.price;
+    r.qty.classList.toggle("is-invalid", s.badQty);
+    r.price.classList.toggle("is-invalid", s.badPrice);
+  }
+
   function dropRow(r: Row): void {
     const i = rows.indexOf(r);
     if (i < 0) return;
@@ -483,18 +521,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       setText(r.error, "");
       return;
     }
-    for (let j = i; j < rows.length - 1; j++) {
-      const a = rows[j] as Row;
-      const b = rows[j + 1] as Row;
-      writeLine(a, b.line);
-      a.touched = b.touched;
-      for (const c of ["needs-item", "has-unread", "has-error"]) a.el.classList.toggle(c, b.el.classList.contains(c));
-      put(a.error, b.error.textContent ?? "");
-      a.qty.value = b.qty.value;
-      a.price.value = b.price.value;
-      a.qty.classList.toggle("is-invalid", b.qty.classList.contains("is-invalid"));
-      a.price.classList.toggle("is-invalid", b.price.classList.contains("is-invalid"));
-    }
+    for (let j = i; j < rows.length - 1; j++) putState(rows[j] as Row, stateOf(rows[j + 1] as Row));
     const last = rows.pop();
     last?.el.remove();
   }
@@ -507,10 +534,17 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   addRow(blank());
   addBtn.disabled = readOnly;
 
-  return {
+  const handle: LineGridHandle = {
     root,
     getLines: () => collect(),
     currency: () => currency,
+    state: () => rows.filter((r) => !idle(r)).map(stateOf),
+    restore: (states, code) => {
+      handle.setLines(states.map((s) => s.line), code);
+      states.forEach((s, i) => putState(rows[i] as Row, s));
+      recompute();
+      collect();
+    },
     setLines: (next, code) => {
       if (code !== undefined && code !== currency) relabel(code);
       const want = Math.max(next.length, 1);
@@ -562,4 +596,5 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     flagUnread,
     setCurrency,
   };
+  return handle;
 }
