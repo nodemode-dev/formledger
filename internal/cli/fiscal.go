@@ -64,21 +64,52 @@ func periodList(e *env, args []string) error {
 	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
-	q := url.Values{}
-	if *year != "" {
-		id, err := e.yearID(*year)
-		if err != nil {
-			return err
-		}
-		q.Set("year", id)
-	}
-	return e.call("GET", "/api/periods", q, nil, func(raw json.RawMessage) error {
+	table := func(raw json.RawMessage) error {
 		var rows [][]string
 		for _, p := range listOf(raw, "periods", "items") {
 			rows = append(rows, []string{str(p, "name"), str(p, "startDate"), str(p, "endDate"), str(p, "status"), str(p, "id")})
 		}
 		return printTable(e.out, []string{"NAME", "START", "END", "STATUS", "ID"}, rows)
-	})
+	}
+	if *year != "" {
+		id, err := e.yearID(*year)
+		if err != nil {
+			return err
+		}
+		return e.call("GET", "/api/periods", url.Values{"year": {id}}, nil, table)
+	}
+	c, err := e.api()
+	if err != nil {
+		return err
+	}
+	years, err := c.Do("GET", "/api/fiscal-years", nil, nil)
+	if err != nil {
+		return err
+	}
+	all := struct {
+		Years   []json.RawMessage `json:"years"`
+		Periods []json.RawMessage `json:"periods"`
+	}{Years: []json.RawMessage{}, Periods: []json.RawMessage{}}
+	for _, y := range listOf(years, "fiscalYears", "years", "items") {
+		raw, err := c.Do("GET", "/api/periods", url.Values{"year": {str(y, "id")}}, nil)
+		if err != nil {
+			return err
+		}
+		var one struct {
+			Year    json.RawMessage   `json:"year"`
+			Periods []json.RawMessage `json:"periods"`
+		}
+		if err := decode(raw, &one); err != nil {
+			return err
+		}
+		all.Years = append(all.Years, one.Year)
+		all.Periods = append(all.Periods, one.Periods...)
+	}
+	raw, err := json.Marshal(all)
+	if err != nil {
+		return err
+	}
+	return e.show(raw, func() error { return table(raw) })
 }
 
 func periodSet(e *env, args []string, action string) error {

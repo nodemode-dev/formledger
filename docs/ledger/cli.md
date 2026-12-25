@@ -47,7 +47,7 @@ Use `"scope":"read"` for a read-only token: it may read and run reports and is r
 | `accounts deactivate CODE` | `PATCH /api/accounts/{id}` |
 | `year add NAME START END` | `POST /api/fiscal-years` (the server makes monthly periods) |
 | `year list` | `GET /api/fiscal-years` |
-| `period list [--year NAME]` | `GET /api/periods?year=ID` |
+| `period list [--year NAME]` | `GET /api/periods?year=ID`, once for every year without `--year` |
 | `period lock NAME`, `period unlock NAME` | `POST /api/periods/{id}/lock`, `/unlock` |
 | `journal new --date D [--memo M] [--currency XXX] [--post] LINE...` | `POST /api/journal`, then `/post` with `--post` |
 | `journal list [--status S] [--from D] [--to D] [--limit N] [--cursor C]` | `GET /api/journal` |
