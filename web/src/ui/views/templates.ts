@@ -1,4 +1,4 @@
-import { money as formatMoney } from "../../engine/format";
+import { minorUnits, money as formatMoney } from "../../engine/format";
 import {
   KIND_LABELS,
   categoryCounts,
@@ -46,7 +46,7 @@ function btn(label: string, cls: string): HTMLButtonElement {
 }
 
 function money(n: number, currency: string): string {
-  return currency ? `${formatMoney(n)} ${currency}` : formatMoney(n);
+  return currency ? `${formatMoney(n, minorUnits(currency))} ${currency}` : formatMoney(n);
 }
 
 function accountLabel(l: { account?: string | undefined; accountName?: string | undefined }): string {

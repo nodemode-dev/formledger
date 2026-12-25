@@ -1,5 +1,5 @@
 import type { Api } from "./index";
-import { money, parseMoney, percent } from "./format";
+import { minorUnits, money, moneySample, parseMoney, percent } from "./format";
 
 export type Row = Record<string, unknown>;
 export type Kind = "text" | "money" | "int" | "bp" | "select" | "bool";
@@ -176,11 +176,15 @@ export const MASTERS: Master[] = [
   },
 ];
 
+function placesOf(row: Row): number {
+  return minorUnits(String(row.currency ?? "").trim());
+}
+
 export function cell(row: Row, key: string): string {
   const v = row[key];
   if (key === "active") return v ? "Active" : "Inactive";
   if (key === "isCash") return v === true ? "Cash" : "";
-  if (key === "salePrice" && typeof v === "number") return money(v);
+  if (key === "salePrice" && typeof v === "number") return money(v, placesOf(row));
   if (key === "rateBp" && typeof v === "number") return percent(v);
   return v === undefined || v === null ? "" : String(v);
 }
@@ -211,7 +215,7 @@ export function title(m: Master, row: Row | null): string {
 export function fieldText(f: Field, row: Row | null): string {
   if (!row) return f.fallback ?? (f.kind === "money" ? "0.00" : "");
   const v = row[f.from ?? f.key];
-  if (f.kind === "money") return typeof v === "number" ? money(v) : "0.00";
+  if (f.kind === "money") return money(typeof v === "number" ? v : 0, placesOf(row));
   if (v === undefined || v === null) return "";
   return String(v);
 }
@@ -227,10 +231,10 @@ export function cashAllowed(type: string, isGroup: boolean): boolean {
   return type === "asset" && !isGroup;
 }
 
-function convert(f: Field, text: string): { ok: true; value: unknown } | { ok: false; error: string } {
+function convert(f: Field, text: string, places: number): { ok: true; value: unknown } | { ok: false; error: string } {
   if (f.kind === "money") {
-    const n = parseMoney(text);
-    return n === null || n < 0 ? { ok: false, error: `${f.label} must be an amount such as 12.50.` } : { ok: true, value: n };
+    const n = parseMoney(text, places);
+    return n === null || n < 0 ? { ok: false, error: `${f.label} must be an amount such as ${moneySample(places)}.` } : { ok: true, value: n };
   }
   if (f.kind === "int" || f.kind === "bp") {
     if (!/^\d+$/.test(text)) return { ok: false, error: `${f.label} must be a whole number.` };
@@ -260,7 +264,8 @@ export function buildBody(m: Master, raw: Raw, current: Row | null): { body: Row
       if (current && fieldText(f, current) !== "") body[f.key] = "";
       continue;
     }
-    const out = convert(f, text);
+    if (!current && f.kind === "money" && text === fieldText(f, null)) continue;
+    const out = convert(f, text, placesOf(current ?? raw));
     if (!out.ok) return { error: out.error };
     if (current && fieldText(f, current) === text) continue;
     body[f.key] = out.value;

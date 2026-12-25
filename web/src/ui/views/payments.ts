@@ -1,6 +1,5 @@
-import { money, moneySample, parseMoney, perCurrency, qty, today } from "../../engine/format";
+import { minorUnits, money, moneySample, parseMoney, perCurrency, qty, today } from "../../engine/format";
 import { ApiError } from "../../engine/index";
-import { findById } from "../../engine/lookups";
 import {
   allocatePayment,
   cancelPayment,
@@ -9,7 +8,6 @@ import {
   getPayment,
   getStockDoc,
   listAssetAccounts,
-  listParties,
   openInvoices,
   paymentPage,
   postPayment,
@@ -21,7 +19,6 @@ import {
   type StockLine,
   type AllocationInput,
   type OpenInvoice,
-  type Party,
   type PayDir,
   type PayFamily,
   type Payment,
@@ -61,8 +58,8 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
       { key: "date", label: "Date", width: "var(--pay-col-date)", text: (p) => p.date },
       { key: "party", label: dir === "in" ? "Customer" : "Supplier", width: "auto", text: (p) => p.party },
       { key: "status", label: "Status", width: "var(--pay-col-status)", text: (p) => p.status, tone: (p) => p.status },
-      { key: "unallocated", label: "Unallocated", width: "var(--pay-col-money)", align: "end", text: (p) => (p.unallocated ? money(p.unallocated) : "") },
-      { key: "amount", label: "Amount", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.amount) },
+      { key: "unallocated", label: "Unallocated", width: "var(--pay-col-money)", align: "end", text: (p) => (p.unallocated ? money(p.unallocated, minorUnits(p.currency)) : "") },
+      { key: "amount", label: "Amount", width: "var(--pay-col-money)", align: "end", text: (p) => money(p.amount, minorUnits(p.currency)) },
     ],
     rowKey: (p) => p.id,
     empty: dir === "in" ? "Payments received from customers appear here. Press Receive payment to record the first one." : "Payments made to suppliers appear here. Press Make payment to record the first one.",
@@ -77,8 +74,9 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
     const sums = new Map<string, number>();
     for (const p of shown) if (p.status !== "cancelled") sums.set(p.currency, (sums.get(p.currency) ?? 0) + p.amount);
     const label = cursor ? "Total shown" : "Total";
-    if (sums.size > 1) table.setFoot({ number: label, party: perCurrency([...sums].map(([currency, value]) => ({ currency, value }))) });
-    else table.setFoot({ number: label, amount: money([...sums.values()][0] ?? 0) });
+    const totals = [...sums].map(([currency, value]) => ({ currency, value }));
+    if (totals.length > 1) table.setFoot({ number: label, party: perCurrency(totals) });
+    else table.setFoot({ number: label, amount: money(totals[0]?.value ?? 0, minorUnits(totals[0]?.currency ?? "")) });
     setText(count, `${shown.length} ${cursor ? "shown" : shown.length === 1 ? "payment" : "payments"}`);
   };
   const load = async (append = false) => {
@@ -220,8 +218,8 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const partyCode = (): string => party.get()?.code ?? "";
 
   const rows = new Map<string, AllocRow>();
-  const parties = new Map<string, Party>();
   let current: Payment | null = null;
+  const places = (): number => minorUnits(current && current.status !== "draft" ? current.currency : String(party.get()?.record.currency ?? current?.currency ?? ""));
   let seq = 0;
   let endBusy: (() => void) | null = null;
 
@@ -239,7 +237,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     const out = new Map<string, number>();
     for (const [id, r] of rows) {
       const raw = r.input.value.trim();
-      const v = raw ? parseMoney(raw) : 0;
+      const v = raw ? parseMoney(raw, places()) : 0;
       setAttr(r.input, "aria-invalid", v === null || v < 0 ? "true" : null);
       if (v !== null && v > 0) out.set(id, v);
     }
@@ -247,10 +245,12 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   };
 
   const writeRemainder = () => {
-    const amt = current && current.status !== "draft" ? current.amount : (parseMoney(amount.value.trim()) ?? 0);
+    const typed = amount.value.trim() ? parseMoney(amount.value, places()) : 0;
+    setAttr(amount, "aria-invalid", typed === null ? "true" : null);
+    const amt = current && current.status !== "draft" ? current.amount : (typed ?? 0);
     const already = current && current.status !== "draft" ? current.allocated : 0;
     const left = remainder(amt, already, entered().values());
-    setText(remainValue, money(left));
+    setText(remainValue, money(left, places()));
     setAttr(remain, "data-tone", left < 0 ? "bad" : null);
   };
 
@@ -297,8 +297,8 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
       setText(r.number, inv.number);
       setText(r.date, inv.date);
       setText(r.due, inv.dueDate);
-      setText(r.outstanding, money(inv.outstanding));
-      setText(r.done, done.has(inv.id) ? money(done.get(inv.id) ?? 0) : "");
+      setText(r.outstanding, money(inv.outstanding, places()));
+      setText(r.done, done.has(inv.id) ? money(done.get(inv.id) ?? 0, places()) : "");
       r.input.disabled = !editable || inv.outstanding <= 0;
       if (r.input.disabled && r.input.value) r.input.value = "";
       if (r.el === at) at = at.nextSibling;
@@ -318,7 +318,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   let loadedFor: string | null = null;
   const loadInvoices = async (p: Payment | null) => {
     const mine = ++loadSeq;
-    const who = parties.get(partyCode());
+    const who = party.get();
     if (!who) {
       loadedFor = "";
       setAllocRows([], p);
@@ -356,10 +356,8 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
 
   const fill = (p: Payment | null) => {
     current = p;
-    const pp = p ? parties.get(p.party) : undefined;
-    if (partyCode() !== (pp?.code ?? "")) party.set(pp ? { id: pp.id, code: pp.code, name: pp.name, record: {} } : null);
     date.value = p?.date ?? today();
-    amount.value = p ? money(p.amount) : "";
+    amount.value = p ? money(p.amount, minorUnits(p.currency)) : "";
     account.value = p?.account ?? "";
     memo.value = p?.memo ?? "";
     for (const r of rows.values()) r.input.value = "";
@@ -368,9 +366,9 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   };
 
   const draftBody = (): PaymentDraft | null => {
-    const amt = parseMoney(amount.value.trim());
+    const amt = parseMoney(amount.value, places());
     if (amt === null || amt <= 0) {
-      setText(error, amt === null && amount.value.trim() ? `The amount cannot be read. Write it like ${moneySample()}.` : "Enter an amount greater than zero.");
+      setText(error, amt === null && amount.value.trim() ? `The amount cannot be read. Write it like ${moneySample(places())}.` : "Enter an amount greater than zero.");
       return null;
     }
     return { party: partyCode(), date: date.value, amount: amt, account: account.value, memo: memo.value.trim() };
@@ -380,7 +378,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     const out = [...entered()].map(([invoice, amt]) => ({ invoice, amount: amt }));
     const bad = [...rows.values()].find((r) => r.input.getAttribute("aria-invalid") === "true");
     if (!bad) return out;
-    setText(error, `The amount to allocate to ${bad.number.textContent} cannot be read. Write it like ${moneySample()}. Nothing was posted.`);
+    setText(error, `The amount to allocate to ${bad.number.textContent} cannot be read. Write it like ${moneySample(places())}. Nothing was posted.`);
     return null;
   };
 
@@ -442,19 +440,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   );
   amount.addEventListener("input", writeRemainder);
   function onParty(): void {
-    const code = partyCode();
-    if (code && !parties.has(code)) {
-      const g = party.get();
-      if (g) parties.set(code, { id: g.id, code, name: g.name, currency: "" });
-    }
-    if (loadedFor === code) return;
+    if (loadedFor === partyCode()) return;
     for (const r of rows.values()) r.input.value = "";
     void loadInvoices(current);
   }
 
   const ready = (async () => {
-    const [ps, accts] = await Promise.all([listParties(ctx.api, f), listAssetAccounts(ctx.api)]);
-    for (const p of ps) parties.set(p.code, p);
+    const accts = await listAssetAccounts(ctx.api);
     for (const a of accts) account.append(h("option", { attrs: { value: a.code }, text: `${a.code} ${a.name}` }));
   })().catch(fail);
 
@@ -464,10 +456,8 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     try {
       await ready;
       const p = id ? await getPayment(ctx.api, f, id) : null;
-      if (p && !parties.has(p.party)) {
-        const e = await findById(ctx.api, f.partyKey, p.partyId);
-        if (e) parties.set(p.party, { id: e.id, code: e.code, name: e.name, currency: p.currency });
-      }
+      if (mine !== seq) return;
+      await party.setById(p?.partyId ?? "");
       if (mine !== seq) return;
       fill(p);
       await loadInvoices(p);
@@ -478,7 +468,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     }
   };
 
-  const untouched = (p: Payment) => date.value === p.date && amount.value === money(p.amount) && account.value === p.account && memo.value === p.memo && [...rows.values()].every((r) => r.input.value === "");
+  const untouched = (p: Payment) => date.value === p.date && amount.value === money(p.amount, minorUnits(p.currency)) && account.value === p.account && memo.value === p.memo && [...rows.values()].every((r) => r.input.value === "");
   const reload = () => {
     const was = current;
     if (!was) return;
@@ -544,7 +534,7 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
       { key: "item", label: "Item", width: "var(--pay-col-number)", text: (l) => l.item },
       { key: "description", label: "Description", width: "auto", text: (l) => l.description },
       { key: "qty", label: "Quantity", width: "var(--pay-col-money)", align: "end", text: (l) => qty(l.quantityMilli) },
-      { key: "amount", label: kind === "receipt" ? "Amount" : "Value", width: "var(--pay-col-money)", align: "end", text: (l) => money(l.amount) },
+      { key: "amount", label: kind === "receipt" ? "Amount" : "Value", width: "var(--pay-col-money)", align: "end", text: (l) => money(l.amount, minorUnits(current?.currency ?? "")) },
     ],
     rowKey: (l) => l.id,
     empty: "No lines.",
@@ -584,7 +574,7 @@ function mountStock(kind: StockKind, host: HTMLElement, ctx: ViewContext): (para
       setText(warehouse.v, d.warehouse);
       setText(memo.v, d.memo);
       table.setRows(d.lines);
-      table.setFoot({ description: `${d.lines.length} lines`, amount: money(d.total) });
+      table.setFoot({ description: `${d.lines.length} lines`, amount: money(d.total, minorUnits(d.currency)) });
       setButtons();
     } catch (e) {
       if (mine === seq) setText(error, e instanceof Error ? e.message : String(e));

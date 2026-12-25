@@ -1,6 +1,6 @@
 import { cancelDay } from "./format";
 import type { Api } from "./index";
-import { forget, lookup } from "./lookups";
+import { forget, lookup, type LookupEntry, type LookupKind } from "./lookups";
 
 export type PayDir = "in" | "out";
 
@@ -36,13 +36,6 @@ export interface OpenInvoice {
   outstanding: number;
 }
 
-export interface Party {
-  id: string;
-  code: string;
-  name: string;
-  currency: string;
-}
-
 export interface Account {
   id: string;
   code: string;
@@ -70,7 +63,6 @@ export interface PayFamily {
   base: string;
   partyKey: "customer" | "supplier";
   accountKey: "deposit" | "paidFrom";
-  partyList: string;
   position: string;
   draftPerm: string;
   postPerm: string;
@@ -82,7 +74,6 @@ export const FAMILIES: Record<PayDir, PayFamily> = {
     base: "/api/sales/payments",
     partyKey: "customer",
     accountKey: "deposit",
-    partyList: "/api/customers",
     position: "/api/receivables/customers/",
     draftPerm: "sales.draft",
     postPerm: "sales.post",
@@ -92,7 +83,6 @@ export const FAMILIES: Record<PayDir, PayFamily> = {
     base: "/api/purchase/payments",
     partyKey: "supplier",
     accountKey: "paidFrom",
-    partyList: "/api/suppliers",
     position: "/api/payables/suppliers/",
     draftPerm: "purchase.draft",
     postPerm: "purchase.post",
@@ -185,12 +175,6 @@ export async function cancelPayment(api: Api, f: PayFamily, id: string): Promise
   await api.call<Raw>("POST", `${f.base}/${enc(id)}/cancel`, { date: cancelDay(s(p.date)) });
 }
 
-export async function listParties(api: Api, f: PayFamily): Promise<Party[]> {
-  const key = f.partyKey === "customer" ? "customers" : "suppliers";
-  const out = await api.call<Record<string, Raw[] | null>>("GET", `${f.partyList}?limit=200`);
-  return (out[key] ?? []).map((r) => ({ id: s(r.id), code: s(r.code), name: s(r.name), currency: s(r.currency) }));
-}
-
 export async function listAssetAccounts(api: Api): Promise<Account[]> {
   const out = await api.call<{ accounts: Raw[] | null }>("GET", "/api/accounts");
   return (out.accounts ?? [])
@@ -229,26 +213,14 @@ export interface StockDoc {
   warehouse: string;
   status: string;
   memo: string;
+  currency: string;
   total: number;
   lines: StockLine[];
 }
 
-let warehouseNames: Promise<Map<string, string>> | null = null;
-
-function warehouses(api: Api): Promise<Map<string, string>> {
-  warehouseNames ??= api
-    .call<{ warehouses: Raw[] | null }>("GET", "/api/warehouses")
-    .then((out) => new Map((out.warehouses ?? []).map((w) => [s(w.id), `${s(w.code)} ${s(w.name)}`.trim()])))
-    .catch(() => {
-      warehouseNames = null;
-      return new Map<string, string>();
-    });
-  return warehouseNames;
-}
-
-async function itemCodes(api: Api): Promise<Map<string, string>> {
-  const list = await lookup(api, "item").catch(() => []);
-  return new Map(list.map((i) => [i.id, i.code]));
+async function byId(api: Api, kind: LookupKind): Promise<Map<string, LookupEntry>> {
+  const list = await lookup(api, kind).catch(() => [] as LookupEntry[]);
+  return new Map(list.map((e) => [e.id, e]));
 }
 
 export async function getStockDoc(api: Api, kind: StockKind, id: string): Promise<StockDoc> {
@@ -263,6 +235,7 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       warehouse: s(r.warehouse),
       status: s(r.status),
       memo: s(r.memo),
+      currency: s(r.currency),
       total: n(r.total),
       lines: lines.map((l) => ({
         id: s(l.id),
@@ -274,27 +247,29 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       })),
     };
   }
-  const [r, names, known] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api), itemCodes(api)]);
+  const [r, places, known] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), byId(api, "warehouse"), byId(api, "item")]);
   const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
-  let codes = known;
-  if (lines.some((l) => !codes.has(s(l.itemId)))) {
+  let items = known;
+  if (lines.some((l) => !items.has(s(l.itemId)))) {
     forget("item");
-    codes = await itemCodes(api);
+    items = await byId(api, "item");
   }
+  const place = places.get(s(r.warehouseId));
   const who = await api.call<Raw>("GET", `/api/customers/${enc(s(r.customerId))}`).catch(() => ({}) as Raw);
   return {
     id: s(r.id),
     number: s(r.number),
     date: s(r.date),
     party: `${s(who.code)} ${s(who.name)}`.trim() || s(r.customerId),
-    warehouse: names.get(s(r.warehouseId)) ?? s(r.warehouseId),
+    warehouse: place ? `${place.code} ${place.name}`.trim() : s(r.warehouseId),
     status: s(r.status),
     memo: s(r.memo),
+    currency: s(r.currency),
     total: n(r.value),
     lines: lines.map((l) => ({
       id: s(l.id),
       lineNo: n(l.lineNo),
-      item: codes.get(s(l.itemId)) ?? s(l.itemId),
+      item: items.get(s(l.itemId))?.code ?? s(l.itemId),
       description: s(l.description),
       quantityMilli: n(l.quantityMilli),
       amount: n(l.value),

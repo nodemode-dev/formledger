@@ -1238,7 +1238,7 @@ The server answers `totals` per currency and drops the single totals when there 
 
 ### web/src/engine/payments.ts · paymentPage, listPayments
 
-- refers-to: web/src/engine/payments.ts :: paymentPage, listPayments, itemCodes; web/src/ui/views/payments.ts :: mountList, open; web/src/engine/doclists.ts :: customers, DOC_LISTS; web/src/engine/lookups.ts :: lookup, forget, findById
+- refers-to: web/src/engine/payments.ts :: paymentPage, listPayments, byId; web/src/ui/views/payments.ts :: mountList, open; web/src/engine/doclists.ts :: customers, DOC_LISTS; web/src/engine/lookups.ts :: lookup, forget, findById
 - kind: rationale
 - logged: v0.20.2 · 2026-12-25 (EST)
 
@@ -1259,3 +1259,11 @@ A comma or space counts only between groups of three digits after a first digit 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The server fills a field that is missing from an item line with the item's own, so leaving out a zero price, an empty tax rate or the account turned a free, untaxed line on 4900 into a taxed one at list price on 4100 at the next save, and Post always saved first. Each line now carries its account from `incomeAccount` or `expenseAccount` (dropped when its item changes) and an item line always sends price and tax. The one exception is `priceOpen`: a purchase line whose price nobody typed, so the server can still fill in the item's purchase price, which the item record does not hold. The map from description to account that a template filled is gone. Post and Confirm skip the save when the form shows exactly what the server answers for the draft at that moment; otherwise the screen is saved first, so what is posted is what is shown. A purchase draft sends an empty warehouse too, else a cleared one came back; a new document starts without the last one's warehouse. A sales form keeps its warehouse when another document opens, because there it is only the choice for Make delivery note. A template keeps the account of an item line only when it is not the item's usual one.
+
+### web/src/engine/format.ts, web/src/ui/parts/linegrid.ts, web/src/ui/views/payments.ts, web/src/engine/masters.ts · amounts in the currency's own decimals
+
+- refers-to: web/src/engine/format.ts :: PLACES, minorUnits, rescale; web/src/ui/parts/linegrid.ts :: setCurrency, relabel, takeList, GridLine.list; web/src/ui/views/docform.ts :: partyPicked, fill, reset, fromTemplate; web/src/ui/views/payments.ts :: places; web/src/engine/masters.ts :: placesOf, convert; web/src/engine/payments.ts :: byId, getStockDoc
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`PLACES` holds the same exceptions as `internal/money/currency.go`; a code that is not in it has two places. The grid learned the currency only from the first save, so 500 for a yen customer went out as 50000; it now takes it from the party's record when the party is picked, or from the first priced item when that comes first. `setCurrency` keeps the figures on screen, not the minor units: 500.00 becomes 500 yen, and 10.50 turns red because yen has no cents. `GridLine.list` remembers the price and currency of the picked item for as long as nobody types over it, so a dollar item on a yen document is left empty and red, and gets its price back when a dollar customer is picked. `setLines` with a currency relabels without converting, because those lines are already in it. A template saved without a currency (every built-in one, and those saved from a new document before this version) reads as two decimals for free lines and in the item's currency for item lines. The payment form reads places from the picked party for a draft and from the payment itself once posted; the party is now loaded through the shared lookup, which has every page and the currency. The payments list adds each currency on its own.

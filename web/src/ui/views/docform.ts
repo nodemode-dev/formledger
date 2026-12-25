@@ -16,7 +16,7 @@ import {
   type FamilySpec,
 } from "../../engine/docform";
 import { today } from "../../engine/format";
-import { lookup, type LookupKind } from "../../engine/lookups";
+import { lookup, type LookupEntry, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
 import { toast } from "../toast";
@@ -153,7 +153,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   root.append(fields, gridHost, errorLine, actions);
   host.append(root);
 
-  const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
+  const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => partyPicked() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
   const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (l) => (l.account ? (accountNames.get(l.account) ?? l.account) : defaultAccount) });
   void lookup(ctx.api, "account")
@@ -210,6 +210,12 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     tplBox.classList.toggle("is-off", !ctx.can(spec.draftAction));
   };
 
+  function partyPicked(): void {
+    const code = party.get()?.record.currency;
+    if (typeof code === "string" && code) grid.setCurrency(code);
+    refresh();
+  }
+
   const writeTotals = (d: Doc) => {
     grid.setTotals({
       lines: d.lines.map((l) => ({ subtotal: l.lineSubtotal, tax: l.lineTax, total: l.lineTotal })),
@@ -221,14 +227,13 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const fill = async (d: Doc) => {
     doc = d;
-    grid.setCurrency(d.currency);
     setValue(kindSelect, d.kind);
     setValue(dateInput, d.date);
     setValue(dueInput, d.dueDate);
     setValue(refInput, d.reference);
     setValue(memoInput, d.memo);
     const lines = linesOf(d);
-    if (!sameLines(grid.getLines(), lines)) grid.setLines(lines);
+    if (grid.currency() !== d.currency || grid.flagUnread().length || !sameLines(grid.getLines(), lines)) grid.setLines(lines, d.currency);
     writeTotals(d);
     grid.setReadOnly(d.status !== "draft");
     refresh();
@@ -249,7 +254,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setValue(memoInput, "");
     party.set(null);
     warehouse.set(null);
-    grid.setLines([]);
+    grid.setLines([], "");
     grid.setTotals(emptyTotals());
     grid.setReadOnly(false);
     setError("");
@@ -377,7 +382,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
         description: "",
         category: "",
         party: d.partyId,
-        currency: doc?.currency ?? "",
+        currency: grid.currency(),
         termsDays: termsFrom(d.date, d.dueDate),
         notes: d.memo,
         lines,
@@ -431,17 +436,24 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
-      const idOf = async (kind: LookupKind, code: string | undefined): Promise<string> => {
-        if (!code) return "";
+      const entryOf = async (kind: LookupKind, code: string | undefined): Promise<LookupEntry | undefined> => {
+        if (!code) return undefined;
         const list = await lookup(ctx.api, kind);
-        return (list.find((e) => e.code === code) ?? list.find((e) => e.id === code))?.id ?? "";
+        return list.find((e) => e.code === code) ?? list.find((e) => e.id === code);
       };
-      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate), account: l.account, priceOpen: spec.family === "purchase" && !!l.item && !l.unitPrice })));
-      const partyId = await idOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier);
+      const lines = await Promise.all(
+        used.lines.map(async (l): Promise<GridLine> => {
+          const item = await entryOf("item", l.item);
+          const priced = spec.family === "sales" && item ? { price: l.unitPrice, currency: used.currency || String(item.record.currency ?? "") } : undefined;
+          return { itemId: item?.id ?? "", description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: (await entryOf("tax-rate", l.taxRate))?.id ?? "", account: l.account, priceOpen: spec.family === "purchase" && !!item && !l.unitPrice, list: priced };
+        }),
+      );
+      const partyId = (await entryOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier))?.id;
       if (seq !== loadSeq) return;
-      grid.setLines(lines);
+      grid.setLines(lines, used.currency ?? "");
+      if (!grid.currency()) grid.setCurrency(lines.find((l) => l.list)?.list?.currency ?? "");
       if (partyId) await party.setById(partyId);
-      refresh();
+      partyPicked();
     });
   };
 

@@ -1,5 +1,5 @@
 import { DOC_LISTS, STATUSES, isStatus, loadPage, type DocListSpec, type DocRow, type DocStatus } from "../../engine/doclists";
-import { money } from "../../engine/format";
+import { minorUnits, money } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import { mountExport } from "../parts/exportbtn";
 import { mountTable, type TableHandle } from "../parts/table";
@@ -90,7 +90,7 @@ function listView(spec: DocListSpec): ViewDef {
           { key: "party", label: spec.party === "customer" ? "Customer" : "Supplier", width: "auto", text: (r) => r.party },
           { key: "status", label: "Status", width: "var(--dl-col-status)", text: (r) => STATUS_LABEL[r.status] ?? r.status, tone: (r) => r.status },
           { key: "currency", label: "Cur", width: "var(--dl-col-cur)", mono: true, text: (r) => r.currency, tone: () => "muted" },
-          { key: "total", label: spec.totalLabel, width: "var(--dl-col-total)", align: "end", text: (r) => money(r.total) },
+          { key: "total", label: spec.totalLabel, width: "var(--dl-col-total)", align: "end", text: (r) => money(r.total, minorUnits(r.currency)) },
         ],
       });
       host.append(root);

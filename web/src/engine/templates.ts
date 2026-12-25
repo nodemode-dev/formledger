@@ -47,6 +47,7 @@ export interface UsedDraft {
   dueDate?: string;
   customer?: string;
   supplier?: string;
+  currency?: string;
   memo: string;
   lines: UsedLine[];
 }

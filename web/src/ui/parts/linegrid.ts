@@ -1,4 +1,4 @@
-import { minorUnits, money, moneySample, parseMoney, parseQty, qtyInput } from "../../engine/format";
+import { minorUnits, money, moneySample, parseMoney, parseQty, qtyInput, rescale } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import type { ViewContext } from "../views";
 import { mountPicker, type PickerHandle } from "./picker";
@@ -11,6 +11,7 @@ export interface GridLine {
   taxRateId: string;
   account?: string | undefined;
   priceOpen?: boolean | undefined;
+  list?: { price: number; currency: string } | undefined;
 }
 
 export interface GridLineTotals {
@@ -37,7 +38,8 @@ export interface LineGridOptions {
 export interface LineGridHandle {
   root: HTMLElement;
   getLines(): GridLine[];
-  setLines(lines: GridLine[]): void;
+  setLines(lines: GridLine[], currency?: string): void;
+  currency(): string;
   setTotals(totals: GridTotals): void;
   setReadOnly(readOnly: boolean): void;
   setLineError(index: number, message: string): void;
@@ -164,7 +166,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     let s = 0;
     let x = 0;
     for (const r of rows) {
-      if (isBlank(r.line)) {
+      if (isBlank(r.line) || unread(r)) {
         put(r.sub, "");
         put(r.taxAmt, "");
         put(r.total, "");
@@ -213,8 +215,8 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   function unread(r: Row): string {
     if (idle(r)) return "";
     if (r.qty.classList.contains("is-invalid")) return "The quantity cannot be read: write it like 1.5, above zero";
-    if (r.price.classList.contains("is-invalid")) return `The price cannot be read: write it like ${moneySample(places)}`;
-    return "";
+    if (!r.price.classList.contains("is-invalid")) return "";
+    return r.line.list ? `This item is priced in ${r.line.list.currency}: type its price in ${currency}` : `The price cannot be read: write it like ${moneySample(places)}`;
   }
 
   function flagRow(r: Row): boolean {
@@ -232,6 +234,46 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       if (flagRow(r)) out.push(i + 1);
     });
     return out;
+  }
+
+  function takeList(r: Row): void {
+    const l = r.line.list;
+    if (!l) return;
+    const same = !l.currency || l.currency === currency;
+    r.line.unitPrice = same ? l.price : 0;
+    r.line.priceOpen = false;
+    const text = same ? fmt(l.price) : "";
+    if (r.price.value !== text) r.price.value = text;
+    r.price.classList.toggle("is-invalid", !same);
+    if (!same || r.el.classList.contains("has-unread")) flagRow(r);
+  }
+
+  function relabel(code: string): void {
+    currency = code;
+    places = placesFor(code);
+    setText(totalLabel, code ? `Total ${code}` : "Total");
+  }
+
+  function setCurrency(code: string): void {
+    if (code === currency) return;
+    const from = places;
+    relabel(code);
+    for (const r of rows) {
+      if (r.line.list) {
+        takeList(r);
+        continue;
+      }
+      const v = r.price.classList.contains("is-invalid") ? parseMoney(r.price.value, places) : rescale(r.line.unitPrice, from, places);
+      const ok = v !== null && v >= 0;
+      if (ok) {
+        r.line.unitPrice = v;
+        const p = fmt(v);
+        if (r.price.value !== p) r.price.value = p;
+      }
+      r.price.classList.toggle("is-invalid", !ok);
+      if (!ok || r.el.classList.contains("has-unread")) flagRow(r);
+    }
+    recompute();
   }
 
   function writeHint(r: Row): void {
@@ -255,6 +297,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     if (r.price.value !== p) r.price.value = p;
     r.qty.classList.remove("is-invalid");
     r.price.classList.remove("is-invalid");
+    takeList(r);
     void r.item.setById(l.itemId);
     void r.tax.setById(l.taxRateId).then(() => {
       if (rows.includes(r) && r.line.taxRateId === l.taxRateId) recompute();
@@ -323,6 +366,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       bare: true,
       onPick: (picked) => {
         if (r.line.itemId !== (picked?.id ?? "")) r.line.account = undefined;
+        if (!picked) r.line.list = undefined;
         r.line.itemId = picked?.id ?? "";
         if (picked && r.el.classList.contains("needs-item")) {
           r.el.classList.remove("needs-item");
@@ -335,15 +379,13 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
             desc.value = r.line.description;
           }
           if (o.family === "sales" && typeof rec.salePrice === "number") {
-            r.line.unitPrice = rec.salePrice;
-            r.line.priceOpen = false;
-            price.value = fmt(rec.salePrice);
-            price.classList.remove("is-invalid");
-            if (r.el.classList.contains("has-unread")) flagRow(r);
+            r.line.list = { price: rec.salePrice, currency: String(rec.currency ?? "") };
+            if (!currency) setCurrency(r.line.list.currency);
+            takeList(r);
           }
           if (typeof rec.taxRateId === "string" && rec.taxRateId) {
             r.line.taxRateId = rec.taxRateId;
-            void r.tax.setById(rec.taxRateId);
+            void r.tax.setById(rec.taxRateId).then(recompute);
           }
         }
         writeHint(r);
@@ -372,10 +414,8 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       const ok = v !== null && v > 0;
       qtyIn.classList.toggle("is-invalid", !ok);
       if (r.el.classList.contains("has-unread")) flagRow(r);
-      if (ok && v !== r.line.qtyMilli) {
-        r.line.qtyMilli = v;
-        emit();
-      }
+      if (ok) r.line.qtyMilli = v;
+      emit();
     });
     qtyIn.addEventListener("blur", () => {
       if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qtyInput(r.line.qtyMilli);
@@ -384,13 +424,14 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       r.touched = price.value.trim() !== "";
       const v = parseMoney(price.value, places);
       const ok = v !== null && v >= 0;
+      r.line.list = undefined;
       price.classList.toggle("is-invalid", !ok);
       if (r.el.classList.contains("has-unread")) flagRow(r);
-      if (ok) r.line.priceOpen = false;
-      if (ok && v !== r.line.unitPrice) {
+      if (ok) {
+        r.line.priceOpen = false;
         r.line.unitPrice = v;
-        emit();
       }
+      emit();
     });
     price.addEventListener("blur", () => {
       if (!price.classList.contains("is-invalid")) price.value = fmt(r.line.unitPrice);
@@ -469,16 +510,18 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   return {
     root,
     getLines: () => collect(),
-    setLines: (next) => {
+    currency: () => currency,
+    setLines: (next, code) => {
+      if (code !== undefined && code !== currency) relabel(code);
       const want = Math.max(next.length, 1);
       while (rows.length > want) {
         const r = rows.pop();
         r?.el.remove();
       }
       rows.forEach((r, i) => {
+        setText(r.error, "");
         writeLine(r, next[i] ?? blank());
         clearTotals(r);
-        setText(r.error, "");
       });
       for (let i = rows.length; i < want; i++) addRow(next[i] ?? blank());
       recompute();
@@ -517,15 +560,6 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     },
     flagMissing,
     flagUnread,
-    setCurrency: (code) => {
-      if (code === currency) return;
-      currency = code;
-      places = placesFor(code);
-      setText(totalLabel, code ? `Total ${code}` : "Total");
-      for (const r of rows) {
-        const p = fmt(r.line.unitPrice);
-        if (r.price.value !== p) r.price.value = p;
-      }
-    },
+    setCurrency,
   };
 }

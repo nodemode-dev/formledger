@@ -28,6 +28,8 @@ When the server refuses something, for example a locked period, its own sentence
 
 The decimal sign is the point: `1234.56`. Commas or spaces are read only as thousands separators, in groups of three digits, as in `1,234.56`. Anything else, such as `1,50`, turns the box red. A quantity, and an amount in a currency with three decimals, also refuses `1,234` on its own, because it can mean two things: type `1234` or `1.234`. While a box is red nothing is saved, posted or allocated; the line or the message under the form says which figure to correct.
 
+Every amount has the number of decimals of its currency: none for the yen, three for the Kuwaiti dinar, two for most (the table is in `docs/ledger/money.md`). A document or payment is in the currency of its customer or supplier. A price typed before the party is picked keeps its figures when the currency becomes known, and turns red when that currency has no such decimals. An item that is priced in another currency than the document gets no price of its own: the box is empty and red until a price is typed.
+
 ## Payments
 
 A payment names the party (picked by typing part of its code or name, as on the document form), the date, the amount and the account, and lists that party's open invoices in a box of eight rows that scrolls. Type an amount against each invoice the payment covers; what is left over is shown as you type and stays on account.
@@ -46,7 +48,7 @@ Trial balance (as of a day, and whether it balances), general ledger (one accoun
 
 ## Not there yet
 
-- Amounts are shown with two decimal places for every currency.
+- The ledger screens, the statements and the tiles on Home show two decimal places for every currency.
 - Receipts and delivery notes cannot be edited before posting.
 - There is no search across documents and no printing.
 - The setup lists have no delete, because the server has none.

@@ -59,7 +59,7 @@ function recentBlock(title: string, view: string, form: string, emptyText: strin
       const status = d ? d.status.replace(/_/g, " ") : "";
       setText(r.badge, status.charAt(0).toUpperCase() + status.slice(1));
       setAttr(r.badge, "data-tone", d ? TONES[d.status] ?? "muted" : "muted");
-      setText(r.total, d ? money(d.total) : "");
+      setText(r.total, d ? money(d.total, minorUnits(d.currency)) : "");
     });
     setText(empty, docs.length ? "" : emptyText);
   };
