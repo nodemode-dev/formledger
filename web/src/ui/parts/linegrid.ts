@@ -9,6 +9,8 @@ export interface GridLine {
   qtyMilli: number;
   unitPrice: number;
   taxRateId: string;
+  account?: string | undefined;
+  priceOpen?: boolean | undefined;
 }
 
 export interface GridLineTotals {
@@ -29,7 +31,7 @@ export interface LineGridOptions {
   currency: string;
   readOnly: boolean;
   onChange(lines: GridLine[]): void;
-  accountFor?(description: string): string;
+  accountFor?(line: GridLine): string;
 }
 
 export interface LineGridHandle {
@@ -84,7 +86,7 @@ function removeIcon(): SVGSVGElement {
 }
 
 function blank(): GridLine {
-  return { itemId: "", description: "", qtyMilli: 1000, unitPrice: 0, taxRateId: "" };
+  return { itemId: "", description: "", qtyMilli: 1000, unitPrice: 0, taxRateId: "", priceOpen: true };
 }
 
 function isBlank(l: GridLine): boolean {
@@ -233,7 +235,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   }
 
   function writeHint(r: Row): void {
-    const label = r.line.itemId || !o.accountFor ? "" : o.accountFor(r.line.description.trim());
+    const label = r.line.itemId || !o.accountFor ? "" : o.accountFor(r.line);
     const text = r.line.description.trim();
     setAttr(r.desc, "title", text ? (label ? `${text}. Posts to ${label}` : text) : label ? `Posts to ${label}` : null);
     if (r.hint.textContent === label) return;
@@ -320,6 +322,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       label: "Item",
       bare: true,
       onPick: (picked) => {
+        if (r.line.itemId !== (picked?.id ?? "")) r.line.account = undefined;
         r.line.itemId = picked?.id ?? "";
         if (picked && r.el.classList.contains("needs-item")) {
           r.el.classList.remove("needs-item");
@@ -333,6 +336,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
           }
           if (o.family === "sales" && typeof rec.salePrice === "number") {
             r.line.unitPrice = rec.salePrice;
+            r.line.priceOpen = false;
             price.value = fmt(rec.salePrice);
             price.classList.remove("is-invalid");
             if (r.el.classList.contains("has-unread")) flagRow(r);
@@ -382,6 +386,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       const ok = v !== null && v >= 0;
       price.classList.toggle("is-invalid", !ok);
       if (r.el.classList.contains("has-unread")) flagRow(r);
+      if (ok) r.line.priceOpen = false;
       if (ok && v !== r.line.unitPrice) {
         r.line.unitPrice = v;
         emit();

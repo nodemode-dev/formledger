@@ -72,8 +72,12 @@ function sameLines(a: GridLine[], b: GridLine[]): boolean {
   return a.every((l, i) => {
     const o = b[i];
     if (!o) return false;
-    return l.itemId === o.itemId && l.description === o.description && l.qtyMilli === o.qtyMilli && l.unitPrice === o.unitPrice && l.taxRateId === o.taxRateId;
+    return l.itemId === o.itemId && l.description === o.description && l.qtyMilli === o.qtyMilli && l.unitPrice === o.unitPrice && l.taxRateId === o.taxRateId && (l.account ?? "") === (o.account ?? "") && !l.priceOpen === !o.priceOpen;
   });
+}
+
+function linesOf(d: Doc): GridLine[] {
+  return d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId, account: l.account }));
 }
 
 function emptyTotals(): GridTotals {
@@ -87,7 +91,6 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let doc: Doc | null = null;
   let newKind = firstKind;
   let loadSeq = 0;
-  const accounts = new Map<string, string>();
   const accountNames = new Map<string, string>();
   const defaultCode = spec.family === "sales" ? "4100" : "5100";
   let defaultAccount = "";
@@ -152,9 +155,10 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
-  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? defaultAccount });
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (l) => (l.account ? (accountNames.get(l.account) ?? l.account) : defaultAccount) });
   void lookup(ctx.api, "account")
     .then((list) => {
+      for (const e of list) accountNames.set(e.code, `${e.code} ${e.name}`);
       const a = list.find((e) => e.code === defaultCode && e.active);
       defaultAccount = a ? `${a.code} ${a.name}` : "";
       grid.refreshHints();
@@ -223,14 +227,14 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setValue(dueInput, d.dueDate);
     setValue(refInput, d.reference);
     setValue(memoInput, d.memo);
-    const lines: GridLine[] = d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
+    const lines = linesOf(d);
     if (!sameLines(grid.getLines(), lines)) grid.setLines(lines);
     writeTotals(d);
     grid.setReadOnly(d.status !== "draft");
     refresh();
     await Promise.all([
       party.get()?.id === d.partyId ? Promise.resolve() : party.setById(d.partyId),
-      !d.warehouseId || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
+      (spec.family === "sales" && !d.warehouseId) || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
     ]);
     refresh();
   };
@@ -244,9 +248,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setValue(refInput, "");
     setValue(memoInput, "");
     party.set(null);
-    accounts.clear();
-    accountNames.clear();
-    if (grid.getLines().length) grid.setLines([]);
+    warehouse.set(null);
+    grid.setLines([]);
     grid.setTotals(emptyTotals());
     grid.setReadOnly(false);
     setError("");
@@ -261,7 +264,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     warehouseId: warehouse.get()?.id ?? "",
     reference: refInput.value,
     memo: memoInput.value,
-    lines: grid.getLines().map((l) => (l.itemId ? l : { ...l, account: accounts.get(l.description.trim()) })),
+    lines: grid.getLines().map((l) => ({ ...l, unitPrice: l.itemId && l.priceOpen ? undefined : l.unitPrice })),
   });
 
   let running = false;
@@ -305,10 +308,20 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     return saved;
   };
 
+  const untouched = (d: Doc) =>
+    dateInput.value === d.date && dueInput.value === d.dueDate && refInput.value === d.reference && memoInput.value === d.memo && (party.get()?.id ?? "") === d.partyId && (spec.family === "sales" || (warehouse.get()?.id ?? "") === d.warehouseId) && sameLines(grid.getLines(), linesOf(d));
+
+  const storedAsShown = async (): Promise<Doc | null> => {
+    const was = doc;
+    if (!was || unreadLines() || !untouched(was)) return null;
+    const now = await loadDoc(ctx.api, spec, was.id);
+    return JSON.stringify(now) === JSON.stringify(was) ? now : null;
+  };
+
   saveBtn.addEventListener("click", () => run(async () => void (await save())));
   confirmBtn.addEventListener("click", () =>
     run(async () => {
-      const saved = await save();
+      const saved = (await storedAsShown()) ?? (await save());
       await fill(await confirmDoc(ctx.api, spec, saved));
     }),
   );
@@ -351,11 +364,13 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       return;
     }
     const d = draft();
-    const lines: TemplateLine[] = d.lines
-      .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
-      .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, currentPrice: false, taxRate: l.taxRateId || undefined, account: l.account }));
     tplSave.disabled = true;
     try {
+      const items = d.lines.some((l) => l.itemId && l.account) ? await lookup(ctx.api, "item") : [];
+      const usual = (itemId: string) => (spec.family === "sales" ? items.find((e) => e.id === itemId)?.record.incomeAccount : defaultCode);
+      const lines: TemplateLine[] = d.lines
+        .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
+        .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice ?? 0, currentPrice: false, taxRate: l.taxRateId || undefined, account: l.itemId && l.account === usual(l.itemId) ? undefined : l.account || undefined }));
       await createTemplate(ctx.api, {
         kind: templateKind(spec.family, d.kind),
         name,
@@ -412,12 +427,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       const used = await useTemplate(ctx.api, id);
       if (seq !== loadSeq) return;
       reset(used.kind);
-      for (const l of used.lines) {
-        const key = l.description.trim();
-        if (!l.account || !key) continue;
-        accounts.set(key, l.account);
-        accountNames.set(key, l.accountName ? `${l.account} ${l.accountName}` : l.account);
-      }
+      for (const l of used.lines) if (l.account && l.accountName) accountNames.set(l.account, `${l.account} ${l.accountName}`);
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
@@ -426,7 +436,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
         const list = await lookup(ctx.api, kind);
         return (list.find((e) => e.code === code) ?? list.find((e) => e.id === code))?.id ?? "";
       };
-      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate) })));
+      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate), account: l.account, priceOpen: spec.family === "purchase" && !!l.item && !l.unitPrice })));
       const partyId = await idOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier);
       if (seq !== loadSeq) return;
       grid.setLines(lines);
@@ -449,9 +459,6 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   reset(newKind);
 
-  const linesOf = (d: Doc): GridLine[] => d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
-  const untouched = (d: Doc) =>
-    dateInput.value === d.date && dueInput.value === d.dueDate && refInput.value === d.reference && memoInput.value === d.memo && (party.get()?.id ?? "") === d.partyId && sameLines(grid.getLines(), linesOf(d));
   const reload = () => {
     const was = doc;
     if (!was || running) return;

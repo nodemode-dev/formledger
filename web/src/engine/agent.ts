@@ -35,15 +35,15 @@ function draftOf(raw: Record<string, unknown>): Draft {
     date: t("date") || today(),
     dueDate: t("dueDate"),
     partyId: t("partyId"),
-    warehouseId: t("warehouseId"),
+    warehouseId: raw.warehouseId as string | undefined,
     reference: t("reference"),
     memo: t("memo"),
     lines: lines.map((l) => ({
       itemId: typeof l.itemId === "string" ? l.itemId : "",
       description: typeof l.description === "string" ? l.description : "",
-      qtyMilli: typeof l.qtyMilli === "number" ? l.qtyMilli : 1000,
-      unitPrice: typeof l.unitPrice === "number" ? l.unitPrice : 0,
-      taxRateId: typeof l.taxRateId === "string" ? l.taxRateId : "",
+      qtyMilli: (l.qtyMilli ?? l.quantityMilli ?? 1000) as number,
+      unitPrice: l.unitPrice as number | undefined,
+      taxRateId: l.taxRateId as string | undefined,
       ...(typeof l.account === "string" ? { account: l.account } : {}),
     })),
   };
@@ -67,7 +67,7 @@ export function registerAgentCommands(commands: Commands, api: Api, inApp: () =>
       return api.call<unknown>("GET", `${spec(p).base}/docs?${q}`);
     } });
   add({ id: "doc.get", label: () => "Read a document", group: () => "Documents", mutates: false, params: { family, id }, run: (p) => loadDoc(api, spec(p), s(p, "id")) });
-  add({ id: "doc.save", label: () => "Save a document draft", group: () => "Documents", description: "Create a draft (no id) or change one. draft: { kind, date, dueDate, partyId, warehouseId, reference, memo, lines: [{ itemId, description, qtyMilli, unitPrice, taxRateId, account }] }; money in minor units, quantity in thousandths.",
+  add({ id: "doc.save", label: () => "Save a document draft", group: () => "Documents", description: "Create a draft (no id) or change one. draft: { kind, date, dueDate, partyId, warehouseId, reference, memo, lines: [{ itemId, description, qtyMilli, unitPrice, taxRateId, account }] }; money in minor units, quantity in thousandths. Without unitPrice, taxRateId or account an item line takes the item's own; unitPrice 0 is free and taxRateId \"\" is no tax. lines replaces all lines of the draft.",
     params: { family, id: { type: "string" }, draft: { type: "object", required: true } },
     run: (p) => saveDraft(api, spec(p), s(p, "id") || null, draftOf(o(p, "draft"))) });
   add({ id: "doc.confirm", label: () => "Confirm or post a document", group: () => "Documents", risky: true, description: "Confirms a quote or order; posts an invoice to the ledger.", params: { family, id },
