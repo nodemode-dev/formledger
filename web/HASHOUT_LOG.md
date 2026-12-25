@@ -1323,3 +1323,19 @@ Post saves a draft first and posts it second. When the second step was refused t
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The Preferences dialog is built once, before anybody is signed in, so the section reads its figures each time the dialog opens and when something changes elsewhere while it is open. Each control saves on `change` through the registered command, one after another; none is disabled while a save runs, because that would take the focus away. The status lines keep their height, three lines under the accounts, where a refusal explains itself. The page header `X-FormLedger-Company: missing` lets the window say after printing that the page names no company.
+
+### web/src/ui/views/docform.ts, web/src/ui/views/payments.ts · typed, nameAccounts, signature
+
+- refers-to: web/src/ui/views/docform.ts :: typed, signature, fill, nameAccounts, saveTpl; web/src/ui/views/payments.ts :: signature, saveDraft; web/src/engine/company.ts :: loadCompany
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`fill` waits for the party and warehouse lists, and what was typed meanwhile counted as the stored draft, so Post sent the stored one. The content is now read before the wait. The hint under a line without an item, and the choice whether a template keeps an account, ask for the usual account of the Company settings, since it can be changed there. After a refused Post the draft is on the server, so only typed allocations still count as unsaved; the address takes the id from `?new=1` too, which is how Home and the payments list open the form.
+
+### web/src/ui/books-setup.ts · booksWereReady
+
+- refers-to: web/src/ui/books-setup.ts :: booksWereReady, keepReady, check; web/src/ui/home.ts :: mountHome; web/src/styles/home.css :: .home[data-asking]
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+On the first start of new books the figures showed until the server had answered, then the set-up panel took their place. They now stay invisible, in their own space, until the answer is there. `formledger.booksReady` in the window's storage remembers that the books were complete once, so every later start shows Home at once. A role that may not post, or an answer that fails, shows the figures.

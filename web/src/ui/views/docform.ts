@@ -15,6 +15,7 @@ import {
   type Family,
   type FamilySpec,
 } from "../../engine/docform";
+import { loadCompany } from "../../engine/company";
 import { today } from "../../engine/format";
 import { lookup, type LookupEntry, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
@@ -109,7 +110,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   let waiting: URLSearchParams | null = null;
   let loadSeq = 0;
   const accountNames = new Map<string, string>();
-  const defaultCode = spec.family === "sales" ? "4100" : "5100";
+  let defaultCode = spec.family === "sales" ? "4100" : "5100";
   let defaultAccount = "";
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
@@ -174,8 +175,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
   const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (l) => (l.account ? (accountNames.get(l.account) ?? l.account) : defaultAccount) });
   const nameAccounts = () =>
-    void lookup(ctx.api, "account")
-      .then((list) => {
+    void Promise.all([lookup(ctx.api, "account"), loadCompany(ctx.api).catch(() => null)])
+      .then(([list, company]) => {
+        defaultCode = company?.[spec.family === "sales" ? "incomeAccount" : "expenseAccount"] || defaultCode;
         for (const e of list) accountNames.set(e.code, `${e.code} ${e.name}`);
         const a = list.find((e) => e.code === defaultCode && e.active);
         defaultAccount = a ? `${a.code} ${a.name}` : "";
@@ -245,8 +247,8 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     });
   };
 
-  const signature = () =>
-    JSON.stringify([dateInput.value, dueInput.value, refInput.value, memoInput.value, party.get()?.id, spec.family === "purchase" && warehouse.get()?.id, grid.state().map((r) => [r.line, r.qty, r.price])]);
+  const typed = () => JSON.stringify([dateInput.value, dueInput.value, refInput.value, memoInput.value, grid.state().map((r) => [r.line, r.qty, r.price])]);
+  const signature = (text = typed()) => JSON.stringify([text, party.get()?.id, spec.family === "purchase" && warehouse.get()?.id]);
   const dirty = () => (!doc || doc.status === "draft") && signature() !== clean;
   const unsaved = unsavedStates<FormState>(dirty);
   const slot = () => doc?.id ?? (fromTpl ? `template:${fromTpl}` : `new:${newKind}`);
@@ -291,13 +293,14 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     writeTotals(d);
     grid.setReadOnly(d.status !== "draft");
     refresh();
-    clean = signature();
+    const text = typed();
+    clean = signature(text);
     await Promise.all([
       party.get()?.id === d.partyId ? Promise.resolve() : party.setById(d.partyId),
       (spec.family === "sales" && !d.warehouseId) || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
     ]);
     refresh();
-    clean = signature();
+    clean = signature(text);
   };
 
   const reset = (kind: string) => {

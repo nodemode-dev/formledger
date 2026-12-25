@@ -1,6 +1,6 @@
 import type { Engine } from "../engine";
 import { minorUnits, money, perCurrency, today } from "../engine/format";
-import { booksSetup } from "./books-setup";
+import { booksSetup, booksWereReady } from "./books-setup";
 import { h, setAttr, setText } from "./dom";
 import { hashFor } from "./views";
 
@@ -88,8 +88,10 @@ export function mountHome(engine: Engine): void {
   const buys = recentBlock("Last purchase invoices", "purchase-invoices", "purchase-doc", "No purchase invoices yet. Start one from Purchase invoices.");
   const glance = section("At a glance", ["#/dashboards", "Dashboards"], h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0]));
   const recent = section("Recent", null, h("div", { class: "recents" }, sales.el, buys.el));
+  setAttr(home, "data-asking", booksWereReady() ? null : "");
   const setup = booksSetup(engine, (yes) => {
     glance.hidden = recent.hidden = yes;
+    setAttr(home, "data-asking", null);
   });
   placeholder.replaceWith(setup.el, glance, recent);
   document.addEventListener("formledger:live", () => setup.check());

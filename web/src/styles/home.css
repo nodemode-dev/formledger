@@ -203,6 +203,10 @@
   text-decoration: underline;
 }
 
+.home[data-asking] .home-section {
+  visibility: hidden;
+}
+
 .books-setup__form {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-14) * 3), 1fr));
   align-items: end;

@@ -239,7 +239,7 @@ function bindTokens(engine: Engine): void {
   const list = ref<HTMLUListElement>("tokens-list");
   const empty = ref("tokens-empty");
   const rows = new Map<string, { li: HTMLLIElement; used: HTMLElement }>();
-  const usedText = (t: AppToken) => `${t.scope}${t.agent ? ", for an agent" : ""}, ${t.prefix}...,${t.lastUsedAt ? `last used ${new Date(t.lastUsedAt).toLocaleString()}` : "not used yet"}`;
+  const usedText = (t: AppToken) => `${t.scope}${t.agent ? ", for an agent" : ""}, ${t.prefix}..., ${t.lastUsedAt ? `last used ${new Date(t.lastUsedAt).toLocaleString()}` : "not used yet"}`;
   engine.state.watch("me", (me) => (panel.hidden = !me), { immediate: true });
   engine.state.watch("newToken", (t) => {
     value.value = t?.token ?? "";

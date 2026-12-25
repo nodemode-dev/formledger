@@ -15,6 +15,24 @@ function lead(m: Missing): string {
   return `Nothing can be posted yet: the books have accounts and need ${year}. More years can be added under Setup.`;
 }
 
+const READY_KEY = "formledger.booksReady";
+
+export function booksWereReady(): boolean {
+  try {
+    return localStorage.getItem(READY_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+function keepReady(): void {
+  try {
+    localStorage.setItem(READY_KEY, "1");
+  } catch {
+    return;
+  }
+}
+
 export function booksSetup(engine: Engine, needed: (yes: boolean) => void): { el: HTMLElement; check(): void } {
   const text = h("p", { class: "card__lead" });
   const start = h("input", { class: "input", attrs: { type: "date", required: "" } });
@@ -37,6 +55,7 @@ export function booksSetup(engine: Engine, needed: (yes: boolean) => void): { el
   const allowed = () => engine.state.get("me")?.can.includes("ledger.post") ?? false;
   const show = (m: Missing) => {
     ready = !m.accounts && !m.year;
+    if (ready) keepReady();
     if (!ready) setText(text, lead(m));
     startField.hidden = endField.hidden = !m.year;
     currencyField.hidden = !m.accounts;
@@ -44,11 +63,15 @@ export function booksSetup(engine: Engine, needed: (yes: boolean) => void): { el
     needed(!ready);
   };
   const check = () => {
-    if (ready || !allowed()) return;
+    if (ready) return;
+    if (!allowed()) {
+      needed(false);
+      return;
+    }
     const mine = ++seq;
     void missingBooks(engine.api).then(
       (m) => mine === seq && show(m),
-      () => undefined,
+      () => el.hidden && needed(false),
     );
   };
 

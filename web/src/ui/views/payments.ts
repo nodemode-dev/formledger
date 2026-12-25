@@ -436,7 +436,8 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     const p = was ? await updatePayment(ctx.api, f, was.id, d) : await createPayment(ctx.api, f, d);
     if (at === seq) {
       current = p;
-      if (!was && location.hash === hashFor(formId)) history.replaceState(history.state, "", hashFor(formId, { id: p.id }));
+      clean = signature([]);
+      if (!was && [hashFor(formId), hashFor(formId, { new: "1" })].includes(location.hash)) history.replaceState(history.state, "", hashFor(formId, { id: p.id }));
     }
     return p.id;
   };
@@ -486,7 +487,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   }
 
   const allocTexts = (): [string, string][] => [...rows].filter(([, r]) => r.input.value.trim()).map(([id, r]) => [id, r.input.value]);
-  const signature = () => JSON.stringify([party.get()?.id, date.value, amount.value, account.value, memo.value, allocTexts()]);
+  const signature = (allocations = allocTexts()) => JSON.stringify([party.get()?.id, date.value, amount.value, account.value, memo.value, allocations]);
   const dirty = () => clean !== "" && signature() !== clean;
   const unsaved = unsavedStates<PaymentState>(dirty);
   const wording = () => (!current ? `The payment you were writing is not saved` : current.status === "draft" ? "Your changes to the draft payment are not saved" : `The amounts you typed for payment ${current.number ?? ""} are not allocated`);
