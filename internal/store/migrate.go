@@ -88,6 +88,12 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	latest := all[len(all)-1].version
+	for v := range applied {
+		if v > latest {
+			return fmt.Errorf("these books were last opened by a newer FormLedger (their format is %d, this version knows up to %d); install that version or a later one to open them; nothing was changed", v, latest)
+		}
+	}
 	for _, m := range all {
 		if applied[m.version] {
 			continue

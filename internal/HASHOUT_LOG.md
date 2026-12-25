@@ -2191,3 +2191,11 @@ The session cookie is the same for every port of 127.0.0.1 and the set-up route 
 `encryption.json` was the only sign that a ledger is encrypted, and it is written after the database is swapped. A stop between the two left books that were taken for plain and never opened again. The first page of the file now decides: a plain SQLite file starts with its known 16 bytes, an encrypted one does not. When the mark is missing or cut off, `Remark` decrypts that one page with the key, looks for the same 16 bytes and only then writes the mark. SQLite is not used for the test, because opening a database with the wrong key could touch its journal. The mark goes through a temporary file that is synced and renamed; `userfile.Write` is not used, since its Windows access list would lock the mark when the books move to another account. The key, the plain copy and the encrypted file are synced before the swap.
 
 `EnsureHome` made a key whenever none was there, also for books that already had one, and the person was told to back up the useless one. With books that are encrypted it now stops with `ErrKeyMissing` and makes nothing. Key trouble ends with exit code 3, not 2: the desktop shell reads 2 as "another copy holds the data folder". The temporary file's address is escaped, because a `%` or `#` in the folder's name made the first encryption fail.
+
+### internal/store/migrate.go · migrate, newer books
+
+- refers-to: internal/store/migrate.go :: migrate
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Migrations only ever looked for versions that were missing, so an older FormLedger opened books of a newer one and wrote into tables whose rules it does not know. A version above the newest known one now stops the start before anything is applied. Versions up to 0.20.1 have no such check.
