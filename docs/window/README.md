@@ -8,7 +8,7 @@ The sidebar groups the screens: Selling, Buying, Stock, Ledger and Setup, with a
 
 ## Lists
 
-There is one list for each kind of document: quotes, sales orders, sales invoices, delivery notes, payments received, purchase orders, goods receipts, purchase invoices and payments made. Each shows the number, date, party, status and total, can be narrowed by status, and loads more rows on request, 100 at a time. The count beside the Load more button has a fixed width, so the button does not move when rows arrive. A draft that has no number yet reads "Draft". Open a row with a click or with Enter. A table that has a totals row has a fixed height and scrolls inside it; its rows keep their height and the totals row stays at the foot.
+There is one list for each kind of document: quotes, sales orders, sales invoices, delivery notes, payments received, purchase orders, goods receipts, purchase invoices and payments made. Each shows the number, date, party, status and total, can be narrowed by status, and loads more rows on request, 100 at a time (payments 200). On the payments lists the total at the foot reads "Total shown" until every row is there. The count beside the Load more button has a fixed width, so the button does not move when rows arrive. A draft that has no number yet reads "Draft". Open a row with a click or with Enter. A table that has a totals row has a fixed height and scrolls inside it; its rows keep their height and the totals row stays at the foot.
 
 ## The document form
 

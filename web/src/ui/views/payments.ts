@@ -1,5 +1,6 @@
-import { money, parseMoney, qty, today } from "../../engine/format";
+import { money, parseMoney, perCurrency, qty, today } from "../../engine/format";
 import { ApiError } from "../../engine/index";
+import { findById } from "../../engine/lookups";
 import {
   allocatePayment,
   cancelPayment,
@@ -9,8 +10,8 @@ import {
   getStockDoc,
   listAssetAccounts,
   listParties,
-  listPayments,
   openInvoices,
+  paymentPage,
   postPayment,
   remainder,
   stockAction,
@@ -44,8 +45,9 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
   for (const v of STATUSES) status.append(h("option", { attrs: { value: v }, text: v === "cancelled" ? "Canceled" : v ? v.charAt(0).toUpperCase() + v.slice(1) : "All" }));
   const add = h("button", { class: "btn btn--primary", attrs: { type: "button" }, text: dir === "in" ? "Receive payment" : "Make payment" });
   if (!ctx.can(f.draftPerm)) add.hidden = true;
-  const count = h("span", { class: "pay__count num" });
-  const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count);
+  const count = h("span", { class: "pay__count num", attrs: { "aria-live": "polite" } });
+  const more = h("button", { class: "btn btn--quiet", attrs: { type: "button", disabled: "" }, text: "Load more" });
+  const bar = h("div", { class: "bar pay__bar" }, h("label", { class: "pay__filter", text: "Status", attrs: { for: statusId } }), status, h("span", { class: "bar__grow" }), count, more);
   head.append(add);
   mountExport(head, { name: dir === "in" ? "payments-in" : "payments-out", params: () => (status.value ? { status: status.value } : {}), can: () => ctx.can("reports.read") });
   const tableHost = h("div", { class: "pay__table" });
@@ -69,23 +71,39 @@ function mountList(dir: PayDir, host: HTMLElement, ctx: ViewContext, head: HTMLE
     onOpen: (p) => ctx.go(form, { id: p.id }),
   });
   let seq = 0;
-  const load = async () => {
+  let cursor = "";
+  let shown: Payment[] = [];
+  const writeTotal = () => {
+    const sums = new Map<string, number>();
+    for (const p of shown) if (p.status !== "cancelled") sums.set(p.currency, (sums.get(p.currency) ?? 0) + p.amount);
+    const label = cursor ? "Total shown" : "Total";
+    if (sums.size > 1) table.setFoot({ number: label, party: perCurrency([...sums].map(([currency, value]) => ({ currency, value }))) });
+    else table.setFoot({ number: label, amount: money([...sums.values()][0] ?? 0) });
+    setText(count, `${shown.length} ${cursor ? "shown" : shown.length === 1 ? "payment" : "payments"}`);
+  };
+  const load = async (append = false) => {
     const mine = ++seq;
     table.setBusy(true);
+    more.disabled = true;
     try {
-      const rows = await listPayments(ctx.api, f, status.value);
+      const page = await paymentPage(ctx.api, f, status.value, append ? cursor : "");
       if (mine !== seq) return;
-      table.setRows(rows);
+      if (append) for (const p of page.rows) table.patchRow(p);
+      else table.setRows(page.rows);
+      shown = append ? [...shown, ...page.rows] : page.rows;
+      cursor = page.next;
       table.setError("");
-      const total = rows.filter((p) => p.status !== "cancelled").reduce((a, p) => a + p.amount, 0);
-      table.setFoot({ number: "Total", amount: money(total) });
-      setText(count, `${rows.length} ${rows.length === 1 ? "payment" : "payments"}`);
+      writeTotal();
     } catch (e) {
       if (mine === seq) table.setError(e instanceof Error ? e.message : String(e));
     } finally {
-      if (mine === seq) table.setBusy(false);
+      if (mine === seq) {
+        table.setBusy(false);
+        more.disabled = !cursor;
+      }
     }
   };
+  more.addEventListener("click", () => void load(true));
   status.addEventListener("change", () => {
     ctx.go(dir === "in" ? "payments-in" : "payments-out", status.value ? { status: status.value } : {});
   });
@@ -439,6 +457,10 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     try {
       await ready;
       const p = id ? await getPayment(ctx.api, f, id) : null;
+      if (p && !parties.has(p.party)) {
+        const e = await findById(ctx.api, f.partyKey, p.partyId);
+        if (e) parties.set(p.party, { id: e.id, code: e.code, name: e.name, currency: p.currency });
+      }
       if (mine !== seq) return;
       fill(p);
       await loadInvoices(p);

@@ -1235,3 +1235,11 @@ The server dates what it is given no date for with the US Eastern day, which is 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The server answers `totals` per currency and drops the single totals when there are several. With one currency every screen looks as it did. With more, a section gets one total row per currency (the first row is reused, the rest come and go with the data), amounts carry their code, and the fixed-height result strip and the Home tiles write the figures in a smaller size in the space they already have. The trial balance names the currency after the account instead of gaining a column. `balanceLine` and `tieLine` had no caller and read the single totals; they are removed.
+
+### web/src/engine/payments.ts · paymentPage, listPayments
+
+- refers-to: web/src/engine/payments.ts :: paymentPage, listPayments, itemCodes; web/src/ui/views/payments.ts :: mountList, open; web/src/engine/doclists.ts :: customers, DOC_LISTS; web/src/engine/lookups.ts :: lookup, forget, findById
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Each loader read one page and ignored the cursor the route answers. The payments list pages by 200, not by 100 as the document lists do, so a company with fewer payments than that keeps a total over all of them; while rows are missing the total is labelled "Total shown". `listPayments` still answers everything, for the agents' command that reports the full count. Customer names and item codes come from `lookup`, which reads every page, in place of two private caches of one page each; an id it does not know drops the cache once. A saved payment whose party is past the first page finds it the same way.

@@ -1,5 +1,6 @@
 import { cancelDay } from "./format";
 import type { Api } from "./index";
+import { forget, lookup } from "./lookups";
 
 export type PayDir = "in" | "out";
 
@@ -129,11 +130,28 @@ function toPayment(f: PayFamily, r: Raw): Payment {
 
 const enc = encodeURIComponent;
 
-export async function listPayments(api: Api, f: PayFamily, status = ""): Promise<Payment[]> {
+export interface PaymentPage {
+  rows: Payment[];
+  next: string;
+}
+
+export async function paymentPage(api: Api, f: PayFamily, status = "", cursor = ""): Promise<PaymentPage> {
   const q = new URLSearchParams({ limit: "200" });
   if (status) q.set("status", status);
-  const out = await api.call<{ payments: Raw[] | null }>("GET", `${f.base}?${q}`);
-  return (out.payments ?? []).map((r) => toPayment(f, r));
+  if (cursor) q.set("cursor", cursor);
+  const out = await api.call<{ payments: Raw[] | null; nextCursor?: string }>("GET", `${f.base}?${q}`);
+  return { rows: (out.payments ?? []).map((r) => toPayment(f, r)), next: out.nextCursor ?? "" };
+}
+
+export async function listPayments(api: Api, f: PayFamily, status = ""): Promise<Payment[]> {
+  const rows: Payment[] = [];
+  let next = "";
+  do {
+    const page = await paymentPage(api, f, status, next);
+    rows.push(...page.rows);
+    next = page.next;
+  } while (next);
+  return rows;
 }
 
 export async function getPayment(api: Api, f: PayFamily, id: string): Promise<Payment> {
@@ -228,17 +246,9 @@ function warehouses(api: Api): Promise<Map<string, string>> {
   return warehouseNames;
 }
 
-let itemCodeMap: Promise<Map<string, string>> | null = null;
-
-function itemCodes(api: Api): Promise<Map<string, string>> {
-  itemCodeMap ??= api
-    .call<{ items: Raw[] | null }>("GET", "/api/items?limit=500")
-    .then((out) => new Map((out.items ?? []).map((i) => [s(i.id), s(i.code)])))
-    .catch(() => {
-      itemCodeMap = null;
-      return new Map<string, string>();
-    });
-  return itemCodeMap;
+async function itemCodes(api: Api): Promise<Map<string, string>> {
+  const list = await lookup(api, "item").catch(() => []);
+  return new Map(list.map((i) => [i.id, i.code]));
 }
 
 export async function getStockDoc(api: Api, kind: StockKind, id: string): Promise<StockDoc> {
@@ -264,8 +274,13 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       })),
     };
   }
-  const [r, names, codes] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api), itemCodes(api)]);
+  const [r, names, known] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api), itemCodes(api)]);
   const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
+  let codes = known;
+  if (lines.some((l) => !codes.has(s(l.itemId)))) {
+    forget("item");
+    codes = await itemCodes(api);
+  }
   const who = await api.call<Raw>("GET", `/api/customers/${enc(s(r.customerId))}`).catch(() => ({}) as Raw);
   return {
     id: s(r.id),
