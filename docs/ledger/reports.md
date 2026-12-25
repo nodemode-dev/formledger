@@ -58,6 +58,5 @@ The reversal is dated after 2026-03-31, so it is not in this answer; asked for w
 
 ## Not yet
 
-- No profit and loss, balance sheet or ageing; those are later phases.
 - The checks in `verify` have only been seen passing; nobody has damaged a ledger to watch them fail.
 - The roll-up rows of `groups=1` have not been exercised with group accounts that have children with movement.

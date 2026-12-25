@@ -7,12 +7,12 @@ FormLedger is a local-first business app and the system of record for a small co
 How to read an entry:
 
 - The id is stable. A behavior that is dropped keeps its id retired; ids are never reused.
-- "v1: matched" means version 1 commits to the behavior. "v1: not matched" means it is out of scope.
+- "v1: matched" means version 1 commits to the behavior and the app does it. "v1: matched in part" names what is missing. "v1: planned, not built" means version 1 commits to it and the app does not do it yet. "v1: not matched" means it is out of scope.
 - The phase is the DEV_PLAN phase that delivers it.
 - Sources follow the verified-sourcing rule: each key claim names at least two independent approved sources, or carries an explicit single-source note. Source short names are expanded in Sources Used at the end. Where a behavior states a FormLedger design choice (a default, a limit) rather than a general accounting fact, the entry says so; the sources then back the underlying practice, not the choice.
 - Worked numbers in this file are FormLedger's own arithmetic on a sourced method.
 
-There are 64 matched behaviors and 9 not-matched items. Of the 64, 56 rest fully on two or more independent sources, 7 are flagged as single-source, and 1 (B-AUDIT-01) has a two-source main claim with a single-source part.
+There are 64 behaviors that version 1 commits to and 9 not-matched items. Of the 64, 48 are matched, 12 are matched in part (B-DOC-06, B-SELL-01, B-SELL-09, B-SELL-11, B-BUY-01, B-BUY-02, B-BUY-07, B-STOCK-07, B-ROLE-01, B-ROLE-03, B-AUDIT-01, B-AUDIT-02) and 4 are planned and not built (B-PERIOD-05, B-SELL-03, B-BUY-04, B-STOCK-09). As to sources, 56 of the 64 rest fully on two or more independent sources, 7 are flagged as single-source, and 1 (B-AUDIT-01) has a two-source main claim with a single-source part.
 
 ## 1. Double entry (ledger core)
 
@@ -111,7 +111,7 @@ v1: matched · Phase 4
 
 Amending a cancelled document creates a new draft with the same content and a reference to the document it amends. The original stays cancelled. The amended document gets its own new number when it is created.
 
-v1: matched · Phase 4
+v1: matched in part · Phase 4 · quotes, sales orders and purchase orders can be amended ([quotes and orders](selling/quotes-orders.md)), and the number comes when the amendment is confirmed. Not built: amending a cancelled invoice, payment, receipt, delivery note or journal entry
 
 [Source: Frappe ERPNext, Journal Entry (correct a submitted entry through the permitted cancellation and amendment process); corroborated by Business Central help, Correct or cancel unpaid sales invoices (correcting creates a new invoice with the same information and marks the original Canceled)]
 
@@ -188,7 +188,7 @@ v1: matched · Phase 4
 
 Closing a fiscal year writes a balanced closing entry that brings every income and expense account to zero for the new year and moves the net profit or loss into an equity account. The balance sheet totals do not change.
 
-v1: matched · Phase 4
+v1: planned, not built · Phase 4 · see [fiscal years and periods](ledger/periods.md); until then the balance sheet shows the result as its own line ([statements](ledger/statements.md))
 
 [Source: OpenStax section 2.2 (net income or loss becomes owner's capital); corroborated by Frappe ERPNext, Accounting Period (a Period Closing Voucher handles profit and loss)]
 
@@ -225,7 +225,7 @@ v1: matched · Phase 4
 
 A sales order can be made from a quote, a delivery from a sales order, a sales invoice from a sales order or a delivery, and a payment received from an invoice. Each made document records the document it came from, and the source shows what has been made from it.
 
-v1: matched · Phase 5
+v1: matched in part · Phase 5 · not built: a sales invoice made from a delivery; it is made from the order ([sales invoices](selling/invoices.md))
 
 [Source: Business Central help, Make sales quotes (the order or invoice shows the ID of the quote it was made from); corroborated by Frappe ERPNext, Sales Invoice (create the invoice from a submitted sales order or a delivery note)]
 
@@ -241,7 +241,7 @@ v1: matched · Phase 5
 
 A sales order can be delivered in parts. The order shows the delivered quantity per line and stays open until every line is fully delivered or closed.
 
-v1: matched · Phase 5
+v1: planned, not built · Phase 5 · a delivery note covers its order in full ([delivery notes](stock/delivery.md))
 
 [Source: Business Central help, Sell products (Qty. to Ship for part of the order quantity); corroborated by Frappe ERPNext, Delivery Note (unshipped items carry over from the order)]
 
@@ -289,7 +289,7 @@ v1: matched · Phase 5
 
 An invoice that has received some but not all of its total shows the status partly paid and the remaining outstanding amount. It shows paid when the outstanding amount reaches zero.
 
-v1: matched · Phase 5
+v1: matched in part · Phase 5 · the outstanding amount is kept and shown ([sales invoices](selling/invoices.md)). Not built: the words partly paid and paid; such an invoice shows as posted
 
 [Source: Frappe ERPNext, Sales Invoice (Partly Paid until the outstanding amount is cleared, then Paid); corroborated by Business Central help, Reconcile customer payments manually (partial payments can be applied; fully applied entries are closed)]
 
@@ -306,7 +306,7 @@ Note: This claim is supported by a single source and could not be independently 
 
 The receivables ageing report shows, as of a chosen date, each customer's outstanding amounts grouped into age buckets of a chosen length, aged by due date or by posting date as the user chooses.
 
-v1: matched · Phase 5
+v1: matched in part · Phase 5 · not built: choosing the length of the buckets; they are fixed at 30 days ([receivables](selling/receivables.md))
 
 [Source: Frappe ERPNext, Accounts Receivable (outstanding grouped by a configured number of days; ageing based on Due Date or Posting Date); corroborated by OpenStax section 9.2 (receivables organised into categories by length of time outstanding)]
 
@@ -316,7 +316,7 @@ v1: matched · Phase 5
 
 A goods receipt can be made from a purchase order, a purchase invoice from a goods receipt or a purchase order, and a payment made from a purchase invoice. Each made document records its source.
 
-v1: matched · Phase 6
+v1: matched in part · Phase 6 · not built: a purchase invoice made from a goods receipt; it is made from the order ([purchase invoices](buying/invoices.md))
 
 [Source: Frappe ERPNext, Purchase Receipt (a receipt is made from a submitted purchase order; a purchase invoice is made from the receipt); corroborated by Business Central help, Record purchases (a purchase order is posted as a receipt and an invoice)]
 
@@ -324,7 +324,7 @@ v1: matched · Phase 6
 
 Posting a goods receipt writes stock ledger entries that raise the quantity on hand in the receiving warehouse. A purchase order can be received in parts and shows the received quantity per line.
 
-v1: matched · Phase 6
+v1: matched in part · Phase 6 · not built: receiving an order in parts; a goods receipt covers its order in full ([orders and receipts](buying/orders-receipts.md))
 
 [Source: Frappe ERPNext, Purchase Receipt (a Stock Ledger Entry for the accepted quantity in the accepted warehouse); corroborated by Business Central help, Record purchases (Qty. to Receive and Qty. Received for partial receipts)]
 
@@ -340,7 +340,7 @@ v1: matched · Phase 6
 
 A purchase invoice made from a purchase order cannot bill goods that have not been received on that order.
 
-v1: matched · Phase 6
+v1: planned, not built · Phase 6 · an invoice may be posted before the receipt ([purchase invoices](buying/invoices.md))
 
 [Source: Business Central help, Record purchases ("before you can invoice, you must record a receipt"); corroborated by Frappe ERPNext, Purchase Receipt (the purchase invoice is made from the receipt)]
 
@@ -364,7 +364,7 @@ v1: matched · Phase 6
 
 The payables ageing report shows, as of a chosen date, each supplier's outstanding amounts grouped into age buckets of a chosen length.
 
-v1: matched · Phase 6
+v1: matched in part · Phase 6 · not built: choosing the length of the buckets; they are fixed at 30 days ([payables](buying/payables.md))
 
 [Source: Business Central help, Aged Accounts Payable report (periods of equal length as of a specified date; outstanding balance per period); corroborated by Frappe ERPNext, Accounts Receivable (the same report family; "Accounts Receivable and Accounts Payable are built from the Payment Ledger")]
 
@@ -429,7 +429,7 @@ v1: matched · Phase 6
 
 A posting that would take an item's on-hand quantity in a warehouse below zero is refused, and the message names the item, the warehouse and the shortfall. An administrator can allow negative stock for a named item; it is off by default.
 
-v1: matched · Phase 6
+v1: matched in part · Phase 6 · not built: allowing it for one item; the setting is one switch for the company ([stock ledger](stock/ledger.md))
 
 [Source: Business Central help (Dynamics NAV 2013 R2), Prevent Negative Inventory field ("Specifies if you can post transactions that will bring inventory levels below zero"); corroborated by Frappe ERPNext, Stock Settings (Allow Negative Stock can be set globally or per item)]
 The sources show that both refusing and allowing are recognized settings. Refusing by default is a FormLedger design choice.
@@ -446,7 +446,7 @@ v1: matched · Phase 6
 
 A stock adjustment document sets a counted quantity for an item in a warehouse. Posting it writes the stock ledger difference and a balancing general ledger entry, so B-STOCK-06 still holds.
 
-v1: matched · Phase 6
+v1: planned, not built · Phase 6 · stock moves only through goods receipts and delivery notes ([stock ledger](stock/ledger.md))
 
 [Source: Frappe ERPNext, Stock Ledger (Stock Reconciliation generates stock ledger entries); corroborated by Business Central help, Reconciliation with the general ledger (negative adjustments are recorded in item ledger and value entries and posted to the inventory accounts)]
 
@@ -456,7 +456,7 @@ v1: matched · Phase 6
 
 Every user holds one or more roles, and a user may do exactly what the union of their roles allows. A user with no role can do nothing.
 
-v1: matched · Phase 3
+v1: matched in part · Phase 3 · not built: several roles for one user; each user has exactly one ([roles](ROLES.md))
 
 [Source: Frappe ERPNext, Role based permissions (a user can hold several roles at once); corroborated by Business Central help, Assign permissions (all users must be assigned one or more permission sets before they can access the system)]
 
@@ -472,7 +472,7 @@ v1: matched · Phase 3
 
 A clerk role can create and edit drafts but cannot post, cancel or amend. A poster role can post, cancel and amend. Opening or closing periods and managing users are further separate rights.
 
-v1: matched · Phase 3
+v1: matched in part · Phase 3 · quotes and orders carry no ledger lines, so a drafting role may also confirm, cancel and amend them. Not built: a separate right for periods; locking and unlocking goes with posting to the ledger ([roles](ROLES.md))
 
 [Source: Frappe ERPNext, Role based permissions (permissions apply at creation, saving, submission, cancellation and amendment, and submit and cancel are granted to some roles only); corroborated by Business Central help, Assign permissions (insert and modify can be limited to indirect use through posting)]
 
@@ -480,7 +480,7 @@ v1: matched · Phase 3
 
 Every create, edit, post, cancel and amend, and every change to roles, periods and settings, is recorded with the user, the date and time, the document or record, the action, and for edits the old and new values. Audit records can be read by permitted roles but cannot be edited or deleted by anyone.
 
-v1: matched · Phase 3
+v1: matched in part · Phase 3 · not built: the old values of an edited draft; its row holds the new totals ([roles](ROLES.md)). Edits of customers, suppliers, items, tax rates, warehouses, accounts and settings do keep both
 
 [Source: Business Central help, Change log (User ID, Date and Time, Old Value, New Value, Type of Change); corroborated by Frappe ERPNext, Document Versioning (the changes made, the time of change and the person responsible)]
 The rule that audit records cannot be edited or deleted is a FormLedger design commitment; the single-source note below applies to it.
@@ -490,7 +490,7 @@ Note: That part is supported by a single source (IRS Rev. Proc. 98-25, which req
 
 From any money or stock ledger line a user can open the document that wrote it, and from any posted document a user can list every ledger line it wrote, including reversal lines.
 
-v1: matched · Phase 3
+v1: matched in part · Phase 3 · a stock move names its document, a document names its journal entry, and the entry's memo names the document's number ([sales invoices](selling/invoices.md)). Not built: opening the document from a ledger line in the window
 
 [Source: IRS Rev. Proc. 98-25 section 5 (records must carry enough transaction-level detail that the underlying source documents can be identified); corroborated by Business Central help, Correct or cancel unpaid sales invoices (the corrective document is kept for the audit trail and linked from the original)]
 

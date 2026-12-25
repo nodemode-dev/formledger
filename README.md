@@ -213,7 +213,7 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 | `FORMLEDGER_KEY_HOME` | Folder where the server makes and keeps its own key (`formledger.key`) when no key file is given. The desktop app sets it to its app data folder. Losing that key loses the books: back it up (`docs/ENCRYPTION.md`) |
 
 > [!IMPORTANT]
-> **Status:** built and released for macOS, Windows and Linux. The ledger, selling, buying and stock have screens in the window and work from the command line and over the server's routes; see [`CHANGELOG.md`](CHANGELOG.md) for what each release adds.
+> **Status:** built and released for macOS, Windows and Linux. Selling, buying, stock, the chart of accounts, fiscal years, period locks and the reports have screens in the window and work from the command line and over the server's routes; journal entries are written from the command line and the routes only. [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md) marks what is planned and not built, such as year-end closing, part deliveries and stock adjustments; see [`CHANGELOG.md`](CHANGELOG.md) for what each release adds.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
