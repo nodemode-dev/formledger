@@ -1,6 +1,7 @@
 import type { ConsentChoice, ConsentRequest } from "../dock/adapter";
 import type { Engine } from "../engine";
 import { registerAgentCommands } from "../engine/agent";
+import { forget } from "../engine/lookups";
 import { WINDOW_ID } from "../engine/session";
 import { shellEntries } from "./menus";
 import { dockShown, setDockShown } from "./prefs";
@@ -104,7 +105,10 @@ export function mountAgentBridge(engine: Engine): void {
   engine.state.watch("me", () => push());
   engine.state.watch("route", () => push());
 
-  const live = (detail: unknown) => document.dispatchEvent(new CustomEvent("formledger:live", { detail }));
+  const live = (detail: unknown) => {
+    forget();
+    document.dispatchEvent(new CustomEvent("formledger:live", { detail }));
+  };
 
   const run = async (job: string, id: string, params: Record<string, unknown>) => {
     const c = engine.commands.get(id);
@@ -124,6 +128,7 @@ export function mountAgentBridge(engine: Engine): void {
     const es = new EventSource("/api/live?window=1");
     source = es;
     es.addEventListener("hello", () => {
+      forget();
       sent = "";
       push();
     });

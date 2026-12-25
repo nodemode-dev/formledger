@@ -176,9 +176,9 @@ export async function cancelPayment(api: Api, f: PayFamily, id: string): Promise
 }
 
 export async function listAssetAccounts(api: Api): Promise<Account[]> {
-  const out = await api.call<{ accounts: Raw[] | null }>("GET", "/api/accounts");
-  return (out.accounts ?? [])
-    .map((r) => ({ id: s(r.id), code: s(r.code), name: s(r.name), type: s(r.type), isGroup: r.isGroup === true, active: r.active !== false }))
+  const list = await lookup(api, "account");
+  return list
+    .map(({ record: r }) => ({ id: s(r.id), code: s(r.code), name: s(r.name), type: s(r.type), isGroup: r.isGroup === true, active: r.active !== false }))
     .filter((a) => a.type === "asset" && !a.isGroup && a.active);
 }
 

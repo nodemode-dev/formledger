@@ -156,14 +156,15 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => partyPicked() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
   const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (l) => (l.account ? (accountNames.get(l.account) ?? l.account) : defaultAccount) });
-  void lookup(ctx.api, "account")
-    .then((list) => {
-      for (const e of list) accountNames.set(e.code, `${e.code} ${e.name}`);
-      const a = list.find((e) => e.code === defaultCode && e.active);
-      defaultAccount = a ? `${a.code} ${a.name}` : "";
-      grid.refreshHints();
-    })
-    .catch(() => undefined);
+  const nameAccounts = () =>
+    void lookup(ctx.api, "account")
+      .then((list) => {
+        for (const e of list) accountNames.set(e.code, `${e.code} ${e.name}`);
+        const a = list.find((e) => e.code === defaultCode && e.active);
+        defaultAccount = a ? `${a.code} ${a.name}` : "";
+        grid.refreshHints();
+      })
+      .catch(() => undefined);
 
   const setError = (message: string) => setText(errorLine, message);
 
@@ -488,6 +489,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   };
 
   const show = (params: URLSearchParams) => {
+    nameAccounts();
     const id = params.get("id");
     const tpl = params.get("template");
     if (!id && tpl) {

@@ -39,6 +39,19 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
+export function syncOptions(select: HTMLSelectElement, list: { value: string; text: string }[]): void {
+  const old = new Map([...select.options].filter((o) => o.value).map((o) => [o.value, o]));
+  let at: Element | null = [...old.values()][0] ?? null;
+  for (const item of list) {
+    const o = old.get(item.value) ?? h("option", { attrs: { value: item.value } });
+    old.delete(item.value);
+    setText(o, item.text);
+    if (o === at) at = at.nextElementSibling;
+    else select.insertBefore(o, at);
+  }
+  for (const [value, o] of old) if (value !== select.value) o.remove();
+}
+
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;

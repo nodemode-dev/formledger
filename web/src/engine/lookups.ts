@@ -73,8 +73,11 @@ export function forget(kind?: LookupKind): void {
 }
 
 export async function findById(api: Api, kind: LookupKind, id: string): Promise<LookupEntry | null> {
-  const list = await lookup(api, kind);
-  return list.find((e) => e.id === id) ?? null;
+  const held = lookup(api, kind);
+  const hit = (await held).find((e) => e.id === id);
+  if (hit) return hit;
+  if (cache.get(kind) === held) cache.delete(kind);
+  return (await lookup(api, kind)).find((e) => e.id === id) ?? null;
 }
 
 export function filterEntries(list: LookupEntry[], text: string, limit: number): LookupEntry[] {

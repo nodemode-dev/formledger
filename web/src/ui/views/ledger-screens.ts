@@ -1,7 +1,7 @@
 import { ApiError } from "../../engine/session";
 import { amount, loadAccounts, loadAgeing, loadLedger, loadStock, loadTrial, type AgeingRow, type LedgerLine, type StockRow, type TrialRow } from "../../engine/ledger-screens";
 import { perCurrency, qty, today } from "../../engine/format";
-import { h, setAttr, setText } from "../dom";
+import { h, setAttr, setText, syncOptions } from "../dom";
 import type { ViewContext, ViewDef, ViewGroup } from "../views";
 import { mountTable, type Column, type TableHandle } from "../parts/table";
 import { mountExport } from "../parts/exportbtn";
@@ -126,6 +126,7 @@ function trialScreen(): ViewDef {
 
 function ledgerScreen(): ViewDef {
   let reload = () => {};
+  let syncAccounts = () => {};
   return {
     id: "general-ledger",
     title: "General ledger",
@@ -167,13 +168,13 @@ function ledgerScreen(): ViewDef {
           return `${l.totalLines} lines${l.totalLines > l.lines.length ? `, first ${l.lines.length} shown` : ""}`;
         });
       };
-      void loadAccounts(ctx.api)
-        .then((list) => {
-          for (const a of list) account.el.append(h("option", { text: `${a.code}  ${a.name}`, attrs: { value: a.code } }));
-        })
-        .catch((e) => table.setError(e instanceof ApiError ? e.message : "The accounts could not be read."));
+      syncAccounts = () =>
+        void loadAccounts(ctx.api)
+          .then((list) => syncOptions(account.el as HTMLSelectElement, list.map((a) => ({ value: a.code, text: `${a.code}  ${a.name}` }))))
+          .catch((e) => table.setError(e instanceof ApiError ? e.message : "The accounts could not be read."));
     },
     show() {
+      syncAccounts();
       reload();
     },
   };

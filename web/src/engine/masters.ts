@@ -1,4 +1,5 @@
 import type { Api } from "./index";
+import { forget, type LookupKind } from "./lookups";
 import { minorUnits, money, moneySample, parseMoney, percent } from "./format";
 
 export type Row = Record<string, unknown>;
@@ -312,10 +313,16 @@ export async function cashSummary(api: Api): Promise<string> {
   return `${list.length} ${list.length === 1 ? "account" : "accounts"}: ${list.map((a) => a.code).join(", ")}`;
 }
 
-export function create(api: Api, m: Master, body: Row): Promise<Row> {
-  return api.call<Row>("POST", m.path, body);
+const LOOKUP: Record<string, LookupKind> = { customers: "customer", suppliers: "supplier", items: "item", "tax-rates": "tax-rate", warehouses: "warehouse", accounts: "account" };
+
+export async function create(api: Api, m: Master, body: Row): Promise<Row> {
+  const row = await api.call<Row>("POST", m.path, body);
+  forget(LOOKUP[m.id]);
+  return row;
 }
 
-export function update(api: Api, m: Master, id: string, body: Row): Promise<Row> {
-  return api.call<Row>("PATCH", `${m.path}/${id}`, body);
+export async function update(api: Api, m: Master, id: string, body: Row): Promise<Row> {
+  const row = await api.call<Row>("PATCH", `${m.path}/${id}`, body);
+  forget(LOOKUP[m.id]);
+  return row;
 }

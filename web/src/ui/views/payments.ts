@@ -24,7 +24,7 @@ import {
   type Payment,
   type PaymentDraft,
 } from "../../engine/payments";
-import { delayedIndicator, h, setAttr, setText } from "../dom";
+import { delayedIndicator, h, setAttr, setText, syncOptions } from "../dom";
 import { mountExport } from "../parts/exportbtn";
 import { mountPicker } from "../parts/picker";
 import { emptyBlock, mountTable, statusTone } from "../parts/table";
@@ -358,6 +358,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     current = p;
     date.value = p?.date ?? today();
     amount.value = p ? money(p.amount, minorUnits(p.currency)) : "";
+    if (p?.account && ![...account.options].some((o) => o.value === p.account)) account.append(h("option", { attrs: { value: p.account }, text: p.account }));
     account.value = p?.account ?? "";
     memo.value = p?.memo ?? "";
     for (const r of rows.values()) r.input.value = "";
@@ -445,16 +446,13 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     void loadInvoices(current);
   }
 
-  const ready = (async () => {
-    const accts = await listAssetAccounts(ctx.api);
-    for (const a of accts) account.append(h("option", { attrs: { value: a.code }, text: `${a.code} ${a.name}` }));
-  })().catch(fail);
+  const syncAccounts = async () => syncOptions(account, (await listAssetAccounts(ctx.api)).map((a) => ({ value: a.code, text: `${a.code} ${a.name}` })));
 
   const open = async (id: string | null) => {
     const mine = ++seq;
     busy(true);
     try {
-      await ready;
+      await syncAccounts().catch(fail);
       const p = id ? await getPayment(ctx.api, f, id) : null;
       if (mine !== seq) return;
       await party.setById(p?.partyId ?? "");
