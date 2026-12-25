@@ -1,4 +1,4 @@
-import { minorUnits, money, parseMoney, parseQty, qty } from "../../engine/format";
+import { minorUnits, money, moneySample, parseMoney, parseQty, qtyInput } from "../../engine/format";
 import { h, setAttr, setText } from "../dom";
 import type { ViewContext } from "../views";
 import { mountPicker, type PickerHandle } from "./picker";
@@ -43,6 +43,7 @@ export interface LineGridHandle {
   refreshHints(): void;
   setCurrency(code: string): void;
   flagMissing(): number[];
+  flagUnread(): number[];
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -207,6 +208,30 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
     return out;
   }
 
+  function unread(r: Row): string {
+    if (idle(r)) return "";
+    if (r.qty.classList.contains("is-invalid")) return "The quantity cannot be read: write it like 1.5, above zero";
+    if (r.price.classList.contains("is-invalid")) return `The price cannot be read: write it like ${moneySample(places)}`;
+    return "";
+  }
+
+  function flagRow(r: Row): boolean {
+    const why = unread(r);
+    if (why) setText(r.error, why);
+    else if (r.el.classList.contains("has-unread") || r.el.classList.contains("has-error")) setText(r.error, "");
+    r.el.classList.toggle("has-unread", Boolean(why));
+    r.el.classList.remove("has-error");
+    return Boolean(why);
+  }
+
+  function flagUnread(): number[] {
+    const out: number[] = [];
+    rows.forEach((r, i) => {
+      if (flagRow(r)) out.push(i + 1);
+    });
+    return out;
+  }
+
   function writeHint(r: Row): void {
     const label = r.line.itemId || !o.accountFor ? "" : o.accountFor(r.line.description.trim());
     const text = r.line.description.trim();
@@ -219,10 +244,10 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
   function writeLine(r: Row, l: GridLine): void {
     r.line = { ...l };
     r.touched = false;
-    r.el.classList.remove("needs-item");
+    r.el.classList.remove("needs-item", "has-unread", "has-error");
     if (r.desc.value !== l.description) r.desc.value = l.description;
     writeHint(r);
-    const q = qty(l.qtyMilli);
+    const q = qtyInput(l.qtyMilli);
     if (r.qty.value !== q) r.qty.value = q;
     const p = fmt(l.unitPrice);
     if (r.price.value !== p) r.price.value = p;
@@ -310,6 +335,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
             r.line.unitPrice = rec.salePrice;
             price.value = fmt(rec.salePrice);
             price.classList.remove("is-invalid");
+            if (r.el.classList.contains("has-unread")) flagRow(r);
           }
           if (typeof rec.taxRateId === "string" && rec.taxRateId) {
             r.line.taxRateId = rec.taxRateId;
@@ -341,19 +367,21 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       const v = parseQty(qtyIn.value);
       const ok = v !== null && v > 0;
       qtyIn.classList.toggle("is-invalid", !ok);
+      if (r.el.classList.contains("has-unread")) flagRow(r);
       if (ok && v !== r.line.qtyMilli) {
         r.line.qtyMilli = v;
         emit();
       }
     });
     qtyIn.addEventListener("blur", () => {
-      if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qty(r.line.qtyMilli);
+      if (!qtyIn.classList.contains("is-invalid")) qtyIn.value = qtyInput(r.line.qtyMilli);
     });
     price.addEventListener("input", () => {
       r.touched = price.value.trim() !== "";
       const v = parseMoney(price.value, places);
       const ok = v !== null && v >= 0;
       price.classList.toggle("is-invalid", !ok);
+      if (r.el.classList.contains("has-unread")) flagRow(r);
       if (ok && v !== r.line.unitPrice) {
         r.line.unitPrice = v;
         emit();
@@ -414,7 +442,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       const b = rows[j + 1] as Row;
       writeLine(a, b.line);
       a.touched = b.touched;
-      a.el.classList.toggle("needs-item", b.el.classList.contains("needs-item"));
+      for (const c of ["needs-item", "has-unread", "has-error"]) a.el.classList.toggle(c, b.el.classList.contains(c));
       put(a.error, b.error.textContent ?? "");
       a.qty.value = b.qty.value;
       a.price.value = b.price.value;
@@ -483,6 +511,7 @@ export function mountLineGrid(host: HTMLElement, ctx: ViewContext, o: LineGridOp
       for (const r of rows) writeHint(r);
     },
     flagMissing,
+    flagUnread,
     setCurrency: (code) => {
       if (code === currency) return;
       currency = code;

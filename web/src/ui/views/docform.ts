@@ -288,10 +288,17 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     }
   };
 
+  const unreadLines = (): string => {
+    const bad = grid.flagUnread();
+    return bad.length ? `${bad.length === 1 ? "Line" : "Lines"} ${bad.join(", ")} ${bad.length === 1 ? "has" : "have"} a quantity or price that cannot be read.` : "";
+  };
+
   const save = async (): Promise<Doc> => {
     const wasNew = !doc;
     const missing = grid.flagMissing();
     if (missing.length) throw new Error(`${missing.length === 1 ? "Line" : "Lines"} ${missing.join(", ")} ${missing.length === 1 ? "needs" : "need"} an item. Pick an item or remove the line.`);
+    const unread = unreadLines();
+    if (unread) throw new Error(`${unread} Nothing was saved.`);
     const saved = await saveDraft(ctx.api, spec, doc?.id ?? null, draft());
     await fill(saved);
     if (wasNew) ctx.go(spec.view, { id: saved.id });
@@ -336,6 +343,11 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     const name = tplName.value.trim();
     if (!name) {
       tplName.focus();
+      return;
+    }
+    const unread = unreadLines();
+    if (unread) {
+      toast({ id: "template", tone: "danger", message: `${unread} The template was not saved.` });
       return;
     }
     const d = draft();

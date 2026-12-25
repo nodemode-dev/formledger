@@ -18,8 +18,13 @@ export function perCurrency(list: { currency: string; value: number }[]): string
   return list.map((a) => `${money(a.value, minorUnits(a.currency))} ${a.currency}`).join(" · ");
 }
 
+const GROUPED = /^-?[1-9]\d{0,2}(?:(?:,\d{3})+|(?:\s\d{3})+)(?:\.\d*)?$/;
+const ONE_COMMA = /^-?\d+,\d{3}$/;
+
 export function parseMoney(text: string, places = 2): number | null {
-  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text.replace(/[,\s]/g, ""));
+  const t = text.trim();
+  if (/[,\s]/.test(t) && (!GROUPED.test(t) || (places > 2 && ONE_COMMA.test(t)))) return null;
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(t.replace(/[,\s]/g, ""));
   if (!m || (!m[2] && !m[3])) return null;
   const frac = (m[3] ?? "").padEnd(places, "0");
   if (frac.length > places) return null;
@@ -37,6 +42,14 @@ export function qty(milli: number): string {
 
 export function parseQty(text: string): number | null {
   return parseMoney(text, 3);
+}
+
+export function qtyInput(milli: number): string {
+  return qty(milli).replace(/,/g, "");
+}
+
+export function moneySample(places = 2): string {
+  return places ? `1234.${"56".padEnd(places, "0")}` : "1234";
 }
 
 export function percent(basisPoints: number): string {

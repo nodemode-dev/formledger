@@ -1243,3 +1243,11 @@ The server answers `totals` per currency and drops the single totals when there 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Each loader read one page and ignored the cursor the route answers. The payments list pages by 200, not by 100 as the document lists do, so a company with fewer payments than that keeps a total over all of them; while rows are missing the total is labelled "Total shown". `listPayments` still answers everything, for the agents' command that reports the full count. Customer names and item codes come from `lookup`, which reads every page, in place of two private caches of one page each; an id it does not know drops the cache once. A saved payment whose party is past the first page finds it the same way.
+
+### web/src/engine/format.ts, web/src/ui/parts/linegrid.ts, web/src/ui/views/payments.ts · amounts that cannot be read
+
+- refers-to: web/src/engine/format.ts :: parseMoney, qtyInput, moneySample; web/src/ui/parts/linegrid.ts :: unread, flagRow, flagUnread; web/src/ui/views/docform.ts :: unreadLines, save, saveTpl; web/src/ui/views/payments.ts :: entered, allocList, run
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A comma or space counts only between groups of three digits after a first digit that is not zero, because dropping every comma read `1,50` as 150.00. With three or four decimals `1,234` alone can also mean 1.234, so it is refused, and quantity boxes write `1234` without the comma so the window never writes what it refuses. A red box used to keep the last figure that could be read and Save and Post sent that one; `flagUnread` now stops both and says why on the line's own error tag, and it also clears a server message left on a line by an earlier try. An allocation that could not be read was left out of the posting without a word; `allocList` answers null and nothing is sent. `run` turns the buttons back on when a step stops before the server: before, they stayed gray until a reload.

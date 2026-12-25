@@ -1,4 +1,4 @@
-import { money, parseMoney, perCurrency, qty, today } from "../../engine/format";
+import { money, moneySample, parseMoney, perCurrency, qty, today } from "../../engine/format";
 import { ApiError } from "../../engine/index";
 import { findById } from "../../engine/lookups";
 import {
@@ -239,8 +239,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     const out = new Map<string, number>();
     for (const [id, r] of rows) {
       const raw = r.input.value.trim();
-      if (!raw) continue;
-      const v = parseMoney(raw);
+      const v = raw ? parseMoney(raw) : 0;
       setAttr(r.input, "aria-invalid", v === null || v < 0 ? "true" : null);
       if (v !== null && v > 0) out.set(id, v);
     }
@@ -371,13 +370,19 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   const draftBody = (): PaymentDraft | null => {
     const amt = parseMoney(amount.value.trim());
     if (amt === null || amt <= 0) {
-      setText(error, "Enter an amount greater than zero.");
+      setText(error, amt === null && amount.value.trim() ? `The amount cannot be read. Write it like ${moneySample()}.` : "Enter an amount greater than zero.");
       return null;
     }
     return { party: partyCode(), date: date.value, amount: amt, account: account.value, memo: memo.value.trim() };
   };
 
-  const allocList = (): AllocationInput[] => [...entered()].map(([invoice, amt]) => ({ invoice, amount: amt }));
+  const allocList = (): AllocationInput[] | null => {
+    const out = [...entered()].map(([invoice, amt]) => ({ invoice, amount: amt }));
+    const bad = [...rows.values()].find((r) => r.input.getAttribute("aria-invalid") === "true");
+    if (!bad) return out;
+    setText(error, `The amount to allocate to ${bad.number.textContent} cannot be read. Write it like ${moneySample()}. Nothing was posted.`);
+    return null;
+  };
 
   const run = async (step: () => Promise<string | null>) => {
     setText(error, "");
@@ -388,7 +393,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
       if (id) {
         if (current?.id === id) await open(id);
         else ctx.go(formId, { id });
-      }
+      } else setButtons();
     } catch (e) {
       fail(e);
       setButtons();
@@ -408,6 +413,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
   post.addEventListener("click", () =>
     void run(async () => {
       const allocs = allocList();
+      if (!allocs) return null;
       const id = await saveDraft();
       if (!id) return null;
       await postPayment(ctx.api, f, id, allocs);
@@ -418,6 +424,7 @@ function mountForm(dir: PayDir, host: HTMLElement, ctx: ViewContext): FormShow {
     void run(async () => {
       if (!current) return null;
       const allocs = allocList();
+      if (!allocs) return null;
       if (!allocs.length) {
         setText(error, "Enter an amount against at least one invoice.");
         return null;
