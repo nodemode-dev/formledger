@@ -10,7 +10,7 @@ From the command line: `./formledger cli export NAME [--out FILE]` with an app t
 
 ## Printing and PDFs
 
-**Print** on a document, or **File > Print...** (Ctrl+Alt+P, Cmd+Option+P on a Mac), makes a PDF of the open quote, sales order, sales invoice, purchase order, purchase invoice or goods receipt. FormLedger draws a plain page itself, Letter for documents in USD and A4 for every other currency. When FormTxt, the family's document app, is running and set up for it, FormTxt draws the page instead; if FormTxt refuses, the plain page is used and you are told.
+**Print** on a document, or **File > Print...** (Ctrl+Alt+P, Cmd+Option+P on a Mac), makes a PDF of the open quote, sales order, sales invoice, purchase order, purchase invoice or goods receipt. FormLedger draws a plain page itself, Letter for documents in USD and A4 for every other currency. When FormTxt, the family's document app, is running and set up for it, FormTxt draws the page instead; if FormTxt refuses, the plain page is used and you are told. Your company's name stands at the top once the owner has set it in Preferences > Company; until then that place is empty and FormLedger says so after printing.
 
 A draft prints too, named for its kind (for example `invoice-draft.pdf`), since it has no number yet. A customer statement prints from the command line: `./formledger cli print` (see `docs/PRINT.md`).
 

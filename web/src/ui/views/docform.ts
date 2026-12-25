@@ -480,6 +480,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       }
       const m = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "");
       await deliverFile(await res.blob(), m?.[1] ?? `${doc.number || doc.kind}.pdf`);
+      if (res.headers.get("x-formledger-company") === "missing") toast({ id: "print", tone: "info", durationMs: 12000, message: "This page names no company, because none is set. The owner sets the name in Preferences, Company." });
     } finally {
       printing = false;
       printBtn.disabled = !doc;

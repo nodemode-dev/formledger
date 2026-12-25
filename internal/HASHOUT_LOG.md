@@ -2199,3 +2199,13 @@ The session cookie is the same for every port of 127.0.0.1 and the set-up route 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Migrations only ever looked for versions that were missing, so an older FormLedger opened books of a newer one and wrote into tables whose rules it does not know. A version above the newest known one now stops the start before anything is applied. Versions up to 0.20.1 have no such check.
+
+### internal/settingsapi/settingsapi.go, internal/settings/settings.go, internal/printout/module.go · company settings
+
+- refers-to: internal/settingsapi/settingsapi.go :: Mount, change, checkAccount, checkCleared; internal/settings/settings.go :: Defs, Default; internal/printout/module.go :: companyName; internal/printout/plain.go :: companyLine; internal/cli/settings.go
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The settings had readers and no way to set them, so every page named "FormLedger" as the seller and the advice to set `purchasing.grni_account` could not be followed. `/api/settings` opens four keys and no other: the provider keys and the assistant stay behind their own routes. It writes the table itself, in one transaction with its audit row; readers take the value from the table inside their own transaction, so no cache has to follow. An empty value means the usual one. `instance.name` has no default any more: a page without a name leaves the place empty and says so in a header, which the window and `cli print` turn into a sentence. The snapshot keeps its "FormLedger", since other programs read that file.
+
+`checkCleared` is there because a purchase invoice debits the account the setting names on that day, while its receipt credited the one named earlier: a change in between would leave the amount on the old account for good.

@@ -1315,3 +1315,11 @@ The item form had no stocked switch and no purchase price, so goods receipts and
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 Post saves a draft first and posts it second. When the second step was refused the form did not know its draft, so every further press made another one. The saved payment now becomes the form's own before anything else can fail. The address takes its id with `replaceState`, which fires no `hashchange`: the view would read the draft again and clear the typed allocations and the refusal. With the id in the address, New payment is a different address and opens an empty form. Both steps are skipped when another payment or screen was opened while the save ran.
+
+### web/src/ui/prefs-company.ts, web/src/engine/company.ts · companyPrefs
+
+- refers-to: web/src/ui/prefs-company.ts; web/src/engine/company.ts; web/src/engine/agent.ts :: company.get, company.set; web/src/ui/prefs-dialog.ts :: open, PREFS_OPEN_EVENT; web/src/ui/views/docform.ts :: printBtn
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The Preferences dialog is built once, before anybody is signed in, so the section reads its figures each time the dialog opens and when something changes elsewhere while it is open. Each control saves on `change` through the registered command, one after another; none is disabled while a save runs, because that would take the focus away. The status lines keep their height, three lines under the accounts, where a refusal explains itself. The page header `X-FormLedger-Company: missing` lets the window say after printing that the page names no company.

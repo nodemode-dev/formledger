@@ -25,7 +25,9 @@ The same document gives the same bytes every time: the PDF's creation and change
 
 ## The page
 
-Letter for documents in USD, A4 for every other currency; there is no page size setting yet. A page FormTxt draws follows the same rule (see Page size under FormTxt). The page carries the company name (the instance name), the document kind, number, date, due date, currency and status, the customer or supplier, a line table (item, description, quantity, unit price, tax rate, amount before tax) whose header repeats on every page and whose rows wrap, the subtotal, tax and total from the document itself, the notes, and "Page N of M". Drafts carry "DRAFT" and cancelled documents "CANCELLED" across every page. Amounts use the app's own money formatting with thousands separators.
+Letter for documents in USD, A4 for every other currency; there is no page size setting yet. A page FormTxt draws follows the same rule (see Page size under FormTxt). The page carries the company name (Preferences, Company, or `formledger cli settings set instance.name "NAME"`), the document kind, number, date, due date, currency and status, the customer or supplier, a line table (item, description, quantity, unit price, tax rate, amount before tax) whose header repeats on every page and whose rows wrap, the subtotal, tax and total from the document itself, the notes, and "Page N of M". Drafts carry "DRAFT" and cancelled documents "CANCELLED" across every page. Amounts use the app's own money formatting with thousands separators.
+
+Until a company name is set, that place on the page stays empty. The response then carries `X-FormLedger-Company: missing`, the window says so after printing, and `cli print` says so on standard error. A long name is drawn smaller so that it fits beside the title. The seller's address and tax number are not printed; there is no setting for them yet.
 
 ## Fonts and characters
 

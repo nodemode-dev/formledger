@@ -38,6 +38,7 @@ A screen shows only the actions your role allows. The address names the screen (
 | --- | --- |
 | Appearance | Theme: Dark, Light or Match the system (26 themes, FORM-DARK first, and FormLedger's own Dark and Light under More looks); Accent (six colours, which leave debit, credit and chart colours alone); Interface size (75 to 150%, or a Custom size from 50 to 200%) |
 | Titlebar (Linux) | Use the desktop's titlebar; Applications menu: Add to the applications menu (AppImage) |
+| Company | Company name, printed on every page you send out; Usual accounts for sales without an item, purchases, and goods received but not invoiced yet (the owner sets them) |
 | Agents | Dock: Show the agent dock |
 | Assistant | Turn on the assistant (owner only), the Provider, its Model (**Show models**), its key (**Save key**, **Remove key**), and **Add provider** for your own (Name, Base URL); see [[Manual-Agents-and-Assistant]] |
 | Security | App lock: Ask for the owner's password when the window opens; **Open Account** |

@@ -97,7 +97,7 @@
         <img src="assets/screens/preferences.webp" alt="The Preferences dialog floating over the window, its section rail at the left with Appearance, Agents and Security, a wire from the Appearance tab to the panel, and the theme choices Dark, Light and Match the system with six accent colours" width="100%">
       </picture>
       <br><sub>Preferences, from 0.15.1 a floating dialog: theme, accent, the agent dock and the app lock.</sub>
-      <h3>Preferences</h3>26 themes, FORM-DARK first, or the system's light or dark, six accents that leave debit, credit and chart colours alone, the interface size from 50 to 200%, the agent dock and the app lock.
+      <h3>Preferences</h3>26 themes, FORM-DARK first, or the system's light or dark, six accents that leave debit, credit and chart colours alone, the interface size from 50 to 200%, the company name on printed pages, the agent dock and the app lock.
     </td>
   </tr>
 </table>

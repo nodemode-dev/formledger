@@ -32,7 +32,8 @@ type Def struct {
 }
 
 var Defs = []Def{
-	{Key: "instance.name", Kind: Text, Default: "FormLedger"},
+	{Key: "instance.name", Kind: Text},
+	{Key: "sales.income_account", Kind: Text, Default: "4100"},
 	{Key: "stock.allow_negative", Kind: Bool, Default: "false"},
 	{Key: "purchasing.grni_account", Kind: Text, Default: "2140"},
 	{Key: "purchase.expense_account", Kind: Text, Default: "5100"},
@@ -47,6 +48,8 @@ var byKey = func() map[string]Def {
 	}
 	return m
 }()
+
+func Default(key string) string { return byKey[key].Default }
 
 type Service struct {
 	st    *store.Store

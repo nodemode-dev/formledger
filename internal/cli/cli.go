@@ -55,6 +55,7 @@ func groups() []group {
 		{"export", "any list or report as CSV, the same bytes as GET /api/export/NAME.csv", []verb{{"export", export.Usage, "write one export to standard output or --out FILE", func(e *env, a []string) error { return export.Command(a, e.out) }}}},
 		{"print", "a quote, order or invoice as a PDF, the same bytes as GET /api/print/KIND/NUMBER.pdf", []verb{{"print", printout.Usage, "write one PDF to standard output or --out FILE", func(e *env, a []string) error { return printout.Command(a, e.out) }}}},
 		{"statement", "profit and loss and the balance sheet", statementVerbs()},
+		{"settings", "the company name on printed pages and the usual accounts", settingsVerbs()},
 		{"whoami", "the user and role behind the app token", []verb{whoamiVerb()}},
 		{"token", "how to make an app token", []verb{tokenVerb()}},
 		{"mcp", "an MCP server on standard input and output for Claude Code, Codex, Cursor and other agents", []verb{mcpVerb()}},

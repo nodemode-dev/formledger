@@ -117,8 +117,7 @@ func (plain) Statement(s *Statement) ([]byte, error) {
 	}
 
 	pdf.AddPage()
-	pdf.SetFont("Helvetica", "B", 15)
-	pdf.CellFormat(inner*0.6, 8, t(s.Company), "", 0, "L", false, 0, "")
+	companyLine(pdf, t(s.Company), inner*0.6)
 	pdf.SetFont("Helvetica", "B", 18)
 	pdf.CellFormat(inner*0.4, 8, "Statement", "", 1, "R", false, 0, "")
 	pdf.Ln(4)

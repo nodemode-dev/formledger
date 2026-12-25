@@ -1,4 +1,5 @@
 import type { Commands, CommandParam } from "./commands";
+import { loadCompany, saveCompany, type CompanySettings } from "./company";
 import { periodRange, series, top, type Metric, type TopWhat } from "./dashboards";
 import { amendDoc, cancelDoc, confirmDoc, loadDoc, makeNext, saveDraft, SPECS, type Draft, type Family } from "./docform";
 import { addYear, listPeriods, listYears, setPeriodLock, setUpBooks } from "./fiscal";
@@ -140,6 +141,10 @@ export function registerAgentCommands(commands: Commands, api: Api, inApp: () =>
     add({ id: `period.${act}`, label: () => (act === "lock" ? "Lock a period" : "Unlock a period"), group: () => "Setup", risky: true, description: act === "lock" ? "Every earlier period of the year must be locked already." : "Only the last locked period of a year can be unlocked.",
       params: { id }, run: (p) => setPeriodLock(api, s(p, "id"), act === "lock") });
   }
+  add({ id: "company.get", label: () => "Company name and usual accounts", group: () => "Setup", mutates: false, run: () => loadCompany(api) });
+  const account = (what: string): CommandParam => ({ type: "string", description: `Code of the account for ${what}; empty goes back to the usual one.` });
+  add({ id: "company.set", label: () => "Set the company name and usual accounts", group: () => "Setup", params: { name: { type: "string", description: "The name printed on quotes, orders, invoices and statements." }, incomeAccount: account("sales lines without an item"), expenseAccount: account("purchase lines"), grniAccount: account("goods received and not invoiced yet") },
+    run: (p) => saveCompany(api, Object.fromEntries(Object.entries(p ?? {}).filter(([, v]) => typeof v === "string")) as Partial<CompanySettings>) });
 
   add({ id: "report.trialBalance", label: () => "Trial balance", group: () => "Reports", mutates: false, params: { asOf: day, limit },
     run: async (p) => { const t = await loadTrial(api, s(p, "asOf", today())); return { ...t, ...cut(t.rows, n(p, "limit", LIMIT)) }; } });

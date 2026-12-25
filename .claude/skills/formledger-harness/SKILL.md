@@ -33,6 +33,7 @@ Agents use the app through `./formledger run mcp` (stdio MCP, in `internal/cli/m
 | `internal/reports` | Trial balance, general ledger, balances, period activity and the integrity check, all read-only SQL |
 | `internal/cli` | `./formledger cli`, the HTTP client, and `cli mcp`, the agents' MCP server |
 | `internal/agent` | The agents' engine side: `/api/live` change stream, `/api/agent/*` routes, call, window commands, jobs and the owner's approval |
+| `internal/settingsapi` | `GET` and `PATCH /api/settings`: the company name on printed pages and the usual accounts |
 | `docs/ledger/` | One page per ledger part, with routes and refusal codes |
 | `internal/customers`, `internal/items`, `internal/taxrates` | The parties and the things sold; tax is basis points, computed half-up per line |
 | `internal/series`, `internal/sales` | Gapless numbers for any document prefix; the sales document tables with their protecting triggers, drafts and server-side totals |

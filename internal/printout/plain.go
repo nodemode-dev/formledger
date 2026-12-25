@@ -34,6 +34,16 @@ func quantity(milli int64) string {
 	return s
 }
 
+func companyLine(pdf *fpdf.Fpdf, name string, width float64) {
+	size := 15.0
+	pdf.SetFont("Helvetica", "B", size)
+	for size > 6.5 && pdf.GetStringWidth(name) > width-3 {
+		size -= 0.5
+		pdf.SetFont("Helvetica", "B", size)
+	}
+	pdf.CellFormat(width, 8, name, "", 0, "L", false, 0, "")
+}
+
 func (plain) Name() string { return "plain" }
 
 func (plain) Render(d *Document) ([]byte, error) {
@@ -95,8 +105,7 @@ func (plain) Render(d *Document) ([]byte, error) {
 	}
 
 	pdf.AddPage()
-	pdf.SetFont("Helvetica", "B", 15)
-	pdf.CellFormat(inner*0.6, 8, t(d.Company), "", 0, "L", false, 0, "")
+	companyLine(pdf, t(d.Company), inner*0.6)
 	pdf.SetFont("Helvetica", "B", 18)
 	pdf.CellFormat(inner*0.4, 8, t(d.Title()), "", 1, "R", false, 0, "")
 	pdf.Ln(4)

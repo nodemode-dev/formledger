@@ -14,7 +14,7 @@ The window is a vanilla TypeScript client with no UI framework, built by Vite in
 | `web/src/ui/app.ts` | Mounts the shell, the sidebar and the views |
 | `web/src/ui/views/` | The screens: document form, lists, payments, ledger screens, statements, setup lists, templates, dashboards |
 | `web/src/ui/menus.ts`, `web/src/ui/menu.ts`, `web/src/ui/native-menu.ts`, `web/src/ui/titlebar.ts` | The menu bar, the macOS native menu, the own titlebar on Windows and Linux |
-| `web/src/ui/prefs-dialog.ts`, `web/src/ui/prefs.ts`, `web/src/ui/prefs-assistant.ts` | Preferences: Appearance, Titlebar, Agents, Assistant, Security, About |
+| `web/src/ui/prefs-dialog.ts`, `web/src/ui/prefs.ts`, `web/src/ui/prefs-company.ts`, `web/src/ui/prefs-assistant.ts` | Preferences: Appearance, Titlebar, Company, Agents, Assistant, Security, About |
 | `web/src/ui/command-palette.ts` | Search... and Find a Command... |
 | `web/src/ui/save-file.ts`, `web/src/android.ts` | Delivering a file: a download, or Android's save sheet |
 | `web/src/dock/`, `web/src/dock-adapter.ts`, `web/src/ui/dock-tabs.ts` | The family's shared agent dock and FormLedger's tabs (Assistant, Ollama, Termux agents) |

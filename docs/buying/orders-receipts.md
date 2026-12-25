@@ -8,7 +8,7 @@ Every action below runs as one transaction on the single writer connection. A su
 
 - A goods receipt covers its order in full. There are no part receipts in this phase: an order that already has a receipt that is not cancelled refuses a second one with `has_receipt`. To receive again, cancel the receipt first.
 - A receipt values stock at the purchase order line's unit price before tax. Tax is not part of stock value; it is booked by the purchase invoice.
-- The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140` ("Goods received not invoiced", a current liability in the starter chart). A company whose chart predates this account adds it with `POST /api/accounts` `{"code":"2140","name":"Goods received not invoiced","type":"liability","parent":"2100"}`.
+- The goods-received-not-invoiced account is the account whose code is in setting `purchasing.grni_account`, default `2140` ("Goods received not invoiced", a current liability in the starter chart). A company whose chart predates this account adds it with `POST /api/accounts` `{"code":"2140","name":"Goods received not invoiced","type":"liability","parent":"2100"}`. The owner names another account in Preferences, Company, or with `formledger cli settings set purchasing.grni_account CODE`, for example one in a supplier's currency. That is possible only while the present account is at zero, because the purchase invoice has to clear the account its receipt used.
 - A line whose item is not stocked (no row in `item_stock`, or `stocked` off), and a line with no item, moves nothing and posts nothing.
 
 ## Purchase orders

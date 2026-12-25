@@ -39,7 +39,7 @@ func grniAccount(ctx context.Context, q store.Querier) (string, error) {
 	err = q.QueryRowContext(ctx, `SELECT id, type, is_group, active FROM accounts WHERE code = ?`, code).Scan(&id, &typ, &group, &active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", refuse(CodeNoGRNIAccount, fmt.Sprintf(
-			"there is no account %s for goods received not invoiced; create a liability account with code %s named \"Goods received not invoiced\" (POST /api/accounts), or set %s to the code of an existing one",
+			"there is no account %s for goods received not invoiced; create a liability account with code %s named \"Goods received not invoiced\" in the chart of accounts, or choose an existing one in Preferences, Company (setting %s)",
 			code, code, GRNISetting))
 	}
 	if err != nil {
