@@ -10,7 +10,7 @@ The ledger core: the chart of accounts, fiscal years and their monthly periods, 
 | `internal/fiscal/` | Fiscal years, one period per calendar month, period locks |
 | `internal/journal/` | Journal drafts and reads |
 | `internal/posting/` | `post.go`, `cancel.go`, `checks.go`, `compose.go`, `number.go`, `periods.go`, `refusal.go`: posting, cancelling by reversal, the ordered checks, numbering |
-| `internal/series/` | Number series per fiscal year, such as `JE-2026-000001`. Prefixes: JE journal (`internal/posting/number.go`), SQ quote, SO sales order, SI sales invoice, PR payment received (`internal/series/series.go`), PO purchase order and GR goods receipt (`internal/purchaseflow/refusal.go`), PI purchase invoice (`internal/billing/post.go`), DN delivery note (`internal/delivery/service.go`) |
+| `internal/series/` | Number series per fiscal year, such as `JE-2026-000001`; a second year that starts in the same calendar year adds its month (`JE-2026-07-000001`). Prefixes: JE journal (`internal/posting/number.go`), SQ quote, SO sales order, SI sales invoice, PR payment received (`internal/series/series.go`), PO purchase order and GR goods receipt (`internal/purchaseflow/refusal.go`), PI purchase invoice (`internal/billing/post.go`), DN delivery note (`internal/delivery/service.go`) |
 | `internal/money/` | Minor units, currencies, `Allocate`, `MulRate` and rounding |
 | `internal/reports/` | Trial balance, general ledger, profit and loss, balance sheet, balances, series and top lists for dashboards |
 | `internal/store/migrations/0005_accounts.sql`, `0006_fiscal.sql`, `0007_journal.sql`, `0008_numbering.sql`, `0018_account_cash.sql` | The ledger tables and the database triggers that refuse illegal updates |

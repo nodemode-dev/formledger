@@ -58,7 +58,7 @@ Every other column must keep its value in the same statement, so set nothing els
 
 ## Numbers
 
-`series.Next(ctx, tx, prefix, label, date)` steps the `number_series` row for the prefix in the fiscal year that holds `date`, inside the caller's transaction, and answers `PREFIX-LABEL-000001`. An empty `label` takes the four-digit year the fiscal year starts in, the same as journal entries (`JE`), whose numbering is unchanged. A date in no fiscal year is refused with `no_fiscal_year` (422). Prefixes: `SQ` quote, `SO` order, `SI` invoice, `PR` payment received. The `number_series` triggers of migration 0008 keep each series gapless.
+`series.Next(ctx, tx, prefix, label, date)` steps the `number_series` row for the prefix in the fiscal year that holds `date`, inside the caller's transaction, and answers `PREFIX-LABEL-000001`. An empty `label` takes the four-digit year the fiscal year starts in, with the month added for a second fiscal year that starts in the same calendar year (`SI-2026-07-000001`), the same as journal entries (`JE`); see `docs/ledger/posting.md`. A date in no fiscal year is refused with `no_fiscal_year` (422). Prefixes: `SQ` quote, `SO` order, `SI` invoice, `PR` payment received. The `number_series` triggers of migration 0008 keep each series gapless.
 
 ## Drafts
 

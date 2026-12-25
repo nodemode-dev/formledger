@@ -2147,3 +2147,11 @@ Rule 4 of docs/ledger/money.md. Every report total was a sum over all accounts, 
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The starter chart was always in US dollars, and the currency of an account can never change, so a company that keeps its books in another currency could not use it. The route takes an optional `currency` for every account of the chart; a call without a body or without the field gets US dollars as before. A code that is not in the ISO table is refused by `Create` and the transaction leaves no account behind.
+
+### internal/series/series.go, internal/posting/number.go · InYear, freeLabel
+
+- refers-to: internal/series/series.go :: Next, InYear, freeLabel; internal/posting/number.go :: nextNumber; internal/store/migrations/0008_numbering.sql :: UNIQUE (prefix, label)
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Two fiscal years that start in one calendar year both wanted the label `2026`, and the second unique key made every first posting of the later one an internal error. The label is now chosen only when the year has no series row yet: the year, else year and month, else the start date, which no two years share. A label also counts as taken when an earlier fiscal year starts in that same year or month, so every prefix of the later year reads alike even when the first year never used that prefix. Rows and numbers that exist keep their label. Journal entries and documents take numbers from the same function, so it steps the row with an UPDATE first and inserts only when there is none.

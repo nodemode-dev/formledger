@@ -39,7 +39,7 @@ The first check that fails decides the answer. Account checks run line by line.
 
 A posted entry gets a number such as `JE-2026-000001`: the prefix `JE`, the year in which the entry's fiscal year starts, and a six-digit counter. Each fiscal year has its own series in the `number_series` table (migration `0008_numbering.sql`). The number is taken inside the posting transaction, so a refused or failed posting gives no number back and leaves no gap, and the single writer connection means two postings at the same time still get consecutive numbers. Database triggers let a series move forward by exactly one and never be deleted, so a number is never skipped or reused, also after its entry is cancelled. Drafts have no number.
 
-Two fiscal years that start in the same calendar year cannot both have a series; the second one's first posting fails.
+When two fiscal years start in the same calendar year, for example a short first year and the year after it, the first keeps the plain year and the later one adds its starting month: `JE-2026-000001` and `JE-2026-07-000001`. If two years ever start in the same month, the later one adds the day as well. A series keeps the label it began with.
 
 ## Cancelling
 
