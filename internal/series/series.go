@@ -23,7 +23,7 @@ func Next(ctx context.Context, tx *sql.Tx, prefix, label, date string) (string, 
 	var yearID, start string
 	err := tx.QueryRowContext(ctx, `SELECT id, start_date FROM fiscal_years WHERE start_date <= ? AND end_date >= ? ORDER BY start_date LIMIT 1`, date, date).Scan(&yearID, &start)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", &httpx.APIError{Status: http.StatusUnprocessableEntity, Code: "no_fiscal_year", Message: fmt.Sprintf("no fiscal year holds %s", date)}
+		return "", &httpx.APIError{Status: http.StatusUnprocessableEntity, Code: "no_fiscal_year", Message: fmt.Sprintf("no fiscal year holds %s; add the year under Setup, Fiscal Years and Periods", date)}
 	}
 	if err != nil {
 		return "", fmt.Errorf("fiscal year for %s: %w", date, err)

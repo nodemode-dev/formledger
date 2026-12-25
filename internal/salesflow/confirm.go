@@ -65,7 +65,7 @@ func checkFiscalYear(ctx context.Context, q store.Querier, d *Doc) error {
 	var id string
 	err := q.QueryRowContext(ctx, `SELECT id FROM fiscal_years WHERE start_date <= ? AND end_date >= ? LIMIT 1`, d.Date, d.Date).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return refuse(CodeNoFiscalYear, fmt.Sprintf("%s is dated %s, which falls in no fiscal year", label(d), d.Date))
+		return refuse(CodeNoFiscalYear, fmt.Sprintf("%s is dated %s, which falls in no fiscal year; add the year under Setup, Fiscal Years and Periods", label(d), d.Date))
 	}
 	return err
 }
