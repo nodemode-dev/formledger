@@ -70,7 +70,7 @@ Every other column must keep its value in the same statement, so set nothing els
 - A line is `{item?, description?, quantityMilli, unitPrice?, taxRate?, incomeAccount?}`. A line naming an item (code or id, active) takes the item's description (else its name), sale price, tax rate and income account; the line may override each. An item priced in another currency needs its own `unitPrice`. A free line must give `description`, `unitPrice` and `incomeAccount` (an account code, active and not a group). `taxRate` is a code or id; an empty string means no tax.
 - `quantityMilli` and `unitPrice` must be JSON integers: `2.5`, `"3"` or `1e3` is refused with 400 `bad_number`.
 
-`GET /api/sales/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line. `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/sales/docs?kind=&status=&customer=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
+`GET /api/sales/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line, and an invoice made from an order keeps the order's customer (422 `source_party`). `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/sales/docs?kind=&status=&customer=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
 
 Reading needs `reports.read`; the three writes need `sales.draft` and record `sales.draft_create`, `sales.draft_update` and `sales.draft_delete` in the audit log.
 

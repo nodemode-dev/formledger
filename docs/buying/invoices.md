@@ -30,7 +30,7 @@ The same supplier and the same supplier reference on two invoices that are not c
 
 One transaction does all of it, or none of it:
 
-1. The invoice must be a draft (`not_draft`, 409), have at least one line (`no_lines`), a total above zero (`not_positive`), an active supplier (`supplier_inactive`) and the supplier's currency (`currency_mismatch`), and pass the supplier reference check.
+1. The invoice must be a draft (`not_draft`, 409), have at least one line (`no_lines`), a total above zero (`not_positive`), an active supplier (`supplier_inactive`) and the supplier's currency (`currency_mismatch`), and pass the supplier reference check. An invoice made from an order must still be for that order's supplier (`source_party`) and may not bill more of an item than the order's lines hold together (`over_ordered`). Billing less, another price, and lines without an item are free.
 2. The number comes from the `PI` series for the fiscal year that holds the invoice date, such as `PI-2026-000001` (`no_fiscal_year` when no year holds it).
 3. One journal entry is posted through `posting.PostNew`, dated the invoice date, its memo naming the invoice number, the supplier and the supplier's reference:
    - for each line of a stocked item (one `internal/stock` says is stocked), debit goods received not invoiced with its subtotal (`grni_account_missing` when that account code is not in the chart);

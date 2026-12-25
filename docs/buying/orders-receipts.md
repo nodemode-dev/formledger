@@ -53,7 +53,7 @@ Needs `purchase.draft`. From a confirmed order, makes a draft of kind `receipt` 
 
 Needs `stock.post`. Takes the next `GR-YYYY-NNNNNN` number; for each line whose item is stocked (`stock.IsStocked`), calls `stock.ReceiveIn` at the line's unit price with source kind `goods_receipt` and the receipt's id; then posts one journal entry through `posting.PostNew`: debit each item's inventory account and credit goods received not invoiced, with the values the stock moves answered. When no line is stocked, or the value is zero, no entry is written and `journal_entry_id` stays empty. The receipt becomes `posted`; audit action `receipt.post`.
 
-Refusals: `wrong_kind`, `not_draft`, `no_lines`, `totals_mismatch`, `warehouse_required`, `supplier_inactive`, `currency_mismatch`, `not_confirmed` (its order is no longer confirmed), `no_fiscal_year`, `no_grni_account`, and every refusal of the posting step (a locked period, a date in no period, an inactive account, a currency mismatch) or of the stock seam. Any of them leaves nothing changed: no stock move, no entry and no number used.
+Refusals: `wrong_kind`, `not_draft`, `no_lines`, `totals_mismatch`, `warehouse_required`, `supplier_inactive`, `currency_mismatch`, `not_confirmed` (its order is no longer confirmed), `source_party` (another supplier than the order's), `over_ordered` (more of an item than the order's lines hold together), `no_fiscal_year`, `no_grni_account`, and every refusal of the posting step (a locked period, a date in no period, an inactive account, a currency mismatch) or of the stock seam. Any of them leaves nothing changed: no stock move, no entry and no number used.
 
 ### Cancel · `POST /api/purchase/receipts/{id}/cancel` `{date?, memo?}`
 

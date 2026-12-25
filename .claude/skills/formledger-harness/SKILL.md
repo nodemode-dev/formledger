@@ -37,6 +37,7 @@ Agents use the app through `./formledger run mcp` (stdio MCP, in `internal/cli/m
 | `internal/customers`, `internal/items`, `internal/taxrates` | The parties and the things sold; tax is basis points, computed half-up per line |
 | `internal/series`, `internal/sales` | Gapless numbers for any document prefix; the sales document tables with their protecting triggers, drafts and server-side totals |
 | `internal/salesflow`, `internal/invoicing`, `internal/payments` | Confirm, cancel, make an order, amend; make, post and cancel an invoice through `posting.PostNew` and `posting.ReverseIn`; payments and their allocation |
+| `internal/orderlink` | What an invoice or goods receipt made from an order must keep of it: the party, and no more of an item than was ordered |
 | `internal/receivables` | A customer's position, statement, ageing, and the tie to the receivable accounts |
 | `docs/selling/` | One page per selling part and a walk from a quote to a paid invoice |
 | `internal/suppliers`, `internal/payables` | The buying side's mirror of customers and receivables |

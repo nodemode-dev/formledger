@@ -8,6 +8,7 @@ import (
 
 	"github.com/nodemode-ai/formledger/internal/audit"
 	"github.com/nodemode-ai/formledger/internal/httpx"
+	"github.com/nodemode-ai/formledger/internal/orderlink"
 	"github.com/nodemode-ai/formledger/internal/posting"
 	"github.com/nodemode-ai/formledger/internal/series"
 	"github.com/nodemode-ai/formledger/internal/store"
@@ -97,6 +98,9 @@ func (s *Service) Post(ctx context.Context, invoiceID string, a posting.Actor) (
 			return err
 		}
 		if err := checkPostable(d, c); err != nil {
+			return err
+		}
+		if err := orderlink.Sales.CheckWithinOrder(ctx, tx, d.ID); err != nil {
 			return err
 		}
 		number, err := series.Next(ctx, tx, series.Invoice, "", d.Date)

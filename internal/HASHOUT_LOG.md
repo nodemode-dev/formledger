@@ -2091,3 +2091,11 @@ Supersedes the last sentence of the note on `profitAndLossRoute`. The route read
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 B-DOC-09. Delivery notes came after the selling chain and live in their own table, so cancelling or amending a delivered order was not refused and the goods could leave twice. The invoice check stays first so its messages do not change. `checkAmendable` now asks for a cancelled order too: only books from before this version hold a cancelled order whose note is still posted, and amending one would deliver it again. `checkOrderStands` is the mirror of the goods receipt's own `not_confirmed` check, for a draft note such books may hold.
+
+### internal/orderlink/orderlink.go · Side.CheckParty, Side.CheckWithinOrder
+
+- refers-to: internal/orderlink/orderlink.go; internal/{sales,purchase}/draft.go :: Update; internal/invoicing/post.go, internal/billing/post.go :: Post; internal/purchaseflow/post.go :: PostReceipt
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+B-SELL-05. A draft made from an order kept its link whatever was typed into it, so an order counted as invoiced by a bill for someone else or for far more. Only documents made from an order are held to it (`d.kind <> 'order'` leaves an order made from a quote, and an amendment, free). The party is refused when it is changed; the quantity only at posting, summed per item over all lines, because a draft is allowed to be unfinished. A line without an item cannot be compared with the order and stays free, so freight and fees can still be added. The five callers share one package because the sales and purchase tables differ in names only.

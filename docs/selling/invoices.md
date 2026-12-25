@@ -25,7 +25,7 @@ This phase has no part-invoicing: an order that already has an invoice that is n
 
 One transaction does all of it, or none of it:
 
-1. The invoice must be a draft (`not_draft`, 409), have at least one line (`no_lines`), a total above zero (`not_positive`), an active customer (`customer_inactive`) and the customer's currency (`currency_mismatch`).
+1. The invoice must be a draft (`not_draft`, 409), have at least one line (`no_lines`), a total above zero (`not_positive`), an active customer (`customer_inactive`) and the customer's currency (`currency_mismatch`). An invoice made from an order must still be for that order's customer (`source_party`) and may not bill more of an item than the order's lines hold together (`over_ordered`, B-SELL-05). Billing less, another price, and lines without an item (freight, a fee) are free; an invoice made on its own is not compared with anything.
 2. The number comes from the `SI` series for the fiscal year that holds the invoice date, such as `SI-2026-000001` (`no_fiscal_year` when no year holds it).
 3. One journal entry is posted through `posting.PostNew`, dated the invoice date, its memo naming the invoice number and the customer:
    - debit the customer's receivable account with the invoice total;

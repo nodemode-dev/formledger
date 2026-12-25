@@ -71,7 +71,7 @@ Every other column must keep its value in the same statement, so set nothing els
 - A line is `{item?, description?, quantityMilli, unitPrice?, taxRate?, expenseAccount?}`. A line naming an item (code or id, active) takes the item's description (else its name), its tax rate, and its price from `item_stock.purchase_price` when that table holds a row for the item (else 0); its expense account is the purchases account above. The line may override each. A free line must give `description`, `unitPrice` and `expenseAccount` (an account code, active and not a group). `taxRate` is a code or id; an empty string means no tax.
 - `quantityMilli` and `unitPrice` must be JSON integers: `2.5`, `"3"` or `1e3` is refused with 400 `bad_number`.
 
-`GET /api/purchase/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line. `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/purchase/docs?kind=&status=&supplier=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
+`GET /api/purchase/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line, and an invoice or goods receipt made from an order keeps the order's supplier (422 `source_party`). `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/purchase/docs?kind=&status=&supplier=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
 
 Reading needs `reports.read`; the three writes need `purchase.draft` and record `purchase.draft_create`, `purchase.draft_update` and `purchase.draft_delete` in the audit log.
 
