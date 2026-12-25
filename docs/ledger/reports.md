@@ -5,7 +5,7 @@ Read-only queries over the journal. Every route needs `reports.read`, which ever
 ## What counts
 
 - An entry counts when its status is `posted` or `cancelled`. A cancelled entry and its reversal both count and net to zero. A draft never counts.
-- A balance is debit minus credit for every account type, so an account that normally carries a credit balance (a liability, equity or income account) shows a negative number in `balances` and in the general ledger's running balance. The trial balance shows the net on its debit or its credit side instead.
+- A balance is debit minus credit for every account type, so an account that normally carries a credit balance (a liability, equity or income account) shows a negative number in `balances` and in the general ledger's running balance. The trial balance shows the net on its debit or its credit side instead, and leaves out an account or a roll-up row whose net is zero on that day.
 - A date with no value means today in US Eastern time, the same day the posting step stamps.
 
 ## Routes

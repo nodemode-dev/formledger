@@ -41,6 +41,7 @@ SELECT a.id, a.code, a.name, a.type, a.currency, a.is_group, COALESCE(a.parent_i
 	SUM(CASE WHEN mv.net > 0 THEN mv.net ELSE 0 END) OVER () AS total_debit,
 	SUM(CASE WHEN mv.net < 0 THEN -mv.net ELSE 0 END) OVER () AS total_credit
 FROM mv JOIN accounts a ON a.id = mv.account_id
+WHERE mv.net <> 0
 ORDER BY a.code`
 
 const trialGroupSQL = `
@@ -60,6 +61,7 @@ SELECT g.id, g.code, g.name, g.type, g.currency, g.is_group, COALESCE(g.parent_i
 	CASE WHEN roll.net > 0 THEN roll.net ELSE 0 END,
 	CASE WHEN roll.net < 0 THEN -roll.net ELSE 0 END
 FROM roll JOIN accounts g ON g.id = roll.id
+WHERE roll.net <> 0
 ORDER BY g.code`
 
 func groupRows(ctx context.Context, db *sql.DB, asOf string) ([]trialRow, error) {
