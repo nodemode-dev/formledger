@@ -2115,3 +2115,11 @@ The server's default day stays US Eastern: a hosted server's own zone is often U
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 `refuseNegative` reads the quantity after the last move whatever its date, so a delivery dated before its receipt passed and the days between went negative. `refuseShortDay` runs after it and sums the moves by date from the document's day on; the value rule (the average at the moment of posting) is unchanged. `refuseStrandedValue` guards the other half of the mirror rule: a receipt goes back at its own cost, so after a sale at the average it could leave 0 units worth -5.00 and the next sale took the error. Posting the difference to cost of sales would keep the cancel possible but adds a ledger line nobody asked for; refusing loses nothing. The comparison with the state before the original move lets a receipt be undone on an item that already carried such a remainder. Both stay silent with negative stock allowed. `PutItemStock` refuses another inventory account under stock for the same reason: nothing moves the value along.
+
+### internal/delivery/load.go · noteColumns currency
+
+- refers-to: internal/delivery/load.go :: Note.Currency, noteColumns; internal/export/module.go :: delivery-notes; internal/snapshot/queries.go :: documents, document_lines
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A note keeps no currency of its own. Its value is stock value, so the currency is the journal entry's, not the order's, which may differ. Without the field the CSV fell back to `money.DefaultCurrency` and wrote 500 yen as 5.00 USD; the snapshot took the order's currency for the same figure and does not any more.

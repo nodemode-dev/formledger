@@ -45,7 +45,7 @@ A refusal at any step leaves nothing changed, the number included: `negative_sto
 
 ## Reading and deleting
 
-- `GET /api/delivery/notes?status=&order=&limit=` answers `{notes}` with each note's value (guard `reports.read`).
+- `GET /api/delivery/notes?status=&order=&limit=` answers `{notes}` with each note's value and its currency: the currency of its journal entry, which is the stock accounts' own, or the order's while the note is a draft without a value (guard `reports.read`).
 - `GET /api/delivery/notes/{id}` answers the note with its lines (guard `reports.read`).
 - `DELETE /api/delivery/notes/{id}` deletes a draft (guard `stock.draft`), 409 `not_draft` otherwise.
 

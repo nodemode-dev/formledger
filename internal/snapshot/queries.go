@@ -78,9 +78,9 @@ FROM purchase_docs d JOIN suppliers s ON s.id = d.supplier_id LEFT JOIN purchase
 LEFT JOIN warehouses w ON w.id = d.warehouse_id
 UNION ALL
 SELECT n.id, 'delivery_note', n.number, n.doc_date, substr(n.doc_date, 1, 7), NULL, 'customer', c.code, c.name,
-	w.code, o.number, n.status, o.currency, COALESCE(v.value, 0), 0, COALESCE(v.value, 0), n.memo
+	w.code, o.number, n.status, COALESCE(e.currency, o.currency), COALESCE(v.value, 0), 0, COALESCE(v.value, 0), n.memo
 FROM delivery_notes n JOIN customers c ON c.id = n.customer_id JOIN warehouses w ON w.id = n.warehouse_id
-JOIN sales_docs o ON o.id = n.sales_order_id
+JOIN sales_docs o ON o.id = n.sales_order_id LEFT JOIN journal_entries e ON e.id = n.journal_entry_id
 LEFT JOIN (SELECT note_id, SUM(value) AS value FROM delivery_lines GROUP BY note_id) v ON v.note_id = n.id
 ORDER BY 4, 2, 3`},
 
@@ -96,9 +96,9 @@ FROM purchase_lines l JOIN purchase_docs d ON d.id = l.doc_id JOIN suppliers s O
 LEFT JOIN items i ON i.id = l.item_id LEFT JOIN accounts a ON a.id = l.expense_account_id LEFT JOIN tax_rates t ON t.id = l.tax_rate_id
 UNION ALL
 SELECT n.id, 'delivery_note', n.number, n.doc_date, substr(n.doc_date, 1, 7), n.status, 'customer', c.code, l.line_no,
-	i.code, i.name, l.description, NULL, NULL, o.currency, l.quantity_milli, l.unit_cost, l.value, 0, l.value
+	i.code, i.name, l.description, NULL, NULL, i.currency, l.quantity_milli, l.unit_cost, l.value, 0, l.value
 FROM delivery_lines l JOIN delivery_notes n ON n.id = l.note_id JOIN customers c ON c.id = n.customer_id
-JOIN sales_docs o ON o.id = n.sales_order_id JOIN items i ON i.id = l.item_id
+JOIN items i ON i.id = l.item_id
 ORDER BY 4, 1, 9`},
 
 	{"payments", "payment_id, direction, number, pay_date, month, party_kind, party_code, party_name, account_code, status, currency, amount_minor, allocated_minor, unallocated_minor, memo", `
