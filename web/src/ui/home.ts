@@ -1,5 +1,5 @@
 import type { Engine } from "../engine";
-import { money, perCurrency, today } from "../engine/format";
+import { minorUnits, money, perCurrency, today } from "../engine/format";
 import { h, setAttr, setText } from "./dom";
 import { hashFor } from "./views";
 
@@ -94,8 +94,9 @@ export function mountHome(engine: Engine): void {
   const amount = (t: Tile, p: Promise<{ currency: string; value: number }[]>) =>
     p.then(
       (list) => {
+        const [first] = list;
         const mixed = list.length > 1;
-        setText(t.value, mixed ? perCurrency(list) : money(list[0]?.value ?? 0));
+        setText(t.value, mixed ? perCurrency(list) : money(first?.value ?? 0, minorUnits(first?.currency ?? "")));
         setAttr(t.value, "title", mixed ? perCurrency(list) : null);
         setAttr(t.value, "data-mixed", mixed ? "true" : null);
       },

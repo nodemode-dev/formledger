@@ -22,12 +22,12 @@ func totalRows(label, key string, totals []map[string]any) [][]string {
 	return rows
 }
 
-func sectionRows(sec map[string]any, key, cur string, totals []map[string]any) [][]string {
+func sectionRows(sec map[string]any, key string, totals []map[string]any) [][]string {
 	var rows [][]string
 	lines, _ := sec["lines"].([]any)
 	for _, x := range lines {
 		if l, ok := x.(map[string]any); ok {
-			rows = append(rows, []string{str(l, "code"), str(l, "name"), money.Format(minor(l, "amount"), cur)})
+			rows = append(rows, []string{str(l, "code"), str(l, "name"), money.Format(minor(l, "amount"), str(l, "currency"))})
 		}
 	}
 	return append(rows, totalRows("Total "+str(sec, "title"), key, totals)...)
@@ -37,7 +37,7 @@ func statementPL(e *env, args []string) error {
 	fs := e.flags("statement pl")
 	from := fs.String("from", "", "first date, YYYY-MM-DD (default: the first of January of --to)")
 	to := fs.String("to", "", "last date, YYYY-MM-DD (default: today on the server)")
-	cur := fs.String("currency", money.DefaultCurrency, "currency used to show amounts in a table")
+	cur := fs.String("currency", money.DefaultCurrency, "currency of the total when there are no rows; amounts are shown in their own")
 	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func statementPL(e *env, args []string) error {
 		inc, _ := m["income"].(map[string]any)
 		exp, _ := m["expenses"].(map[string]any)
 		totals := totalsOf(raw, *cur)
-		rows := append(sectionRows(inc, "income", *cur, totals), sectionRows(exp, "expenses", *cur, totals)...)
+		rows := append(sectionRows(inc, "income", totals), sectionRows(exp, "expenses", totals)...)
 		rows = append(rows, totalRows("Net profit", "netProfit", totals)...)
 		e.out.Write([]byte("Profit and loss from " + str(m, "from") + " to " + str(m, "to") + "\n"))
 		return printTable(e.out, []string{"CODE", "NAME", "AMOUNT"}, rows)
@@ -66,7 +66,7 @@ func statementPL(e *env, args []string) error {
 func statementBS(e *env, args []string) error {
 	fs := e.flags("statement bs")
 	asOf := fs.String("as-of", "", "date, YYYY-MM-DD (default: today on the server)")
-	cur := fs.String("currency", money.DefaultCurrency, "currency used to show amounts in a table")
+	cur := fs.String("currency", money.DefaultCurrency, "currency of the total when there are no rows; amounts are shown in their own")
 	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
@@ -83,7 +83,7 @@ func statementBS(e *env, args []string) error {
 		totals := totalsOf(raw, *cur)
 		for _, k := range []string{"assets", "liabilities", "equity"} {
 			sec, _ := m[k].(map[string]any)
-			rows = append(rows, sectionRows(sec, k, *cur, totals)...)
+			rows = append(rows, sectionRows(sec, k, totals)...)
 		}
 		rows = append(rows, totalRows("Unclosed result", "unclosedResult", totals)...)
 		rows = append(rows, totalRows("Total liabilities and equity", "totalLiabilitiesAndEquity", totals)...)

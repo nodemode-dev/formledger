@@ -29,7 +29,7 @@ const choose = (options: [string, string][]): Control => {
   return { el, read: () => el.value };
 };
 
-const dash = (n: number) => (n ? amount(n) : "");
+const dash = (n: number, currency: string) => (n ? amount(n, currency) : "");
 const named = <T extends { name: string; currency: string }>(rows: T[]): T[] => rows.map((r) => ({ ...r, name: `${r.name} · ${r.currency}` }));
 const OPENING = "opening";
 const PICK = "Pick an account to see its ledger lines.";
@@ -74,12 +74,12 @@ function guard(table: TableHandle<never>, status: HTMLElement) {
   };
 }
 
-const num = <T>(key: string, label: string, pick: (r: T) => number, width = "110px", blank = false): Column<T> => ({
+const num = <T extends { currency: string }>(key: string, label: string, pick: (r: T) => number, width = "110px", blank = false): Column<T> => ({
   key,
   label,
   width,
   align: "end",
-  text: (r) => (blank ? dash(pick(r)) : amount(pick(r))),
+  text: (r) => (blank ? dash(pick(r), r.currency) : amount(pick(r), r.currency)),
 });
 
 function trialScreen(): ViewDef {
@@ -111,10 +111,10 @@ function trialScreen(): ViewDef {
             mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : "Not balanced");
             return `${t.rows.length} accounts with a balance`;
           }
-          const [debit, credit] = [t.totalDebit ?? 0, t.totalCredit ?? 0];
+          const { currency, debit, credit } = t.totals[0] ?? { currency: "", debit: 0, credit: 0 };
           table.setRows(t.rows);
-          table.setFoot({ name: "Total", debit: amount(debit), credit: amount(credit) });
-          mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : `Out by ${amount(Math.abs(debit - credit))}`);
+          table.setFoot({ name: "Total", debit: amount(debit, currency), credit: amount(credit, currency) });
+          mark(badge, t.balanced ? "ok" : "bad", t.balanced ? "Balanced" : `Out by ${amount(Math.abs(debit - credit), currency)}`);
           return `${t.rows.length} accounts with a balance`;
         });
     },
@@ -160,10 +160,10 @@ function ledgerScreen(): ViewDef {
         void run(async () => {
           const l = await loadLedger(ctx.api, account.read(), from.read(), to.read());
           table.setEmpty("No lines in this range", "Pick another date range or account to see its ledger lines.");
-          const first: LedgerLine = { date: from.read(), number: "", entryId: OPENING, lineNo: 0, memo: "Opening balance", debit: 0, credit: 0, balance: l.opening };
+          const first: LedgerLine = { date: from.read(), number: "", entryId: OPENING, lineNo: 0, memo: "Opening balance", debit: 0, credit: 0, balance: l.opening, currency: l.account.currency };
           table.setRows([first, ...l.lines]);
           const sum = (pick: (r: LedgerLine) => number) => l.lines.reduce((s, r) => s + pick(r), 0);
-          table.setFoot({ memo: "Closing balance", debit: dash(sum((r) => r.debit)), credit: dash(sum((r) => r.credit)), balance: amount(l.closing) });
+          table.setFoot({ memo: "Closing balance", debit: dash(sum((r) => r.debit), l.account.currency), credit: dash(sum((r) => r.credit), l.account.currency), balance: amount(l.closing, l.account.currency) });
           return `${l.totalLines} lines${l.totalLines > l.lines.length ? `, first ${l.lines.length} shown` : ""}`;
         });
       };
@@ -221,12 +221,13 @@ function ageingScreen(id: string, title: string, group: ViewGroup, side: "receiv
           const a = await loadAgeing(ctx.api, side, asOf.read(), by.read());
           table.setRows(a.rows);
           const one = a.totals.length === 1 ? a.totals[0] : null;
+          const cell = (n: number) => dash(n, one?.currency ?? "");
           table.setFoot(
             one
-              ? { name: "Total", cur: one.currency, current: dash(one.current), d30: dash(one.days1to30), d60: dash(one.days31to60), d90: dash(one.days61to90), over: dash(one.over90), un: dash(one.unallocated), total: amount(one.total) }
+              ? { name: "Total", cur: one.currency, current: cell(one.current), d30: cell(one.days1to30), d60: cell(one.days31to60), d90: cell(one.days61to90), over: cell(one.over90), un: cell(one.unallocated), total: amount(one.total, one.currency) }
               : { name: a.totals.length ? "Several currencies, see the line above" : "Total" },
           );
-          return a.totals.length > 1 ? a.totals.map((t) => `${t.currency} ${amount(t.total)}`).join(" · ") : `${a.rows.length} ${party.toLowerCase()}s with a balance`;
+          return a.totals.length > 1 ? a.totals.map((t) => `${t.currency} ${amount(t.total, t.currency)}`).join(" · ") : `${a.rows.length} ${party.toLowerCase()}s with a balance`;
         });
     },
     show() {
@@ -260,9 +261,10 @@ function stockScreen(): ViewDef {
         void run(async () => {
           const s = await loadStock(ctx.api, asOf.read());
           const mixed = s.totals.length > 1;
+          const currency = s.totals[0]?.currency ?? "";
           table.setRows(mixed ? named(s.rows) : s.rows);
-          table.setFoot(mixed ? { name: `Totals: ${perCurrency(s.totals)}` } : { name: "Total", value: amount(s.total ?? 0) });
-          mark(badge, s.matched ? "ok" : "bad", s.matched ? "Agrees with ledger" : s.difference === undefined ? "Differs from ledger" : `Differs by ${amount(Math.abs(s.difference))}`);
+          table.setFoot(mixed ? { name: `Totals: ${perCurrency(s.totals)}` } : { name: "Total", value: amount(s.total ?? 0, currency) });
+          mark(badge, s.matched ? "ok" : "bad", s.matched ? "Agrees with ledger" : s.difference === undefined ? "Differs from ledger" : `Differs by ${amount(Math.abs(s.difference), currency)}`);
           return `${s.rows.length} items`;
         });
     },

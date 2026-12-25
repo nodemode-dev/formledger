@@ -1234,7 +1234,7 @@ The server dates what it is given no date for with the US Eastern day, which is 
 - kind: rationale
 - logged: v0.20.2 · 2026-12-25 (EST)
 
-The server answers `totals` per currency and drops the single totals when there are several. With one currency every screen looks as it did. With more, a section gets one total row per currency (the first row is reused, the rest come and go with the data), amounts carry their code, and the fixed-height result strip and the Home tiles write the figures in a smaller size in the space they already have. The trial balance names the currency after the account instead of gaining a column. `balanceLine` and `tieLine` had no caller and read the single totals; they are removed.
+The server answers `totals` per currency and drops the single totals when there are several. With one currency every screen looks as it did. With more, a section gets one total row per currency (the first row is reused, the rest come and go with the data), amounts carry their code, and the fixed-height result strip and the Home tiles write the figures in a smaller size in the space they already have. The trial balance names the currency after the account instead of gaining a column. Each figure on the report screens and on Home's tiles is written with its own currency's decimals, taken from the row or from `totals`. `balanceLine` and `tieLine` had no caller and read the single totals; they are removed.
 
 ### web/src/engine/payments.ts · paymentPage, listPayments
 

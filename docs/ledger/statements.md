@@ -32,6 +32,8 @@ The split into a statement of financial position at the end of the period and a 
 - `./formledger cli statement pl [--from D] [--to D] [--currency XXX]`
 - `./formledger cli statement bs [--as-of D] [--currency XXX]`
 
+With `--table` every amount is written in its account's own currency; `--currency` only names the one for a statement without rows.
+
 ## In the window
 
 Two views in the Ledger group, "Profit and loss" (a From and To date) and "Balance sheet" (an As of date). Each section is a table of fixed height with its totals row; the summary underneath shows the net profit or loss, or the unclosed result, total equity and total liabilities and equity. The dates are kept in the address, so a reload shows the same statement.

@@ -17,7 +17,7 @@ func reportVerbs() []verb {
 func reportTB(e *env, args []string) error {
 	fs := e.flags("report tb")
 	asOf := fs.String("as-of", "", "date, YYYY-MM-DD (default: today on the server)")
-	cur := fs.String("currency", money.DefaultCurrency, "currency used to show amounts in a table")
+	cur := fs.String("currency", money.DefaultCurrency, "currency of the total when there are no rows; amounts are shown in their own")
 	if _, err := e.parse(fs, args, 0, 0); err != nil {
 		return err
 	}
@@ -32,7 +32,8 @@ func reportTB(e *env, args []string) error {
 		}
 		var rows [][]string
 		for _, r := range listOf(raw, "rows") {
-			rows = append(rows, []string{str(r, "code"), str(r, "name"), str(r, "type"), amount(minor(r, "debit"), *cur), amount(minor(r, "credit"), *cur)})
+			c := str(r, "currency")
+			rows = append(rows, []string{str(r, "code"), str(r, "name"), str(r, "type"), amount(minor(r, "debit"), c), amount(minor(r, "credit"), c)})
 		}
 		totals := totalsOf(raw, *cur)
 		for _, t := range totals {

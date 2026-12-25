@@ -202,7 +202,7 @@ func stockReconcile(e *env, args []string) error {
 	return e.call("GET", "/api/stock/reconcile", v, nil, func(raw json.RawMessage) error {
 		var rows [][]string
 		for _, a := range listOf(raw, "accounts") {
-			rows = append(rows, []string{"account " + str(a, "code"), str(a, "name"), money.Format(minor(a, "balance"), cur)})
+			rows = append(rows, []string{"account " + str(a, "code"), str(a, "name"), money.Format(minor(a, "balance"), str(a, "currency"))})
 		}
 		o := stockObject(raw)
 		totals := totalsOf(raw, cur)

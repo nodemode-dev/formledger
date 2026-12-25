@@ -55,8 +55,8 @@ interface Section {
   totals: TotalRow[];
 }
 
-function figures<T extends { currency: string }>(totals: T[], one: number | undefined, pick: (t: T) => number): Figure[] {
-  return totals.length > 1 ? totals.map((t) => ({ currency: t.currency, value: pick(t) })) : [{ currency: "", value: one ?? 0 }];
+function figures<T extends { currency: string }>(totals: T[], pick: (t: T) => number): Figure[] {
+  return totals.length ? totals.map((t) => ({ currency: t.currency, value: pick(t) })) : [{ currency: "", value: 0 }];
 }
 
 function totalRow(name: string): TotalRow {
@@ -81,7 +81,7 @@ function lineRow(l: StatementLine, mixed: boolean): HTMLElement {
     { class: "st__line" },
     h("span", { class: "st__code", text: l.code }),
     h("span", { class: "st__name", text: l.name }),
-    h("span", { class: "st__amount num", text: mixed ? perCurrency([{ currency: l.currency, value: l.amount }]) : money(l.amount) }),
+    h("span", { class: "st__amount num", text: mixed ? perCurrency([{ currency: l.currency, value: l.amount }]) : money(l.amount, minorUnits(l.currency)) }),
   );
 }
 
@@ -98,16 +98,17 @@ function fillSection(s: Section, data: StatementSection, totals: Figure[], extra
       s.box.append(row.el);
     }
     setText(row.label, mixed ? `Total ${s.name}, ${t.currency}` : `Total ${s.name}`);
-    setText(row.value, mixed ? money(t.value, minorUnits(t.currency)) : money(t.value));
+    setText(row.value, money(t.value, minorUnits(t.currency)));
   });
   for (const row of s.totals.splice(totals.length)) row.el.remove();
 }
 
 function fillResult(shell: Shell, label: string, totals: Figure[]): void {
+  const [first] = totals;
   const mixed = totals.length > 1;
   setText(shell.result.label, label);
   setAttr(shell.result.value, "data-mixed", mixed ? "true" : null);
-  setText(shell.result.value, mixed ? perCurrency(totals) : money(totals[0]?.value ?? 0));
+  setText(shell.result.value, mixed || !first ? perCurrency(totals) : money(first.value, minorUnits(first.currency)));
 }
 
 interface Shell {
@@ -189,9 +190,9 @@ function profitAndLossView(): ViewDef {
       refresh = runner(shell, async () => {
         if (!ctx) return "";
         const p = await profitAndLoss(ctx.api, from.value, to.value);
-        const net = figures(p.totals, p.netProfit, (t) => t.netProfit);
-        fillSection(income, p.income, figures(p.totals, p.income.total, (t) => t.income));
-        fillSection(expenses, p.expenses, figures(p.totals, p.expenses.total, (t) => t.expenses));
+        const net = figures(p.totals, (t) => t.netProfit);
+        fillSection(income, p.income, figures(p.totals, (t) => t.income));
+        fillSection(expenses, p.expenses, figures(p.totals, (t) => t.expenses));
         fillResult(shell, net.length > 1 ? "Net profit or loss" : resultLabel(net[0]?.value ?? 0), net);
         setAttr(shell.result.value, "data-tone", net.length === 1 && (net[0]?.value ?? 0) < 0 ? "danger" : null);
         return `${p.from} to ${p.to}`;
@@ -242,15 +243,16 @@ function balanceSheetView(): ViewDef {
       refresh = runner(shell, async () => {
         if (!ctx) return "";
         const b = await balanceSheet(ctx.api, asOf.value);
-        fillSection(assets, b.assets, figures(b.totals, b.assets.total, (t) => t.assets));
-        fillSection(liabilities, b.liabilities, figures(b.totals, b.liabilities.total, (t) => t.liabilities));
-        const unclosed: StatementLine[] = figures(b.totals, b.unclosedResult, (t) => t.unclosedResult)
+        fillSection(assets, b.assets, figures(b.totals, (t) => t.assets));
+        fillSection(liabilities, b.liabilities, figures(b.totals, (t) => t.liabilities));
+        const unclosed: StatementLine[] = figures(b.totals, (t) => t.unclosedResult)
           .filter((t) => t.value)
           .map((t) => ({ accountId: "", code: "", name: "Unclosed result", currency: t.currency, amount: t.value }));
-        fillSection(equity, b.equity, figures(b.totals, b.totalEquity, (t) => t.totalEquity), unclosed);
-        fillResult(shell, "Total liabilities and equity", figures(b.totals, b.totalLiabilitiesAndEquity, (t) => t.totalLiabilitiesAndEquity));
+        fillSection(equity, b.equity, figures(b.totals, (t) => t.totalEquity), unclosed);
+        fillResult(shell, "Total liabilities and equity", figures(b.totals, (t) => t.totalLiabilitiesAndEquity));
         setAttr(shell.badge, "data-tone", b.balanced ? "ok" : "bad");
-        setText(shell.badge, b.balanced ? "Balanced" : b.totals.length > 1 ? "Not balanced" : `Out by ${money(Math.abs((b.assets.total ?? 0) - (b.totalLiabilitiesAndEquity ?? 0)))}`);
+        const [one] = b.totals;
+        setText(shell.badge, b.balanced ? "Balanced" : b.totals.length > 1 || !one ? "Not balanced" : `Out by ${money(Math.abs(one.assets - one.totalLiabilitiesAndEquity), minorUnits(one.currency))}`);
         return `As of ${b.asOf}`;
       });
       shell.bar.addEventListener("submit", (e) => {

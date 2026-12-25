@@ -1,5 +1,5 @@
 import type { Api } from "./session";
-import { money, qty } from "./format";
+import { minorUnits, money, qty } from "./format";
 
 export interface TrialRow {
   accountId: string;
@@ -28,8 +28,10 @@ export interface LedgerLine {
   debit: number;
   credit: number;
   balance: number;
+  currency: string;
 }
 export interface Ledger {
+  account: { currency: string };
   opening: number;
   lines: LedgerLine[];
   closing: number;
@@ -83,7 +85,7 @@ const query = (params: Record<string, string>) => {
   return s ? `?${s}` : "";
 };
 
-export const amount = (n: number): string => money(n);
+export const amount = (n: number, currency = ""): string => money(n, minorUnits(currency));
 
 export async function loadTrial(api: Api, asOf: string): Promise<Trial> {
   const out = await api.call<Trial>("GET", `/api/reports/trial-balance${query({ asOf })}`);
@@ -97,7 +99,8 @@ export async function loadAccounts(api: Api): Promise<AccountOption[]> {
 
 export async function loadLedger(api: Api, account: string, from: string, to: string): Promise<Ledger> {
   const out = await api.call<Ledger>("GET", `/api/reports/general-ledger${query({ account, from, to, limit: "1000" })}`);
-  return { ...out, lines: out.lines ?? [] };
+  const currency = out.account.currency;
+  return { ...out, lines: (out.lines ?? []).map((l) => ({ ...l, currency })) };
 }
 
 export async function loadAgeing(api: Api, side: "receivables" | "payables", asOf: string, by: string): Promise<Ageing> {
