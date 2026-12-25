@@ -176,6 +176,9 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) error {
 	if s.Desktop() {
 		return httpx.Fail(http.StatusConflict, "desktop", "the desktop app creates its owner itself")
 	}
+	if s.localOnly && !httpx.LoopbackHost(r.Host) {
+		return httpx.Fail(http.StatusForbidden, "setup_local_only", "make the owner on the computer that runs FormLedger, at http://127.0.0.1 with the server's port")
+	}
 	var in credentials
 	if err := httpx.Decode(r, &in); err != nil {
 		return err

@@ -32,6 +32,7 @@ type Service struct {
 	loginLimit    *httpx.Limiter
 	badTokenLimit *httpx.Limiter
 	setupMu       sync.Mutex
+	localOnly     bool
 
 	desktopKey     string
 	claimMu        sync.Mutex
@@ -48,6 +49,8 @@ func New(st *store.Store, log *slog.Logger) *Service {
 		badTokenLimit: httpx.NewLimiter(60, 20),
 	}
 }
+
+func (s *Service) SetLocalOnly(on bool) { s.localOnly = on }
 
 func (s *Service) Audit() *audit.Log { return s.audit }
 

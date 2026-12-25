@@ -2173,3 +2173,11 @@ Alternatives not taken: a dialog for every app token, which would stop the owner
 - logged: v0.20.2 · 2026-12-25 (EST)
 
 The client hung up after 30 seconds while the server held the answer for up to 60, so a slow yes read as "does not answer" and the action still ran. `viaAgent` now asks in steps of 25 seconds: 50 in all over MCP, under the 60 seconds many MCP clients allow a call, then the job id; 150 in a terminal, longer than the two minutes a question stays open, since a shell has no `job_status`. Requests to `/api/agent/*` may take 75 seconds, the longest wait plus slack. A request that does run out of time says that it may still be carried out. A failed job keeps the engine's answer in `job_status` too; before, only the first answer had it.
+
+### internal/httpx/origin.go · SameOrigin, LoopbackHost
+
+- refers-to: internal/httpx/origin.go; internal/server/server.go :: Build; internal/auth/users.go :: handleSetup; internal/auth/service.go :: SetLocalOnly; internal/dock/guard.go :: local
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The session cookie is the same for every port of 127.0.0.1 and the set-up route needs no cookie at all, so the request itself has to show that it comes from FormLedger's own page. The check is Go's `http.CrossOriginProtection`: a changing request passes when `Sec-Fetch-Site` says `same-origin` or `none`; without that header its `Origin` must name the request's host; without either header it is no browser (command line, MCP, another program) and passes. `Sec-Fetch-Site` decides first, so a reverse proxy that rewrites `Host` goes on working. It runs before the sign-in middleware; the bridge's inner calls carry neither header. The Vite proxy sets `Origin` to the server's address and passes `Sec-Fetch-Site` on. Set-up asks for one thing more, because it needs neither cookie nor password: while the server listens on loopback, the `Host` must be a loopback name. `LoopbackHost` is the dock guard's own test, moved here so that there is one.

@@ -21,19 +21,6 @@ var (
 
 var proxyHeaders = []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip"}
 
-func loopbackName(hostport string) bool {
-	host := hostport
-	if h, _, err := net.SplitHostPort(hostport); err == nil {
-		host = h
-	}
-	host = strings.Trim(strings.ToLower(host), "[]")
-	if host == "localhost" {
-		return true
-	}
-	a, err := netip.ParseAddr(host)
-	return err == nil && a.Unmap().IsLoopback()
-}
-
 func local(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -48,7 +35,7 @@ func local(r *http.Request) bool {
 			return false
 		}
 	}
-	if !loopbackName(r.Host) {
+	if !httpx.LoopbackHost(r.Host) {
 		return false
 	}
 	if o := r.Header.Get("Origin"); o != "" {
