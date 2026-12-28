@@ -27,4 +27,4 @@ One server process is the only writer. Money is whole minor units plus a currenc
 - Edit existing files by hand, one region at a time; no sed, scripts, patches or codemods.
 - No tests unless the owner asks. No emoji anywhere, no em dash in Markdown. Near-zero comments; context goes in the `HASHOUT_LOG.md` beside the code.
 - Every dependency is licence-checked and listed in `NOTICE.md`; never GPL or AGPL.
-- Commits have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, unsigned, with no attribution trailer, on a working branch, never `main` (see Commits in `CLAUDE.md`).
+- Commits of nodemode-ai's own work have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, unsigned, with no attribution trailer, on a working branch, never `main` (see Commits in `CLAUDE.md`). A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email instead, and nobody else's commits are re-authored, re-signed, squashed or rebased.
