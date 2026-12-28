@@ -29,7 +29,11 @@ func profitAndLossRoute(ctx context.Context, db *sql.DB, r *http.Request) (any, 
 }
 
 func balanceSheetRoute(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
-	asOf, err := date(r, "as_of", today())
+	older, err := date(r, "as_of", today())
+	if err != nil {
+		return nil, err
+	}
+	asOf, err := date(r, "asOf", older)
 	if err != nil {
 		return nil, err
 	}

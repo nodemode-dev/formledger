@@ -9,13 +9,17 @@ import (
 
 const HomeKeyName = "formledger.key"
 
-func EnsureHome(dir string) (string, bool, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", false, err
-	}
+var ErrKeyMissing = errors.New("the key of these books is missing")
+
+func EnsureHome(dir string, inUse bool) (string, bool, error) {
 	path := filepath.Join(dir, HomeKeyName)
 	if _, err := os.Stat(path); err == nil {
 		return path, false, nil
+	} else if inUse && errors.Is(err, os.ErrNotExist) {
+		return path, false, ErrKeyMissing
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", false, err
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, os.ErrExist) {
@@ -24,7 +28,11 @@ func EnsureHome(dir string) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	if _, err := f.WriteString(Generate() + "\n"); err != nil {
+	_, err = f.WriteString(Generate() + "\n")
+	if err == nil {
+		err = f.Sync()
+	}
+	if err != nil {
 		f.Close()
 		os.Remove(path)
 		return "", false, err

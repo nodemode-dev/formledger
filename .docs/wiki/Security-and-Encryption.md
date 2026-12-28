@@ -25,12 +25,13 @@ How FormLedger decides who may do what, keeps an audit trail no one can edit, en
 4. **The key notice.** When the app made the key itself, the window shows where it is until the owner presses "I have backed up the key".
 5. **Provider keys** for the Assistant go through `internal/formsecrets`: never logged, never in an environment variable, never in an error.
 6. **App lock.** The owner can make the window ask for the owner's password whenever it opens.
+7. **Own window only.** `httpx.SameOrigin` refuses every changing request that a browser marks as coming from another page (403 `cross_origin`). The command line and MCP send no such marks and pass. While the server listens on loopback, the first owner can only be made under a loopback address.
 
 ## The contract
 
 1. A new action is a new row in `internal/policy/policy.go` and `docs/ROLES.md`, with the behaviour it serves.
 2. Never write a key, a token or a password into a log, an error, the environment or a file outside `internal/userfile`.
-3. Losing the key loses the books: nothing may silently make a new key where an old one cannot be read. The Android shell stops rather than do so.
+3. Losing the key loses the books: nothing may silently make a new key where an old one cannot be read. The desktop's server and the Android shell stop rather than do so.
 4. Agents never reach sign-in, set-up, unlock, invitation acceptance, the claim, app tokens or the dock's terminals (`blockedPrefixes` in `internal/agent/call.go`).
 5. The server listens on loopback by default; serving other machines (`FORMLEDGER_ADDR`, with `FORMLEDGER_TLS_CERT` and `FORMLEDGER_TLS_KEY` or `FORMLEDGER_ACME_DOMAINS`) is the operator's choice.
 

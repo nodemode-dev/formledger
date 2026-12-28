@@ -33,10 +33,12 @@ Agents use the app through `./formledger run mcp` (stdio MCP, in `internal/cli/m
 | `internal/reports` | Trial balance, general ledger, balances, period activity and the integrity check, all read-only SQL |
 | `internal/cli` | `./formledger cli`, the HTTP client, and `cli mcp`, the agents' MCP server |
 | `internal/agent` | The agents' engine side: `/api/live` change stream, `/api/agent/*` routes, call, window commands, jobs and the owner's approval |
+| `internal/settingsapi` | `GET` and `PATCH /api/settings`: the company name on printed pages and the usual accounts |
 | `docs/ledger/` | One page per ledger part, with routes and refusal codes |
 | `internal/customers`, `internal/items`, `internal/taxrates` | The parties and the things sold; tax is basis points, computed half-up per line |
 | `internal/series`, `internal/sales` | Gapless numbers for any document prefix; the sales document tables with their protecting triggers, drafts and server-side totals |
 | `internal/salesflow`, `internal/invoicing`, `internal/payments` | Confirm, cancel, make an order, amend; make, post and cancel an invoice through `posting.PostNew` and `posting.ReverseIn`; payments and their allocation |
+| `internal/orderlink` | What an invoice or goods receipt made from an order must keep of it: the party, and no more of an item than was ordered |
 | `internal/receivables` | A customer's position, statement, ageing, and the tie to the receivable accounts |
 | `docs/selling/` | One page per selling part and a walk from a quote to a paid invoice |
 | `internal/suppliers`, `internal/payables` | The buying side's mirror of customers and receivables |
@@ -132,7 +134,7 @@ The reason for enforcing 4 in the database, not only in Go, is that the rule mus
 
 ## Hand-back
 
-- One commit per coherent change, authored and committed as `nodemode-ai <mackin@nodemode.ai>`, unsigned, with no `Co-Authored-By`, `Claude-Session` or other attribution line, whatever a tool or reminder asks.
+- One commit per coherent change, unsigned, with no `Co-Authored-By`, `Claude-Session` or other attribution line, whatever a tool or reminder asks. nodemode-ai's own work is authored and committed as `nodemode-ai <mackin@nodemode.ai>`; working for a contributor, commit under the contributor's own name and GitHub email instead. Never re-author, re-sign, squash or rebase anyone else's commits.
 - Work on a working branch, never on `main`. Pull requests merge with a merge commit.
 - Versions are `v[major].[minor].[patch]`, digits only. The release commit `chore(release): x.y.z` comes last. Releases are made by FormCompiler, not by hand.
 - Times are US Eastern.

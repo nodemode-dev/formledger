@@ -38,18 +38,21 @@ type Note struct {
 	CancelledBy    *string `json:"cancelledBy"`
 	CancelledAt    *int64  `json:"cancelledAt"`
 	Value          int64   `json:"value"`
+	Currency       string  `json:"currency"`
 	Lines          []Line  `json:"lines,omitempty"`
 }
 
 const noteColumns = `id, number, doc_date, sales_order_id, customer_id, warehouse_id, status, journal_entry_id, memo,
 	created_by, created_at, posted_by, posted_at, cancelled_by, cancelled_at,
-	(SELECT COALESCE(SUM(value), 0) FROM delivery_lines WHERE note_id = delivery_notes.id)`
+	(SELECT COALESCE(SUM(value), 0) FROM delivery_lines WHERE note_id = delivery_notes.id),
+	COALESCE((SELECT currency FROM journal_entries WHERE id = delivery_notes.journal_entry_id),
+		(SELECT currency FROM sales_docs WHERE id = delivery_notes.sales_order_id), '')`
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scanNote(s scanner, n *Note) error {
 	return s.Scan(&n.ID, &n.Number, &n.Date, &n.SalesOrderID, &n.CustomerID, &n.WarehouseID, &n.Status, &n.JournalEntryID,
-		&n.Memo, &n.CreatedBy, &n.CreatedAt, &n.PostedBy, &n.PostedAt, &n.CancelledBy, &n.CancelledAt, &n.Value)
+		&n.Memo, &n.CreatedBy, &n.CreatedAt, &n.PostedBy, &n.PostedAt, &n.CancelledBy, &n.CancelledAt, &n.Value, &n.Currency)
 }
 
 func loadNote(ctx context.Context, q store.Querier, id string) (*Note, error) {

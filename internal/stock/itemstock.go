@@ -159,6 +159,17 @@ func PutItemStock(ctx context.Context, q store.Querier, accounts *coa.Service, r
 	if err != nil {
 		return
 	}
+	if before.Configured && inv.ID != before.InventoryAccountID {
+		n, value, serr := itemState(ctx, q, before.ItemID)
+		if serr != nil {
+			return before, after, serr
+		}
+		if n != 0 || value != 0 {
+			return before, after, invalid("item_holds_stock", "item "+before.ItemCode+" has "+fmtQty(n)+" on hand worth "+
+				money.Format(value, before.Currency)+" "+before.Currency+" on account "+before.InventoryAccount+
+				"; its inventory account can change once that is zero")
+		}
+	}
 	cogs, err := pickAccount(ctx, q, accounts, cogsRule, in.COGSAccount, before.COGSAccountID, before.Currency)
 	if err != nil {
 		return

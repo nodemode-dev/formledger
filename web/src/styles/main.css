@@ -8,6 +8,7 @@
 @import "./parts.css";
 @import "./views/grid.css";
 @import "./views/masters.css";
+@import "./views/fiscal.css";
 @import "./views/doclists.css";
 @import "./views/docform.css";
 @import "./views/payments.css";

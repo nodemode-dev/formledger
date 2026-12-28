@@ -58,7 +58,7 @@ Every other column must keep its value in the same statement, so set nothing els
 
 ## Numbers
 
-`series.Next(ctx, tx, prefix, label, date)` steps the `number_series` row for the prefix in the fiscal year that holds `date`, inside the caller's transaction, and answers `PREFIX-LABEL-000001`. An empty `label` takes the four-digit year the fiscal year starts in, the same as journal entries (`JE`), whose numbering is unchanged. A date in no fiscal year is refused with `no_fiscal_year` (422). Prefixes: `SQ` quote, `SO` order, `SI` invoice, `PR` payment received. The `number_series` triggers of migration 0008 keep each series gapless.
+`series.Next(ctx, tx, prefix, label, date)` steps the `number_series` row for the prefix in the fiscal year that holds `date`, inside the caller's transaction, and answers `PREFIX-LABEL-000001`. An empty `label` takes the four-digit year the fiscal year starts in, with the month added for a second fiscal year that starts in the same calendar year (`SI-2026-07-000001`), the same as journal entries (`JE`); see `docs/ledger/posting.md`. A date in no fiscal year is refused with `no_fiscal_year` (422). Prefixes: `SQ` quote, `SO` order, `SI` invoice, `PR` payment received. The `number_series` triggers of migration 0008 keep each series gapless.
 
 ## Drafts
 
@@ -70,7 +70,7 @@ Every other column must keep its value in the same statement, so set nothing els
 - A line is `{item?, description?, quantityMilli, unitPrice?, taxRate?, incomeAccount?}`. A line naming an item (code or id, active) takes the item's description (else its name), sale price, tax rate and income account; the line may override each. An item priced in another currency needs its own `unitPrice`. A free line must give `description`, `unitPrice` and `incomeAccount` (an account code, active and not a group). `taxRate` is a code or id; an empty string means no tax.
 - `quantityMilli` and `unitPrice` must be JSON integers: `2.5`, `"3"` or `1e3` is refused with 400 `bad_number`.
 
-`GET /api/sales/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line. `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/sales/docs?kind=&status=&customer=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
+`GET /api/sales/docs/{id}` answers the document with its lines. `PATCH` takes the same fields, all optional, on a draft: the kind never changes, `lines` replaces every line, and an invoice made from an order keeps the order's customer (422 `source_party`). `DELETE` removes a draft and its lines. A non-draft answers 409 `not_draft`. `GET /api/sales/docs?kind=&status=&customer=&limit=&cursor=` lists newest first and answers `{docs, nextCursor}`.
 
 Reading needs `reports.read`; the three writes need `sales.draft` and record `sales.draft_create`, `sales.draft_update` and `sales.draft_delete` in the audit log.
 
@@ -113,4 +113,4 @@ Worked example 2, same rate, showing the half-up on the subtotal:
 ./formledger cli sales delete ID
 ```
 
-A LINE is `ITEMCODE:QTY` or `ITEMCODE:QTY:PRICE`. QTY has at most three decimals and is read without floating point; PRICE is read by `money.Parse` in `--currency` (default `USD`), which must be the customer's currency. Free lines are made through the API. Add `--table` for a table instead of JSON.
+A LINE is `ITEMCODE:QTY` or `ITEMCODE:QTY:PRICE`. QTY has at most three decimals and is read without floating point; PRICE is read by `money.Parse` in the customer's currency, which the command line asks the server for. `--currency` is a check: when it names another currency the command stops and makes no draft. Free lines are made through the API. Add `--table` for a table instead of JSON.

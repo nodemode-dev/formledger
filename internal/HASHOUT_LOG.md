@@ -2067,3 +2067,145 @@ CONTRACTS.md C2. FormLedger had no language model feature, so it gains the setti
 - logged: v0.20.0 · 2026-12-21 (EST)
 
 `keys.json` in the data folder (0600) lists which keys are saved and the last four characters of a provider key, never a key, so Preferences answers without the system keychain. Only names that start with `provider:` get their last four written: the ledger's own at-rest key goes through the same store on Android and nothing of it may be on disk in the clear. A key read once is held for the session. The first start after the update fills the list from the store's own names; a key the store no longer has leaves the list at its next use. This file differs from FormSocial's in that name test only.
+
+### internal/posting/owner.go · checkNoOwner, ReversalOf, ReverseForDocument
+
+- refers-to: internal/posting/owner.go; internal/posting/cancel.go :: Service.Cancel; internal/{invoicing,billing,delivery}/cancel.go, internal/{payments,paymentsmade}/post.go, internal/purchaseflow/rcancel.go; internal/reports/verify.go :: documents_have_live_entries
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A document's entry could be cancelled on its own, which left the document posted and owed with nothing in the ledger, and no way back. The guard sits in `Service.Cancel` and not in `ReverseIn`, which the documents themselves call. The tables are named in SQL here because the document packages import posting, not the other way round; a new document table with a `journal_entry_id` joins `ownerSQL` and the check in verify.go. Books already hurt: the documents call `ReverseForDocument`, which takes a reversal that is already there in place of failing, and a receipt or delivery note then dates its stock moves with that reversal, so stock and ledger agree on every day.
+
+### internal/reports/statements_routes.go · balanceSheetRoute
+
+- refers-to: internal/reports/statements_routes.go :: balanceSheetRoute; web/src/ui/views/statements.ts :: mountExport params; internal/cli/statements.go :: statementBS
+- kind: warning-context
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Supersedes the last sentence of the note on `profitAndLossRoute`. The route read only `as_of` while the window's export and docs/EXPORT.md say `asOf`, and an unknown parameter is ignored, so the balance sheet CSV was always today's. `asOf` is the name now, as on every other report; `as_of` is still read because the window's statement call, the command line and people's scripts send it.
+
+### internal/salesflow/depend.go · checkNoLiveDelivery
+
+- refers-to: internal/salesflow/depend.go :: checkNoLiveDependent, checkNoLiveDelivery; internal/salesflow/amend.go :: checkAmendable; internal/delivery/post.go :: checkOrderStands
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+B-DOC-09. Delivery notes came after the selling chain and live in their own table, so cancelling or amending a delivered order was not refused and the goods could leave twice. The invoice check stays first so its messages do not change. `checkAmendable` now asks for a cancelled order too: only books from before this version hold a cancelled order whose note is still posted, and amending one would deliver it again. `checkOrderStands` is the mirror of the goods receipt's own `not_confirmed` check, for a draft note such books may hold.
+
+### internal/orderlink/orderlink.go · Side.CheckParty, Side.CheckWithinOrder
+
+- refers-to: internal/orderlink/orderlink.go; internal/{sales,purchase}/draft.go :: Update; internal/invoicing/post.go, internal/billing/post.go :: Post; internal/purchaseflow/post.go :: PostReceipt
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+B-SELL-05. A draft made from an order kept its link whatever was typed into it, so an order counted as invoiced by a bill for someone else or for far more. Only documents made from an order are held to it (`d.kind <> 'order'` leaves an order made from a quote, and an amendment, free). The party is refused when it is changed; the quantity only at posting, summed per item over all lines, because a draft is allowed to be unfinished. A line without an item cannot be compared with the order and stays free, so freight and fees can still be added. The five callers share one package because the sales and purchase tables differ in names only.
+
+### internal/posting/cancel.go · ReversalDate
+
+- refers-to: internal/posting/cancel.go :: ReversalDate, Today; internal/posting/compose.go :: ReverseIn; internal/delivery/cancel.go; internal/purchaseflow/rcancel.go; internal/templates/module.go :: use; web/src/engine/format.ts :: cancelDay
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server's default day stays US Eastern: a hosted server's own zone is often UTC, so `time.Local` would be wrong there, and a company time zone is the owner's to add. The window knows the person's day and now sends it. A reversal before its entry left the ledger negative for the days between, so an earlier date is refused; with no date given the later of today and the entry's own day is taken, which also keeps a document dated ahead cancellable.
+
+### internal/stock/ledger.go · refuseShortDay, refuseStrandedValue
+
+- refers-to: internal/stock/ledger.go :: refuseShortDay, refuseStrandedValue; internal/stock/seam.go :: IssueIn, ReverseIn; internal/stock/itemstock.go :: PutItemStock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`refuseNegative` reads the quantity after the last move whatever its date, so a delivery dated before its receipt passed and the days between went negative. `refuseShortDay` runs after it and sums the moves by date from the document's day on; the value rule (the average at the moment of posting) is unchanged. `refuseStrandedValue` guards the other half of the mirror rule: a receipt goes back at its own cost, so after a sale at the average it could leave 0 units worth -5.00 and the next sale took the error. Posting the difference to cost of sales would keep the cancel possible but adds a ledger line nobody asked for; refusing loses nothing. The comparison with the state before the original move lets a receipt be undone on an item that already carried such a remainder. Both stay silent with negative stock allowed. `PutItemStock` refuses another inventory account under stock for the same reason: nothing moves the value along.
+
+### internal/delivery/load.go · noteColumns currency
+
+- refers-to: internal/delivery/load.go :: Note.Currency, noteColumns; internal/export/module.go :: delivery-notes; internal/snapshot/queries.go :: documents, document_lines
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A note keeps no currency of its own. Its value is stock value, so the currency is the journal entry's, not the order's, which may differ. Without the field the CSV fell back to `money.DefaultCurrency` and wrote 500 yen as 5.00 USD; the snapshot took the order's currency for the same figure and does not any more.
+
+### internal/reports/totals.go · sideTotals, oneCurrency, perCurrency
+
+- refers-to: internal/reports/totals.go; internal/reports/{trial,activity,statements,cash,series,series_routes}.go; internal/{receivables,payables}/reconcile.go; internal/stock/queries.go :: Value, ReconcileAt; internal/cli/output.go :: totalsOf
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Rule 4 of docs/ledger/money.md. Every report total was a sum over all accounts, so yen were added to cents. Each now answers `totals`, one row per currency. The old single fields stay as they were for books in one currency and are omitted, not zero or null, when a second currency has a figure, so a script that reads them fails instead of getting a wrong number. A currency counts only once an account in it has a figure: an unused yen account changes nothing. Roll-up rows split by the children's currency, not the group's own label. The dashboards keep to one currency and name the others (`leftOut`); `baseCurrency` now asks first which currency most posted-to accounts have, because the starter chart is in USD and a company that posts only in yen would otherwise see zeros.
+
+### internal/cli/payments.go · partyCurrency, priceCurrency
+
+- refers-to: internal/cli/payments.go :: partyCurrency, priceCurrency, paymentNew; internal/cli/paymentsmade.go :: payNew; internal/cli/sales.go :: salesNew; internal/cli/purchase.go :: purchaseNew
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`payment new` and `pay new` looked for the party on the first page of 50 and read the amount as US dollars when it was not there or the call failed, and `sales new` and `purchase new` read prices as US dollars unless told otherwise, so 5000 for a yen party became 500000. The party is now searched by code through every page and then by id, and no answer is an error: a figure is never read in a guessed currency. A `--currency` that is not the party's stops the command. The party is only asked for when a line has a price.
+
+### internal/coa/starter.go · LoadStarter
+
+- refers-to: internal/coa/starter.go :: LoadStarter; internal/coa/module.go :: starter; internal/cli/accounts.go :: accountsStarter; web/src/engine/fiscal.ts :: setUpBooks
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The starter chart was always in US dollars, and the currency of an account can never change, so a company that keeps its books in another currency could not use it. The route takes an optional `currency` for every account of the chart; a call without a body or without the field gets US dollars as before. A code that is not in the ISO table is refused by `Create` and the transaction leaves no account behind.
+
+### internal/series/series.go, internal/posting/number.go · InYear, freeLabel
+
+- refers-to: internal/series/series.go :: Next, InYear, freeLabel; internal/posting/number.go :: nextNumber; internal/store/migrations/0008_numbering.sql :: UNIQUE (prefix, label)
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Two fiscal years that start in one calendar year both wanted the label `2026`, and the second unique key made every first posting of the later one an internal error. The label is now chosen only when the year has no series row yet: the year, else year and month, else the start date, which no two years share. A label also counts as taken when an earlier fiscal year starts in that same year or month, so every prefix of the later year reads alike even when the first year never used that prefix. Rows and numbers that exist keep their label. Journal entries and documents take numbers from the same function, so it steps the row with an UPDATE first and inserts only when there is none.
+
+### internal/agent/module.go, internal/agent/call.go, internal/auth/tabtokens.go, internal/store/migrations/0020_agent_tokens.sql · gate, routePath, KeepForAgents
+
+- refers-to: internal/agent/module.go :: gate, approvedKey, signed; internal/agent/call.go :: routePath, call; internal/auth/service.go :: AgentToken; internal/auth/tabtokens.go :: MintTabToken, KeepForAgents; internal/auth/users.go :: handleCreateToken; internal/cli/client.go :: NewClient, Do; internal/cli/mcp.go :: announce
+- kind: rationale, alternative
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The owner's decision: posting, cancelling and deleting need a person's yes on every path an agent can take. The bridge alone cannot promise that, so the engine holds to it: `gate` refuses an approval-class route to an agent's token unless the request is the bridge's own inner call, which carries the class the owner allowed in its context. A context value cannot come from outside the process, and the class has to match the route's own. `api_tokens.agent` says whose token it is: dock tabs, tokens made with the scope `agent`, and any write token from its first use on `/api/agent/*`. The MCP server reads `/api/agent` as soon as it is initialized, so the mark is there before the first tool call; without a server or a token that read fails in silence, as before. The class comes from the decoded path, segment by segment, as the mux matches it, and the target is written again from it, so the dialog shows the route that runs. `formledger cli` names itself from `FORMLEDGER_AGENT` and sends a refused `consent_required` through the bridge, so one command works in a dock tab and in a terminal.
+
+Alternatives not taken: a dialog for every app token, which would stop the owner's own scripts and the command line walk-through with no window open; and only the dock's tokens, which would leave out agents connected over MCP outside it. This replaces the sentence of v0.15.2 that the direct `formledger cli` with a token is unchanged: it is, for a token no agent has used.
+
+### internal/cli/mcp.go, internal/cli/client.go · viaAgent, direct, Wait
+
+- refers-to: internal/cli/mcp.go :: viaAgent; internal/cli/client.go :: direct, pollWait, mcpWait, shellWait, agentLimit; internal/agent/module.go :: reply
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The client hung up after 30 seconds while the server held the answer for up to 60, so a slow yes read as "does not answer" and the action still ran. `viaAgent` now asks in steps of 25 seconds: 50 in all over MCP, under the 60 seconds many MCP clients allow a call, then the job id; 150 in a terminal, longer than the two minutes a question stays open, since a shell has no `job_status`. Requests to `/api/agent/*` may take 75 seconds, the longest wait plus slack. A request that does run out of time says that it may still be carried out. A failed job keeps the engine's answer in `job_status` too; before, only the first answer had it.
+
+### internal/httpx/origin.go · SameOrigin, LoopbackHost
+
+- refers-to: internal/httpx/origin.go; internal/server/server.go :: Build; internal/auth/users.go :: handleSetup; internal/auth/service.go :: SetLocalOnly; internal/dock/guard.go :: local
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A request that changes something has to show that it comes from FormLedger's own page. The check is Go's `http.CrossOriginProtection`: a changing request passes when `Sec-Fetch-Site` says `same-origin` or `none`; without that header its `Origin` must name the request's host; without either header it is no browser (command line, MCP, another program) and passes. `Sec-Fetch-Site` decides first, so a reverse proxy that rewrites `Host` goes on working. It runs before the sign-in middleware; the bridge's inner calls carry neither header. The Vite proxy sets `Origin` to the server's address and passes `Sec-Fetch-Site` on. Set-up asks for one thing more: while the server listens on loopback, the `Host` must be a loopback name. `LoopbackHost` is the dock guard's own test, moved here so that there is one.
+
+### internal/store/encrypt.go, internal/crypt/key.go, internal/crypt/home.go, cmd/formledger/main.go · Sealed, Remark, EnsureHome
+
+- refers-to: internal/store/encrypt.go :: Encrypt, Sealed, Remark, firstPage, syncFile, sealedURI; internal/cryptvfs/page.go :: Plain, Opens; internal/crypt/key.go :: readMeta, Encrypted, Use, WriteMeta; internal/crypt/home.go :: EnsureHome, ErrKeyMissing; cmd/formledger/main.go :: serve, keyExit; cmd/formledger/keys.go :: androidLedgerKey; src-tauri/src/engine_start.rs :: KEY_CODE
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`encryption.json` was the only sign that a ledger is encrypted, and it is written after the database is swapped. A stop between the two left books that were taken for plain and never opened again. The first page of the file now decides: a plain SQLite file starts with its known 16 bytes, an encrypted one does not. When the mark is missing or cut off, `Remark` decrypts that one page with the key, looks for the same 16 bytes and only then writes the mark. SQLite is not used for the test, because opening a database with the wrong key could touch its journal. The mark goes through a temporary file that is synced and renamed; `userfile.Write` is not used, since its Windows access list would lock the mark when the books move to another account. The key, the plain copy and the encrypted file are synced before the swap.
+
+`EnsureHome` made a key whenever none was there, also for books that already had one, and the person was told to back up the useless one. With books that are encrypted it now stops with `ErrKeyMissing` and makes nothing. Key trouble ends with exit code 3, not 2: the desktop shell reads 2 as "another copy holds the data folder". The temporary file's address is escaped, because a `%` or `#` in the folder's name made the first encryption fail.
+
+### internal/store/migrate.go · migrate, newer books
+
+- refers-to: internal/store/migrate.go :: migrate
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Migrations only ever looked for versions that were missing, so an older FormLedger opened books of a newer one and wrote into tables whose rules it does not know. A version above the newest known one now stops the start before anything is applied. Versions up to 0.20.1 have no such check.
+
+### internal/settingsapi/settingsapi.go, internal/settings/settings.go, internal/printout/module.go · company settings
+
+- refers-to: internal/settingsapi/settingsapi.go :: Mount, change, checkAccount, checkCleared; internal/settings/settings.go :: Defs, Default; internal/printout/module.go :: companyName; internal/printout/plain.go :: companyLine; internal/cli/settings.go
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The settings had readers and no way to set them, so every page named "FormLedger" as the seller and the advice to set `purchasing.grni_account` could not be followed. `/api/settings` opens four keys and no other: the provider keys and the assistant stay behind their own routes. It writes the table itself, in one transaction with its audit row; readers take the value from the table inside their own transaction, so no cache has to follow. An empty value means the usual one. `instance.name` has no default any more: a page without a name leaves the place empty and says so in a header, which the window and `cli print` turn into a sentence. The snapshot keeps its "FormLedger", since other programs read that file.
+
+`checkCleared` is there because a purchase invoice debits the account the setting names on that day, while its receipt credited the one named earlier: a change in between would leave the amount on the old account for good.

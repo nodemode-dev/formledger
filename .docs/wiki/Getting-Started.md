@@ -45,7 +45,8 @@ cd formledger
 1. Open http://127.0.0.1:5340 (development) or the desktop app.
 2. **Create your account**: the first person claims the copy and becomes the owner.
 3. Without `FORMLEDGER_KEY_FILE` (or the desktop's own key), the server stores the ledger plain and says so at start; see [[Security-and-Encryption]].
-4. Try a demo: copy a folder from `demos/`, start `FORMLEDGER_DATA=<the copy> ./formledger`, and sign in with the email in its `about.json` and the password `formledger-demo`.
+4. On Home, **Set up the books** adds a starter chart of accounts and the first fiscal year; nothing can be posted before that.
+5. Or try a demo: copy a folder from `demos/`, start `FORMLEDGER_DATA=<the copy> ./formledger`, and sign in with the email in its `about.json` and the password `formledger-demo`.
 
 ## Ports and variables
 

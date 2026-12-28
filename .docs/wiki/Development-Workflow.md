@@ -7,7 +7,7 @@ How changes are made and checked in FormLedger. The branch model is in `.docs/BR
 - **HASHOUT logs.** Source files stay nearly comment-free; the reasons live in the `HASHOUT_LOG.md` beside the code: `internal/HASHOUT_LOG.md`, `cmd/HASHOUT_LOG.md`, `web/HASHOUT_LOG.md`, `src-tauri/HASHOUT_LOG.md`, `android/HASHOUT_LOG.md`. Read the log before editing, and add to it in the same commit. Dates are US Eastern.
 - **Surgical edits.** Edit existing files by hand, one region at a time; no sed, scripts, patches or codemods.
 - **Versions** are written with dots (`v0.19.1`), and every version site moves in the release commit (see [[Releasing]]).
-- **Commits** read `type(scope): summary (x.y.z)` and have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, unsigned, with no attribution trailer, on a working branch, never `main`.
+- **Commits** read `type(scope): summary (x.y.z)` and are made on a working branch, never `main`, with no attribution trailer. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, unsigned; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 - **No tests** unless the owner asks. No emoji anywhere, no em dash in Markdown.
 - **Dependencies** are licence-checked and listed in `NOTICE.md` first; never GPL or AGPL.
 - **Ledger invariants** (one writer, minor units, balanced single-transaction postings, reversal instead of edits, locked periods) are never broken; see [[Ledger-and-Posting]].

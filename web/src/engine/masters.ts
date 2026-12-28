@@ -1,5 +1,6 @@
 import type { Api } from "./index";
-import { money, parseMoney, percent } from "./format";
+import { forget, lookup, type LookupKind } from "./lookups";
+import { minorUnits, money, moneySample, parseMoney, percent } from "./format";
 
 export type Row = Record<string, unknown>;
 export type Kind = "text" | "money" | "int" | "bp" | "select" | "bool";
@@ -13,6 +14,7 @@ export interface Field {
   createOnly?: boolean;
   options?: string[];
   fallback?: string;
+  late?: boolean;
   span?: 1 | 2 | 3 | 4;
 }
 
@@ -113,6 +115,8 @@ export const MASTERS: Master[] = [
       CURRENCY,
       { key: "incomeAccount", label: "Income account", kind: "text", span: 2 },
       { key: "taxRate", label: "Tax rate", kind: "text", span: 2 },
+      { key: "purchasePrice", label: "Purchase price", kind: "money", late: true, span: 2 },
+      { key: "stocked", label: "Stocked: receipts and deliveries count it", kind: "bool", late: true, span: 4 },
       ACTIVE,
     ],
   },
@@ -176,11 +180,15 @@ export const MASTERS: Master[] = [
   },
 ];
 
+function placesOf(row: Row): number {
+  return minorUnits(String(row.currency ?? "").trim());
+}
+
 export function cell(row: Row, key: string): string {
   const v = row[key];
   if (key === "active") return v ? "Active" : "Inactive";
   if (key === "isCash") return v === true ? "Cash" : "";
-  if (key === "salePrice" && typeof v === "number") return money(v);
+  if (key === "salePrice" && typeof v === "number") return money(v, placesOf(row));
   if (key === "rateBp" && typeof v === "number") return percent(v);
   return v === undefined || v === null ? "" : String(v);
 }
@@ -211,7 +219,7 @@ export function title(m: Master, row: Row | null): string {
 export function fieldText(f: Field, row: Row | null): string {
   if (!row) return f.fallback ?? (f.kind === "money" ? "0.00" : "");
   const v = row[f.from ?? f.key];
-  if (f.kind === "money") return typeof v === "number" ? money(v) : "0.00";
+  if (f.kind === "money") return money(typeof v === "number" ? v : 0, placesOf(row));
   if (v === undefined || v === null) return "";
   return String(v);
 }
@@ -227,10 +235,10 @@ export function cashAllowed(type: string, isGroup: boolean): boolean {
   return type === "asset" && !isGroup;
 }
 
-function convert(f: Field, text: string): { ok: true; value: unknown } | { ok: false; error: string } {
+function convert(f: Field, text: string, places: number): { ok: true; value: unknown } | { ok: false; error: string } {
   if (f.kind === "money") {
-    const n = parseMoney(text);
-    return n === null || n < 0 ? { ok: false, error: `${f.label} must be an amount such as 12.50.` } : { ok: true, value: n };
+    const n = parseMoney(text, places);
+    return n === null || n < 0 ? { ok: false, error: `${f.label} must be an amount such as ${moneySample(places)}.` } : { ok: true, value: n };
   }
   if (f.kind === "int" || f.kind === "bp") {
     if (!/^\d+$/.test(text)) return { ok: false, error: `${f.label} must be a whole number.` };
@@ -260,13 +268,38 @@ export function buildBody(m: Master, raw: Raw, current: Row | null): { body: Row
       if (current && fieldText(f, current) !== "") body[f.key] = "";
       continue;
     }
-    const out = convert(f, text);
+    if (!current && f.kind === "money" && text === fieldText(f, null)) continue;
+    const out = convert(f, text, placesOf(current ?? raw));
     if (!out.ok) return { error: out.error };
     if (current && fieldText(f, current) === text) continue;
     body[f.key] = out.value;
   }
   if (current && Object.keys(body).length === 0) return { error: "Nothing has changed." };
   return { body };
+}
+
+const stockOf = (r: Row | null): Row => ({ stocked: r?.stocked === true, purchasePrice: r?.purchasePrice ?? 0 });
+
+export async function itemStock(api: Api, id: string): Promise<Row> {
+  return stockOf(await api.call<Row>("GET", `/api/items/${encodeURIComponent(id)}/stock`));
+}
+
+export async function setItemStock(api: Api, id: string, body: Row): Promise<Row> {
+  return stockOf(await api.call<Row>("PUT", `/api/items/${encodeURIComponent(id)}/stock`, body));
+}
+
+export async function saveRow(api: Api, m: Master, current: Row | null, body: Row, raw: Raw): Promise<{ row: Row; error: string }> {
+  const { stocked, purchasePrice, ...own } = body;
+  const row = !current ? await create(api, m, own) : Object.keys(own).length ? await update(api, m, String(current.id), own) : current;
+  if (m.id !== "items") return { row, error: "" };
+  const held = { ...row, ...stockOf(current) };
+  if (purchasePrice === undefined && (stocked === undefined || (!current && !stocked))) return { row: held, error: "" };
+  try {
+    const next = await setItemStock(api, String(row.id), { stocked: raw.stocked === true, ...(purchasePrice === undefined ? {} : { purchasePrice }) });
+    return { row: { ...row, ...next }, error: "" };
+  } catch (e) {
+    return { row: held, error: `The item is saved, its stock settings are not: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }
 
 export async function listAll(api: Api, m: Master): Promise<Row[]> {
@@ -307,10 +340,22 @@ export async function cashSummary(api: Api): Promise<string> {
   return `${list.length} ${list.length === 1 ? "account" : "accounts"}: ${list.map((a) => a.code).join(", ")}`;
 }
 
-export function create(api: Api, m: Master, body: Row): Promise<Row> {
-  return api.call<Row>("POST", m.path, body);
+export async function baseCurrency(api: Api): Promise<string> {
+  const counts = new Map<string, number>();
+  for (const { record: r } of await lookup(api, "account")) if (!r.isGroup) counts.set(String(r.currency), (counts.get(String(r.currency)) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? String(CURRENCY.fallback);
 }
 
-export function update(api: Api, m: Master, id: string, body: Row): Promise<Row> {
-  return api.call<Row>("PATCH", `${m.path}/${id}`, body);
+const LOOKUP: Record<string, LookupKind> = { customers: "customer", suppliers: "supplier", items: "item", "tax-rates": "tax-rate", warehouses: "warehouse", accounts: "account" };
+
+export async function create(api: Api, m: Master, body: Row): Promise<Row> {
+  const row = await api.call<Row>("POST", m.path, body);
+  forget(LOOKUP[m.id]);
+  return row;
+}
+
+export async function update(api: Api, m: Master, id: string, body: Row): Promise<Row> {
+  const row = await api.call<Row>("PATCH", `${m.path}/${id}`, body);
+  forget(LOOKUP[m.id]);
+  return row;
 }

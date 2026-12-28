@@ -10,7 +10,7 @@ const SELLING: MenuItem[] = [go("quotes", "Quotes"), go("sales-orders", "Sales O
 const BUYING: MenuItem[] = [go("purchase-orders", "Purchase Orders"), go("goods-receipts", "Goods Receipts"), go("purchase-invoices", "Purchase Invoices"), go("payments-out", "Payments Made"), go("payables-ageing", "Payables Aging")];
 const STOCK: MenuItem[] = [go("delivery-notes", "Delivery Notes"), go("stock-balance", "Stock Balance")];
 const LEDGER: MenuItem[] = [go("reports", "All Reports"), go("trial-balance", "Trial Balance"), go("general-ledger", "General Ledger"), go("profit-and-loss", "Profit and Loss"), go("balance-sheet", "Balance Sheet")];
-const SETUP: MenuItem[] = [go("setup", "All Setup"), go("customers", "Customers"), go("suppliers", "Suppliers"), go("items", "Items"), go("tax-rates", "Tax Rates"), go("warehouses", "Warehouses"), go("accounts", "Chart of Accounts")];
+const SETUP: MenuItem[] = [go("setup", "All Setup"), go("customers", "Customers"), go("suppliers", "Suppliers"), go("items", "Items"), go("tax-rates", "Tax Rates"), go("warehouses", "Warehouses"), go("accounts", "Chart of Accounts"), go("fiscal-years", "Fiscal Years and Periods")];
 
 export const MENUS: MenuDef[] = [
   {

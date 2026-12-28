@@ -9,6 +9,10 @@
   pointer-events: none;
 }
 
+:root:is([data-route="sales-doc"], [data-route="purchase-doc"], [data-route="payment-in"], [data-route="payment-out"]) #toast-root {
+  padding-block-end: calc(var(--control) + var(--space-6));
+}
+
 .icon-btn {
   display: inline-grid;
   place-items: center;

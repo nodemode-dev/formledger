@@ -94,6 +94,9 @@ func Command(args []string, out io.Writer) error {
 	if note, err := url.PathUnescape(resp.Header.Get("X-FormLedger-Renderer-Note")); err == nil && note != "" {
 		fmt.Fprintln(os.Stderr, note)
 	}
+	if resp.Header.Get(companyHeader) == "missing" {
+		fmt.Fprintln(os.Stderr, "the page names no company, because none is set; set it in the window under Preferences, Company, or with: formledger cli settings set instance.name \"YOUR COMPANY\"")
+	}
 	if file == "" {
 		_, err = out.Write(body)
 		return err

@@ -18,7 +18,15 @@ type statementSection struct {
 	Type  string          `json:"type"`
 	Title string          `json:"title"`
 	Lines []statementLine `json:"lines"`
-	Total int64           `json:"total"`
+	Total *int64          `json:"total,omitempty"`
+	by    perCurrency
+}
+
+type resultTotals struct {
+	Currency  string `json:"currency"`
+	Income    int64  `json:"income"`
+	Expenses  int64  `json:"expenses"`
+	NetProfit int64  `json:"netProfit"`
 }
 
 type profitAndLoss struct {
@@ -26,7 +34,19 @@ type profitAndLoss struct {
 	To        string           `json:"to"`
 	Income    statementSection `json:"income"`
 	Expenses  statementSection `json:"expenses"`
-	NetProfit int64            `json:"netProfit"`
+	NetProfit *int64           `json:"netProfit,omitempty"`
+	Totals    []resultTotals   `json:"totals"`
+}
+
+type positionTotals struct {
+	Currency               string `json:"currency"`
+	Assets                 int64  `json:"assets"`
+	Liabilities            int64  `json:"liabilities"`
+	Equity                 int64  `json:"equity"`
+	UnclosedResult         int64  `json:"unclosedResult"`
+	TotalEquity            int64  `json:"totalEquity"`
+	TotalLiabilitiesEquity int64  `json:"totalLiabilitiesAndEquity"`
+	Balanced               bool   `json:"balanced"`
 }
 
 type balanceSheet struct {
@@ -34,10 +54,11 @@ type balanceSheet struct {
 	Assets                 statementSection `json:"assets"`
 	Liabilities            statementSection `json:"liabilities"`
 	Equity                 statementSection `json:"equity"`
-	UnclosedResult         int64            `json:"unclosedResult"`
-	TotalEquity            int64            `json:"totalEquity"`
-	TotalLiabilitiesEquity int64            `json:"totalLiabilitiesAndEquity"`
+	UnclosedResult         *int64           `json:"unclosedResult,omitempty"`
+	TotalEquity            *int64           `json:"totalEquity,omitempty"`
+	TotalLiabilitiesEquity *int64           `json:"totalLiabilitiesAndEquity,omitempty"`
 	Balanced               bool             `json:"balanced"`
+	Totals                 []positionTotals `json:"totals"`
 }
 
 const statementSQL = `
@@ -59,7 +80,7 @@ var sectionTitles = map[string]string{
 }
 
 func newSection(kind string) statementSection {
-	return statementSection{Type: kind, Title: sectionTitles[kind], Lines: []statementLine{}}
+	return statementSection{Type: kind, Title: sectionTitles[kind], Lines: []statementLine{}, by: perCurrency{}}
 }
 
 func creditNormal(kind string) bool {
@@ -89,7 +110,7 @@ func movements(ctx context.Context, db *sql.DB, from, to string, kinds []string,
 			l.Amount = -net
 		}
 		s.Lines = append(s.Lines, l)
-		s.Total += l.Amount
+		s.by[l.Currency] += l.Amount
 	}
 	return rows.Err()
 }
@@ -108,19 +129,27 @@ func statementQuery(from, to string, kinds []string) (string, []any) {
 }
 
 func buildProfitAndLoss(ctx context.Context, db *sql.DB, from, to string) (*profitAndLoss, error) {
-	p := &profitAndLoss{From: from, To: to, Income: newSection("income"), Expenses: newSection("expense")}
+	p := &profitAndLoss{From: from, To: to, Income: newSection("income"), Expenses: newSection("expense"), Totals: []resultTotals{}}
 	err := movements(ctx, db, from, to, []string{"income", "expense"}, map[string]*statementSection{"income": &p.Income, "expense": &p.Expenses})
 	if err != nil {
 		return nil, err
 	}
-	p.NetProfit = p.Income.Total - p.Expenses.Total
+	var one resultTotals
+	for _, c := range currencies(p.Income.by, p.Expenses.by) {
+		one = resultTotals{Currency: c, Income: p.Income.by[c], Expenses: p.Expenses.by[c], NetProfit: p.Income.by[c] - p.Expenses.by[c]}
+		p.Totals = append(p.Totals, one)
+	}
+	if len(p.Totals) < 2 {
+		p.Income.Total, p.Expenses.Total, p.NetProfit = &one.Income, &one.Expenses, &one.NetProfit
+	}
 	return p, nil
 }
 
 const beginning = "0000-01-01"
 
 func buildBalanceSheet(ctx context.Context, db *sql.DB, asOf string) (*balanceSheet, error) {
-	b := &balanceSheet{AsOf: asOf, Assets: newSection("asset"), Liabilities: newSection("liability"), Equity: newSection("equity")}
+	b := &balanceSheet{AsOf: asOf, Assets: newSection("asset"), Liabilities: newSection("liability"), Equity: newSection("equity"),
+		Balanced: true, Totals: []positionTotals{}}
 	err := movements(ctx, db, beginning, asOf, []string{"asset", "liability", "equity"},
 		map[string]*statementSection{"asset": &b.Assets, "liability": &b.Liabilities, "equity": &b.Equity})
 	if err != nil {
@@ -130,9 +159,22 @@ func buildBalanceSheet(ctx context.Context, db *sql.DB, asOf string) (*balanceSh
 	if err != nil {
 		return nil, err
 	}
-	b.UnclosedResult = pl.NetProfit
-	b.TotalEquity = b.Equity.Total + b.UnclosedResult
-	b.TotalLiabilitiesEquity = b.Liabilities.Total + b.TotalEquity
-	b.Balanced = b.Assets.Total == b.TotalLiabilitiesEquity
+	result := perCurrency{}
+	for _, t := range pl.Totals {
+		result[t.Currency] = t.NetProfit
+	}
+	var one positionTotals
+	for _, c := range currencies(b.Assets.by, b.Liabilities.by, b.Equity.by, result) {
+		one = positionTotals{Currency: c, Assets: b.Assets.by[c], Liabilities: b.Liabilities.by[c], Equity: b.Equity.by[c], UnclosedResult: result[c]}
+		one.TotalEquity = one.Equity + one.UnclosedResult
+		one.TotalLiabilitiesEquity = one.Liabilities + one.TotalEquity
+		one.Balanced = one.Assets == one.TotalLiabilitiesEquity
+		b.Balanced = b.Balanced && one.Balanced
+		b.Totals = append(b.Totals, one)
+	}
+	if len(b.Totals) < 2 {
+		b.Assets.Total, b.Liabilities.Total, b.Equity.Total = &one.Assets, &one.Liabilities, &one.Equity
+		b.UnclosedResult, b.TotalEquity, b.TotalLiabilitiesEquity = &one.UnclosedResult, &one.TotalEquity, &one.TotalLiabilitiesEquity
+	}
 	return b, nil
 }

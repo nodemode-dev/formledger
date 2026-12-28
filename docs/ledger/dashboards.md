@@ -1,11 +1,11 @@
 # Dashboards
 
-The Dashboards screen (`#/dashboards`) shows the company's figures for a period: This month, This quarter, This year or Last 12 months (the default). Every period ends today; This month starts on the first of the month, This quarter on the first day of the calendar quarter, This year on January 1, and Last 12 months on the first day of the month eleven months back. Amounts are in the company's main currency, the currency most of its accounts are kept in.
+The Dashboards screen (`#/dashboards`) shows the company's figures for a period: This month, This quarter, This year or Last 12 months (the default). Every period ends today; This month starts on the first of the month, This quarter on the first day of the calendar quarter, This year on January 1, and Last 12 months on the first day of the month eleven months back. Amounts are in the company's main currency, the currency of most accounts that have been posted to (before the first posting, of most accounts). Accounts and invoices in another currency are not counted, and the line beside the period names the currencies left out.
 
 Every number comes from two read-only routes, both guarded by `reports.read`:
 
-- `GET /api/reports/series?metric=revenue|expenses|profit|cash|receivables|payables&from=YYYY-MM-DD&to=YYYY-MM-DD&by=month` answers `{metric, currency, by, from, to, points:[{period, value}], total, previous:{from, to, total}}`. Values are whole minor units. Every month in the range has a point, with value 0 when nothing was posted.
-- `GET /api/reports/top?what=customers|items|suppliers&from=&to=&limit=5` answers `{what, from, to, rows:[{code, name, value}]}`. `limit` is 1 to 50.
+- `GET /api/reports/series?metric=revenue|expenses|profit|cash|receivables|payables&from=YYYY-MM-DD&to=YYYY-MM-DD&by=month` answers `{metric, currency, leftOut:[currency], by, from, to, points:[{period, value}], total, previous:{from, to, total}}`. Values are whole minor units. Every month in the range has a point, with value 0 when nothing was posted.
+- `GET /api/reports/top?what=customers|items|suppliers&from=&to=&limit=5` answers `{what, from, to, currency, leftOut:[currency], rows:[{code, name, value}]}`. `limit` is 1 to 50.
 
 A bad metric, date, range or limit answers 400 in the house error shape (`bad_metric`, `bad_from`, `bad_to`, `bad_range`, `bad_by`, `bad_what`, `bad_limit`). A series covers at most 120 months.
 

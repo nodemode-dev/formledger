@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/nodemode-ai/formledger/internal/money"
@@ -19,21 +20,62 @@ func paymentVerbs() []verb {
 	}
 }
 
-func (e *env) customerCurrency(code string) string {
+func (e *env) partyCurrency(kind, ref string) (string, error) {
 	c, err := e.api()
 	if err != nil {
-		return money.DefaultCurrency
+		return "", err
 	}
-	raw, err := c.Do("GET", "/api/customers", nil, nil)
-	if err != nil {
-		return money.DefaultCurrency
-	}
-	for _, m := range listOf(raw, "customers", "items") {
-		if str(m, "code") == code {
-			return orText(str(m, "currency"), money.DefaultCurrency)
+	list := kind + "s"
+	for cursor := ""; ; {
+		q := url.Values{"q": {ref}, "limit": {"200"}}
+		if cursor != "" {
+			q.Set("cursor", cursor)
+		}
+		raw, err := c.Do("GET", "/api/"+list, q, nil)
+		if err != nil {
+			return "", err
+		}
+		for _, m := range listOf(raw, list) {
+			if cur := str(m, "currency"); str(m, "code") == ref && cur != "" {
+				return cur, nil
+			}
+		}
+		var page map[string]any
+		if err := decode(raw, &page); err != nil {
+			return "", err
+		}
+		if cursor = str(page, "next"); cursor == "" {
+			break
 		}
 	}
-	return money.DefaultCurrency
+	raw, err := c.Do("GET", "/api/"+list+"/"+url.PathEscape(ref), nil, nil)
+	if err != nil {
+		return "", plain("no %s with the code %s: %v", kind, ref, err)
+	}
+	var m map[string]any
+	if err := decode(raw, &m); err != nil {
+		return "", err
+	}
+	cur := str(m, "currency")
+	if cur == "" {
+		return "", plain("the server did not say the currency of %s %s", kind, ref)
+	}
+	return cur, nil
+}
+
+func (e *env) priceCurrency(kind, ref, given string, lines []string) (string, error) {
+	given = strings.ToUpper(strings.TrimSpace(given))
+	if !slices.ContainsFunc(lines, func(s string) bool { return strings.Count(s, ":") > 1 }) {
+		return orText(given, money.DefaultCurrency), nil
+	}
+	cur, err := e.partyCurrency(kind, ref)
+	if err != nil {
+		return "", err
+	}
+	if given != "" && given != cur {
+		return "", badUsage("--currency %s: %s %s uses %s; write the prices in %s", given, kind, ref, cur, cur)
+	}
+	return cur, nil
 }
 
 func paymentNew(e *env, args []string) error {
@@ -49,7 +91,11 @@ func paymentNew(e *env, args []string) error {
 	if *customer == "" || *date == "" || *amt == "" {
 		return badUsage("--customer, --date and --amount are required")
 	}
-	n, err := money.Parse(*amt, e.customerCurrency(*customer))
+	cur, err := e.partyCurrency("customer", *customer)
+	if err != nil {
+		return err
+	}
+	n, err := money.Parse(*amt, cur)
 	if err != nil {
 		return badUsage("--amount: %v", err)
 	}

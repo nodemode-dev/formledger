@@ -145,6 +145,56 @@ func refuseNegative(ctx context.Context, tx *sql.Tx, s subject, onHand, qty int6
 		With("item", s.itemCode).With("warehouse", s.warehouseCode).With("shortfallMilli", qty-onHand)
 }
 
+func refuseShortDay(ctx context.Context, tx *sql.Tx, s subject, itemID, warehouseID, date string, qty int64) error {
+	var day string
+	var held int64
+	err := tx.QueryRowContext(ctx, `WITH days AS (
+			SELECT move_date AS day, SUM(qty_milli) AS moved FROM stock_moves WHERE item_id = ?1 AND warehouse_id = ?2 GROUP BY move_date
+			UNION ALL SELECT ?3, 0
+		), running AS (SELECT day, SUM(moved) OVER (ORDER BY day) AS held FROM days)
+		SELECT day, held FROM running WHERE day >= ?3 AND held < ?4 ORDER BY day LIMIT 1`, itemID, warehouseID, date, qty).Scan(&day, &held)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	allow, err := AllowNegative(ctx, tx)
+	if err != nil || allow {
+		return err
+	}
+	return invalid("negative_stock", "item "+s.itemCode+" in warehouse "+s.warehouseCode+" has "+fmtQty(held)+
+		" on hand on "+day+"; moving "+fmtQty(qty)+" out on "+date+" leaves it short by "+fmtQty(qty-held)+" that day").
+		With("item", s.itemCode).With("warehouse", s.warehouseCode).With("shortfallMilli", qty-held).With("date", day)
+}
+
+func refuseStrandedValue(ctx context.Context, tx *sql.Tx, s subject, moveID string, o row) error {
+	qty, value, err := itemState(ctx, tx, o.itemID)
+	if err != nil {
+		return err
+	}
+	qty, value = qty-o.qty, value-o.value
+	if qty < 0 || qty == 0 && value == 0 || qty > 0 && value >= 0 {
+		return nil
+	}
+	var qtyBefore, valueBefore int64
+	var currency string
+	if err := tx.QueryRowContext(ctx, `SELECT m.item_qty_after - m.qty_milli, m.item_value_after - m.value, i.currency
+		FROM stock_moves m JOIN items i ON i.id = m.item_id WHERE m.id = ?`, moveID).Scan(&qtyBefore, &valueBefore, &currency); err != nil {
+		return err
+	}
+	if qty == qtyBefore && value == valueBefore {
+		return nil
+	}
+	allow, err := AllowNegative(ctx, tx)
+	if err != nil || allow {
+		return err
+	}
+	return invalid("stock_value_left", "taking "+fmtQty(o.qty)+" of item "+s.itemCode+" back at its own cost would leave "+fmtQty(qty)+
+		" on hand worth "+money.Format(value, currency)+" "+currency+", because goods have gone out at the average since; cancel the later deliveries of this item first, then this").
+		With("item", s.itemCode).With("quantityMilli", qty).With("value", value)
+}
+
 type row struct {
 	itemID, warehouseID, date string
 	qty, unitCost, value      int64

@@ -71,8 +71,16 @@ func (s *Service) CancelReceipt(ctx context.Context, id, date, memo string, a Ac
 		case "draft":
 			return nil, nil, refuse(CodeNotPosted, fmt.Sprintf("%s is a draft; delete a draft instead of cancelling it", label(d)))
 		}
-		when, err := pickDate(date)
-		if err != nil {
+		var done *posting.Entry
+		if d.JournalEntryID != nil {
+			if done, err = posting.ReversalOf(ctx, tx, *d.JournalEntryID); err != nil {
+				return nil, nil, err
+			}
+		}
+		var when string
+		if done != nil {
+			when = max(done.Date, d.Date)
+		} else if when, err = posting.ReversalDate(date, d.Date); err != nil {
 			return nil, nil, err
 		}
 		moves, err := receiptMoves(ctx, tx, d.ID)
@@ -92,7 +100,7 @@ func (s *Service) CancelReceipt(ctx context.Context, id, date, memo string, a Ac
 			if memo == "" {
 				memo = "Cancellation of goods receipt " + label(d)
 			}
-			rev, err := posting.ReverseIn(ctx, tx, *d.JournalEntryID, a, when, memo)
+			rev, err := posting.ReverseForDocument(ctx, tx, *d.JournalEntryID, a, when, memo)
 			if err != nil {
 				return nil, nil, err
 			}

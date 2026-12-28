@@ -629,6 +629,10 @@ button.sb-item {
   text-overflow: ellipsis;
 }
 
+.tile .tile__value[data-mixed] {
+  font-size: var(--text-md);
+}
+
 .tile__note {
   font-size: var(--text-xs);
   color: var(--text-faint);

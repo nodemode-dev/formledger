@@ -34,7 +34,7 @@ With neither, the ledger is stored plain and the server says so at start: `at-re
 
 **In the desktop app**, the app keeps its own key. When it starts its server and no `FORMLEDGER_KEY_FILE` is set, it hands the server `FORMLEDGER_KEY_HOME`, the app's own data folder (not the `~/FormLedger` books folder). The server then:
 
-1. makes `formledger.key` in that folder once, readable and writable by you only (mode 0600 on macOS and Linux; on Windows the folder is under your user profile, which only your account can read), and logs `made this computer's FormLedger key` with the path and the warning that losing the key loses the books;
+1. makes `formledger.key` in that folder once, unless the books are encrypted already (then their key is missing, see "Missing or wrong key"), readable and writable by you only (mode 0600 on macOS and Linux; on Windows the folder is under your user profile, which only your account can read), and logs `made this computer's FormLedger key` with the path and the warning that losing the key loses the books;
 2. uses that same key on every later start;
 3. if the books folder still holds a plain ledger from an earlier version, encrypts it before opening, keeping the plain database beside it as described in "Turning it on for an existing ledger", and logs where the copy is.
 
@@ -91,7 +91,7 @@ Stop FormLedger, then run:
 FORMLEDGER_KEY_FILE=~/formledger.key formledger encrypt
 ```
 
-It copies the database with `VACUUM INTO` to `formledger.db.encrypting` through the encrypting VFS, opens the copy and runs `PRAGMA integrity_check`, and only when that says `ok` renames the copy over `formledger.db` and writes `encryption.json`. If anything fails, the copy is removed and the plain database is left as it was.
+It copies the database with `VACUUM INTO` to `formledger.db.encrypting` through the encrypting VFS, opens the copy and runs `PRAGMA integrity_check`, and only when that says `ok` renames the copy over `formledger.db` and writes `encryption.json`. If anything fails, the copy is removed and the plain database is left as it was. If the computer stops after the rename and before `encryption.json` is written, the next start (or the next `formledger encrypt`) sees that `formledger.db` is encrypted already, checks that the key opens its first page, and writes `encryption.json` again. With another key it changes nothing and says so.
 
 Unlike form.md, the old plain database is kept. Before the swap, `formledger encrypt` writes it with `VACUUM INTO` beside the ledger as `formledger-plain-copy-YYYY-MM-DD.db` (mode 0600). It never overwrites a copy that is already there: a second copy on the same day is `formledger-plain-copy-YYYY-MM-DD-2.db`, and so on. It then prints:
 
@@ -106,12 +106,13 @@ Run on a ledger that is already encrypted with the same key, it changes nothing 
 
 ## Missing or wrong key
 
-The server exits with status 2 and logs `encryption`; no database is opened or created.
+The server exits with status 3 and logs `encryption`; no database is opened or created. The desktop app then says that the key of your books is missing or does not open them, with the server's lines below it.
 
 | Situation | Message |
 |---|---|
+| Desktop app: the books are encrypted and `formledger.key` is not in the app data folder | `the key of these books is missing`, with the path where the key is expected. No new key is made. Put the backed-up key there and start again |
 | Directory is encrypted, no key given | `this FormLedger data directory is encrypted: set FORMLEDGER_KEY_FILE to the key file` |
-| Key does not match the directory | `the key does not match this data directory` |
+| Key does not match the directory | `the key does not match this data directory`, with the path of the key that was tried |
 | Key file is not 32 bytes of hex or base64 | `the key file must hold 32 bytes as 64 hex characters or base64 (formledger keygen makes one)` |
 | Key given to a plain directory | `a key is set but this FormLedger data directory is not encrypted: stop FormLedger and run formledger encrypt first` |
 

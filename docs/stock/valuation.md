@@ -17,11 +17,11 @@ For each item, for the whole company (quantity is kept per warehouse, the cost i
 - The average cost is never stored. It is value divided by quantity whenever it is shown, so it cannot drift away from the value.
 - A receipt adds quantity and value. Its value is quantity times unit cost: `MulRate(unit_cost, qty_milli, 1000, HalfUp)`, rounded half-up once to the minor unit. The new average is (value before plus value received) over (quantity before plus quantity received).
 - An issue takes the issued share of the value on hand: `MulRate(value_on_hand, qty_issued, qty_on_hand, HalfUp)`. Issuing the whole quantity takes the whole value, so the value left is exactly zero. An issue does not change the average beyond the rounding of one minor unit.
-- A reversal writes the opposite quantity and the opposite value of the move it reverses, not a recomputed value, so a document and its cancel net to zero on the item.
+- A reversal writes the opposite quantity and the opposite value of the move it reverses, not a recomputed value, so a document and its cancel net to zero on the item. When goods went out at the average after a receipt, taking that receipt back at its own cost could leave no units with a value, or units worth less than nothing, and the next sale would be costed wrong. Such a cancel is refused with `stock_value_left` unless negative stock is allowed: cancel the later deliveries first, then the receipt, and deliver again. A cancel that brings the item back to exactly where it stood before the receipt is never refused for this.
 
 ## Negative stock
 
-Refused by default with code `negative_stock` when a warehouse's quantity of an item would go below zero. The setting `stock.allow_negative` (`GET/PUT /api/stock/settings` `{allowNegative}`, default off) allows it for every item. With it on, the cost used when the issue is larger than the item's quantity on hand is decided as follows:
+Refused by default with code `negative_stock` when a warehouse's quantity of an item would go below zero, now or on any day from the document's own date on: a delivery dated before the goods came in is refused and the message names the day. The setting `stock.allow_negative` (`GET/PUT /api/stock/settings` `{allowNegative}`, default off) allows it for every item. With it on, the cost used when the issue is larger than the item's quantity on hand is decided as follows:
 
 - the part that is on hand takes all of the item's value on hand;
 - the excess is valued at the last average the item had while its quantity was above zero and its value not negative (that move's value over its quantity, half-up);

@@ -78,9 +78,20 @@ func ReadKey(path string) (*Key, error) {
 	return Parse(raw)
 }
 
+var errNoMark = errors.New("the encryption mark is missing or was cut off")
+
+func readMeta(dataDir string) (meta, error) {
+	var m meta
+	raw, err := os.ReadFile(filepath.Join(dataDir, MetaFile))
+	if errors.Is(err, os.ErrNotExist) || err == nil && (json.Unmarshal(raw, &m) != nil || m.Check == "") {
+		return m, errNoMark
+	}
+	return m, err
+}
+
 func Encrypted(dataDir string) bool {
-	_, err := os.Stat(filepath.Join(dataDir, MetaFile))
-	return err == nil
+	_, err := readMeta(dataDir)
+	return !errors.Is(err, errNoMark)
 }
 
 func Load(dataDir, keyFile string, hasData bool) (*Key, error) {
@@ -98,17 +109,11 @@ func Load(dataDir, keyFile string, hasData bool) (*Key, error) {
 }
 
 func Use(dataDir string, k *Key, hasData bool) (*Key, error) {
-	metaPath := filepath.Join(dataDir, MetaFile)
-	raw, err := os.ReadFile(metaPath)
-	exists := err == nil
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	m, err := readMeta(dataDir)
+	if err != nil && !errors.Is(err, errNoMark) {
 		return nil, err
 	}
-	if exists {
-		var m meta
-		if err := json.Unmarshal(raw, &m); err != nil {
-			return nil, fmt.Errorf("%s: %w", metaPath, err)
-		}
+	if err == nil {
 		if !hmac.Equal([]byte(m.Check), []byte(k.check())) {
 			return nil, ErrWrongKey
 		}
@@ -129,7 +134,24 @@ func Use(dataDir string, k *Key, hasData bool) (*Key, error) {
 func (k *Key) WriteMeta(dataDir string) error {
 	m := meta{Version: 1, Database: "xts-aes-256 per page", Files: "aes-256-gcm in 64 KiB chunks", Check: k.check(), CreatedAt: time.Now().Unix()}
 	b, _ := json.MarshalIndent(m, "", "  ")
-	return os.WriteFile(filepath.Join(dataDir, MetaFile), append(b, '\n'), 0o600)
+	f, err := os.CreateTemp(dataDir, "."+MetaFile+".*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(append(b, '\n'))
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), filepath.Join(dataDir, MetaFile))
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
 }
 
 func (k *Key) check() string {

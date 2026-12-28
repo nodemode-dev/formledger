@@ -161,7 +161,11 @@ func payablesReconcile(e *env, args []string) error {
 			c := str(a, "currency")
 			rows = append(rows, []string{str(a, "code"), str(a, "name"), money.Format(minor(a, "suppliers"), c), money.Format(minor(a, "ledger"), c), money.Format(minor(a, "difference"), c)})
 		}
-		rows = append(rows, []string{"", "Total", money.Format(minor(m, "suppliers"), *cur), money.Format(minor(m, "ledger"), *cur), money.Format(minor(m, "difference"), *cur)})
+		totals := totalsOf(raw, *cur)
+		for _, t := range totals {
+			c := str(t, "currency")
+			rows = append(rows, []string{"", totalLabel("Total", t, len(totals)), money.Format(minor(t, "suppliers"), c), money.Format(minor(t, "ledger"), c), money.Format(minor(t, "difference"), c)})
+		}
 		return printTable(e.out, []string{"ACCOUNT", "NAME", "SUPPLIERS", "LEDGER", "DIFFERENCE"}, rows)
 	})
 }

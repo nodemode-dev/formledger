@@ -6,6 +6,7 @@ import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 import { desktopTitlebar, setDesktopTitlebar, TITLEBAR_EVENT, titlebarSettingShown } from "./titlebar";
 import { assistantPrefs } from "./prefs-assistant";
+import { companyPrefs } from "./prefs-company";
 import { setDockTourSeen } from "../dock-tour";
 import "../styles/prefs.css";
 
@@ -231,6 +232,7 @@ export function prefSections(engine: Engine): Section[] {
   const all: Section[] = [
     { id: "appearance", title: "Appearance", icon: "sun", body: appearance() },
     { id: "titlebar", title: "Titlebar", icon: "layers", body: titlebar(), hidden: !titlebarSettingShown() },
+    { id: "company", title: "Company", icon: "building", body: companyPrefs(engine) },
     { id: "agents", title: "Agents", icon: "monitor", body: agents() },
     { id: "assistant", title: "Assistant", icon: "quote", body: assistantPrefs() },
     { id: "security", title: "Security", icon: "lock", body: security(engine) },

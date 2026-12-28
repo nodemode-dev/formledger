@@ -56,4 +56,4 @@ Columns are listed in file order. `*` marks money.
 | profit-and-loss | `/api/reports/profit-and-loss` | from, to | reports.read | from, to, section (income or expense), account_id, code, name, currency, amount* |
 | balance-sheet | `/api/reports/balance-sheet` | asOf | reports.read | as_of, section (asset, liability or equity), account_id, code, name, currency, amount* |
 
-Report totals are not written as rows: the sum of a money column over the file equals the JSON route's total (trial balance debit and credit, each statement section, each ageing currency).
+Report totals are not written as rows: the sum of a money column over the rows of one currency equals the JSON route's total for that currency (trial balance debit and credit, each statement section, ageing).

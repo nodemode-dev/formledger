@@ -76,6 +76,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
   let open = false;
   let value: Picked | null = o.value ?? null;
   let token = 0;
+  let wanted = 0;
 
   function ensureList(): HTMLElement {
     if (list) return list;
@@ -189,6 +190,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     const hit = exact ?? (at >= 0 ? shown[at] : undefined) ?? filterEntries(pool, text, 1)[0];
     if (!hit) return;
     const picked = toPicked(hit);
+    wanted++;
     write(picked);
     close();
     o.onPick(picked);
@@ -198,6 +200,7 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     const e = shown[i];
     if (!e) return;
     const picked = toPicked(e);
+    wanted++;
     write(picked);
     close();
     o.onPick(picked);
@@ -247,15 +250,19 @@ export function mountPicker(host: HTMLElement, ctx: ViewContext, o: PickerOption
     root,
     input,
     get: () => value,
-    set: (picked) => write(picked),
+    set: (picked) => {
+      wanted++;
+      write(picked);
+    },
     setById: async (pid) => {
+      const mine = ++wanted;
       if (!pid) {
         write(null);
         return;
       }
       if (value && value.id === pid) return;
       const e = await findById(ctx.api, o.kind, pid);
-      write(e ? toPicked(e) : null);
+      if (mine === wanted) write(e ? toPicked(e) : null);
     },
     setDisabled: (disabled) => {
       input.disabled = disabled;

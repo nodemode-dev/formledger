@@ -1,3 +1,4 @@
+import { cancelDay, today } from "./format";
 import type { Api } from "./index";
 
 export type Family = "sales" | "purchase";
@@ -11,6 +12,7 @@ export interface DocLine {
   description: string;
   quantityMilli: number;
   unitPrice: number;
+  account: string;
   taxRateId: string;
   taxRate: string;
   rateBp: number;
@@ -43,8 +45,8 @@ export interface DraftLine {
   itemId: string;
   description: string;
   qtyMilli: number;
-  unitPrice: number;
-  taxRateId: string;
+  unitPrice?: number | undefined;
+  taxRateId?: string | undefined;
   account?: string | undefined;
 }
 
@@ -53,7 +55,7 @@ export interface Draft {
   date: string;
   dueDate: string;
   partyId: string;
-  warehouseId: string;
+  warehouseId?: string | undefined;
   reference: string;
   memo: string;
   lines: DraftLine[];
@@ -180,6 +182,7 @@ export function readDoc(spec: FamilySpec, raw: Record<string, unknown>): Doc {
       description: str(l.description),
       quantityMilli: num(l.quantityMilli),
       unitPrice: num(l.unitPrice),
+      account: str(spec.family === "sales" ? l.incomeAccount : l.expenseAccount),
       taxRateId: str(l.taxRateId),
       taxRate: str(l.taxRate),
       rateBp: num(l.rateBp),
@@ -191,7 +194,7 @@ export function readDoc(spec: FamilySpec, raw: Record<string, unknown>): Doc {
 }
 
 export function isBlankLine(l: DraftLine): boolean {
-  return !l.itemId && !l.description.trim() && l.qtyMilli === 0 && l.unitPrice === 0;
+  return !l.itemId && !l.description.trim() && l.qtyMilli === 0 && !l.unitPrice;
 }
 
 export function draftBody(spec: FamilySpec, d: Draft, create: boolean): Record<string, unknown> {
@@ -202,22 +205,19 @@ export function draftBody(spec: FamilySpec, d: Draft, create: boolean): Record<s
     lines: d.lines
       .filter((l) => !isBlankLine(l))
       .map((l) => {
-        if (!l.itemId) {
-          const free: Record<string, unknown> = { description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, taxRate: l.taxRateId };
-          if (l.account) free[spec.family === "sales" ? "incomeAccount" : "expenseAccount"] = l.account;
-          return free;
-        }
-        const out: Record<string, unknown> = { item: l.itemId, quantityMilli: l.qtyMilli };
-        if (l.description.trim()) out.description = l.description;
-        if (l.unitPrice > 0) out.unitPrice = l.unitPrice;
-        if (l.taxRateId) out.taxRate = l.taxRateId;
+        const out: Record<string, unknown> = { quantityMilli: l.qtyMilli };
+        if (l.itemId) out.item = l.itemId;
+        if (!l.itemId || l.description.trim()) out.description = l.description;
+        if (l.unitPrice !== undefined) out.unitPrice = l.unitPrice;
+        if (l.taxRateId !== undefined) out.taxRate = l.taxRateId;
+        if (l.account) out[spec.family === "sales" ? "incomeAccount" : "expenseAccount"] = l.account;
         return out;
       }),
   };
   if (create) body.kind = d.kind;
   if (d.dueDate) body.dueDate = d.dueDate;
   if (spec.hasReference) body.supplierRef = d.reference;
-  if (spec.family === "purchase" && d.warehouseId) body.warehouse = d.warehouseId;
+  if (spec.family === "purchase" && d.warehouseId !== undefined) body.warehouse = d.warehouseId;
   return body;
 }
 
@@ -242,7 +242,7 @@ export async function confirmDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<
 
 export async function cancelDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<Doc> {
   const path = doc.kind === "invoice" ? `${spec.base}/invoices/${enc(doc.id)}/cancel` : `${spec.base}/docs/${enc(doc.id)}/cancel`;
-  await api.call<unknown>("POST", path, {});
+  await api.call<unknown>("POST", path, doc.kind === "invoice" ? { date: cancelDay(doc.date) } : {});
   return loadDoc(api, spec, doc.id);
 }
 
@@ -252,7 +252,7 @@ export async function amendDoc(api: Api, spec: FamilySpec, doc: Doc): Promise<st
 }
 
 export async function makeNext(api: Api, spec: FamilySpec, doc: Doc, step: MakeStep, warehouseId: string): Promise<string> {
-  const body: Record<string, unknown> = {};
+  const body: Record<string, unknown> = { date: today() };
   if (step.needsWarehouse) body.warehouse = warehouseId;
   const out = await api.call<Record<string, unknown>>("POST", `${spec.base}/docs/${enc(doc.id)}/${step.path}`, body);
   return str(out.id);

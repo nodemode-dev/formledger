@@ -7,12 +7,18 @@ Real failure modes from the CHANGELOG, the docs and the HASHOUT logs, each with 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | The server says the ledger is stored plain | No key was given | Expected without `FORMLEDGER_KEY_FILE`; for encryption run `formledger keygen`, set the key file, then `formledger encrypt` (see `docs/ENCRYPTION.md`) |
-| The books cannot be opened after moving the data folder | The key is missing; without it nobody can read them | Restore the key from your backup; there is no other recovery |
+| The books cannot be opened after moving the data folder ("the key of these books is missing", or "the key does not match") | The key is missing or another one is in its place; without it nobody can read them | Put the key from your backup at the path the message names; there is no other recovery |
+| "these books were last opened by a newer FormLedger" | An older version was started on books a newer one has changed | Install the newer version again; the older one changed nothing |
 | SQLite reports a damaged database on an encrypted ledger | A page was changed on disk; XTS has no tag, so it decrypts to noise | Restore the data folder from a backup |
 | `report snapshot`, `keygen` or `encrypt` says "FormLedger is already running on ..." | The server holds the data folder | Stop the server, run the command, start it again |
 | An agent's action is refused with `consent_needs_window` | Money, delete and people actions need the owner's yes in an open window | Open the window and answer the Consent dialog |
-| A posting is refused with `no_period` or `period_locked` | The date is in no fiscal year, or its period is locked | Add the fiscal year (`./formledger cli` fiscal commands) or unlock the period as the owner or accountant |
+| A posting is refused with `no_period` or `period_locked` | The date is in no fiscal year, or its period is locked | Add the fiscal year or unlock the period under Go > Setup > Fiscal Years and Periods, as the owner or accountant |
+| A script's posting is refused with `consent_required` | Its app token is an agent's: made for one, or used by one over MCP | Make a write token for the script alone under Account > App tokens |
+| Goods from a supplier in another currency are refused with `currency_mismatch` on account 2140 | The goods received account is in another currency | Add a liability account in the supplier's currency and choose it in Preferences > Company, while the present one is at zero |
+| "FormLedger takes changes only from its own window" (`cross_origin`) | Another web page tried to change the books | Nothing was changed; use FormLedger's own window or the command line |
 | An invoice cannot be cancelled (`has_allocations`) | Posted payments are allocated to it | Cancel the payments first, then the invoice |
+| The integrity check (`GET /api/reports/verify`) lists entries under `documents_have_live_entries`, or an invoice could not be cancelled because its entry already was | Before v0.20.2 a document's journal entry could be cancelled on its own | Cancel the document each entry's memo names; it takes the reversal that is already there |
+| A goods receipt cannot be cancelled (`stock_value_left`) | Goods of that item went out at the average cost since | Cancel the later delivery notes of the item, cancel the receipt, then deliver again |
 | A purchase line with no item was refused for having no account (before v0.14.0) | A line with no item named no account | Fixed: such a line posts to 4100 (sales) or 5100 (purchases), or the `sales.income_account` and `purchase.expense_account` settings |
 
 ## The desktop app

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the web client. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the web side: read it first, then edit code surgically.
 
-Current build version: v0.20.1
+Current build version: v0.20.2
 Last updated: 2026-12-17 (US Eastern) · v0.19.1 no web change (a release so the Android app is built again, now that formcompiler 0.35.2 reaches Maven Central through Google's mirror); 2026-11-26 · account screens, and the fixes from the throttled browser check
 
 ---
@@ -1219,3 +1219,123 @@ Cocoa and the family's Light were missing. The id `light` already means FormLedg
 - logged: v0.20.1 · 2026-12-23 (EST)
 
 The family file, copied unchanged. The desktop window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). The listener is on `document`, bubble phase; the splash has the same rule as one line in its script. The menu stays only where text is typed: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are listed out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Android is skipped: a long press selects text there and no browser menu exists.
+
+### web/src/engine/format.ts · cancelDay
+
+- refers-to: web/src/engine/format.ts :: today, cancelDay; web/src/engine/docform.ts :: cancelDoc, makeNext; web/src/engine/payments.ts :: cancelPayment, stockAction; web/src/engine/templates.ts :: useTemplate; web/src/ui/home.ts :: load
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server dates what it is given no date for with the US Eastern day, which is yesterday for much of the day in Europe, Asia and Australia. The window sends its own day wherever it makes, cancels or fills in a document, and asks Home's three figures for that day. The server refuses a cancellation before the document's own day, so `cancelDay` takes the later of the two; `cancelPayment` and `stockAction` read the document first for that, which keeps their callers (the screens and the agents' commands) as they are.
+
+### web/src/ui/views/statements.ts · figures, fillSection, fillResult
+
+- refers-to: web/src/ui/views/statements.ts :: figures, totalRow, fillSection, fillResult; web/src/ui/views/ledger-screens.ts :: named; web/src/ui/views/dashboards.ts :: load; web/src/ui/home.ts :: amount; web/src/engine/format.ts :: perCurrency; web/src/engine/ledger-screens.ts :: balanceLine, tieLine
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server answers `totals` per currency and drops the single totals when there are several. With one currency every screen looks as it did. With more, a section gets one total row per currency (the first row is reused, the rest come and go with the data), amounts carry their code, and the fixed-height result strip and the Home tiles write the figures in a smaller size in the space they already have. The trial balance names the currency after the account instead of gaining a column. Each figure on the report screens and on Home's tiles is written with its own currency's decimals, taken from the row or from `totals`. `balanceLine` and `tieLine` had no caller and read the single totals; they are removed.
+
+### web/src/engine/payments.ts · paymentPage, listPayments
+
+- refers-to: web/src/engine/payments.ts :: paymentPage, listPayments, byId; web/src/ui/views/payments.ts :: mountList, open; web/src/engine/doclists.ts :: customers, DOC_LISTS; web/src/engine/lookups.ts :: lookup, forget, findById
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Each loader read one page and ignored the cursor the route answers. The payments list pages by 200, not by 100 as the document lists do, so a company with fewer payments than that keeps a total over all of them; while rows are missing the total is labelled "Total shown". `listPayments` still answers everything, for the agents' command that reports the full count. Customer names and item codes come from `lookup`, which reads every page, in place of two private caches of one page each; an id it does not know drops the cache once. A saved payment whose party is past the first page finds it the same way.
+
+### web/src/engine/format.ts, web/src/ui/parts/linegrid.ts, web/src/ui/views/payments.ts · amounts that cannot be read
+
+- refers-to: web/src/engine/format.ts :: parseMoney, qtyInput, moneySample; web/src/ui/parts/linegrid.ts :: unread, flagRow, flagUnread; web/src/ui/views/docform.ts :: unreadLines, save, saveTpl; web/src/ui/views/payments.ts :: entered, allocList, run
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+A comma or space counts only between groups of three digits after a first digit that is not zero, because dropping every comma read `1,50` as 150.00. With three or four decimals `1,234` alone can also mean 1.234, so it is refused, and quantity boxes write `1234` without the comma so the window never writes what it refuses. A red box used to keep the last figure that could be read and Save and Post sent that one; `flagUnread` now stops both and says why on the line's own error tag, and it also clears a server message left on a line by an earlier try. An allocation that could not be read was left out of the posting without a word; `allocList` answers null and nothing is sent. `run` turns the buttons back on when a step stops before the server: before, they stayed gray until a reload.
+
+### web/src/engine/docform.ts, web/src/ui/views/docform.ts, web/src/ui/parts/linegrid.ts · a draft's lines go back as they came
+
+- refers-to: web/src/engine/docform.ts :: readDoc, draftBody, DraftLine; web/src/ui/views/docform.ts :: linesOf, storedAsShown, fill, reset, fromTemplate, saveTpl; web/src/ui/parts/linegrid.ts :: GridLine.account, GridLine.priceOpen; web/src/engine/agent.ts :: draftOf
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The server fills a field that is missing from an item line with the item's own, so leaving out a zero price, an empty tax rate or the account turned a free, untaxed line on 4900 into a taxed one at list price on 4100 at the next save, and Post always saved first. Each line now carries its account from `incomeAccount` or `expenseAccount` (dropped when its item changes) and an item line always sends price and tax. The one exception is `priceOpen`: a purchase line whose price nobody typed, so the server can still fill in the item's purchase price, which the item record does not hold. The map from description to account that a template filled is gone. Post and Confirm skip the save when the form shows exactly what the server answers for the draft at that moment; otherwise the screen is saved first, so what is posted is what is shown. A purchase draft sends an empty warehouse too, else a cleared one came back; a new document starts without the last one's warehouse. A sales form keeps its warehouse when another document opens, because there it is only the choice for Make delivery note. A template keeps the account of an item line only when it is not the item's usual one.
+
+### web/src/engine/format.ts, web/src/ui/parts/linegrid.ts, web/src/ui/views/payments.ts, web/src/engine/masters.ts · amounts in the currency's own decimals
+
+- refers-to: web/src/engine/format.ts :: PLACES, minorUnits, rescale; web/src/ui/parts/linegrid.ts :: setCurrency, relabel, takeList, GridLine.list; web/src/ui/views/docform.ts :: partyPicked, fill, reset, fromTemplate; web/src/ui/views/payments.ts :: places; web/src/engine/masters.ts :: placesOf, convert; web/src/engine/payments.ts :: byId, getStockDoc
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`PLACES` holds the same exceptions as `internal/money/currency.go`; a code that is not in it has two places. The grid learned the currency only from the first save, so 500 for a yen customer went out as 50000; it now takes it from the party's record when the party is picked, or from the first priced item when that comes first. `setCurrency` keeps the figures on screen, not the minor units: 500.00 becomes 500 yen, and 10.50 turns red because yen has no cents. `GridLine.list` remembers the price and currency of the picked item for as long as nobody types over it, so a dollar item on a yen document is left empty and red, and gets its price back when a dollar customer is picked. `setLines` with a currency relabels without converting, because those lines are already in it. A template saved without a currency (every built-in one, and those saved from a new document before this version) reads as two decimals for free lines and in the item's currency for item lines. The payment form reads places from the picked party for a draft and from the payment itself once posted; the party is now loaded through the shared lookup, which has every page and the currency. The payments list adds each currency on its own.
+
+### web/src/engine/lookups.ts · forget has callers
+
+- refers-to: web/src/engine/lookups.ts :: forget, findById; web/src/engine/masters.ts :: create, update, LOOKUP; web/src/ui/agent-bridge.ts :: live, hello; web/src/ui/dom.ts :: syncOptions; web/src/ui/parts/picker.ts :: wanted; web/src/ui/views/payments.ts :: syncAccounts; web/src/ui/views/ledger-screens.ts :: syncAccounts; web/src/ui/views/docform.ts :: nameAccounts
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The lists behind the pickers lived as long as the page and nothing dropped them, so a new customer was "No match" until a reload. Saving a record in Setup drops its own list; a change by an agent, another window or another person drops all of them before the open view refreshes, and so does each new connection of the live stream, because changes during a gap are never sent again. `findById` reads the list once more before it says an id is unknown. The account choices of the payment form and the general ledger were filled once at mount; `syncOptions` now patches them at each opening and leaves the chosen one in place even when the account was made inactive. `wanted` in the picker makes a slow `setById` give way to a later pick or a later document.
+
+### web/src/ui/parts/unsaved.ts, web/src/ui/views/docform.ts, web/src/ui/views/payments.ts · what was typed is set aside, not dropped
+
+- refers-to: web/src/ui/parts/unsaved.ts :: unsavedStates, sayUnsaved; web/src/ui/views/docform.ts :: signature, dirty, slot, setAside, bringBack, waiting; web/src/ui/views/payments.ts :: setAside, carry, show; web/src/ui/parts/linegrid.ts :: state, restore, stateOf, putState; web/src/styles/overlays.css :: #toast-root
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+There is one form per family, so opening another document wiped a half-typed one. Saving it as a draft without being asked was considered and left out: it would write edits into a saved draft that the person may not want, and a line that cannot be read or a missing customer could not be saved anyway. So the form's content, figures that cannot be read included, is kept in memory under the address it belongs to (a document, a new document of a kind, a template) and comes back when that address is opened again; a stack per address, so two unsaved new invoices both survive. A message says so both times, with the way back or the way to start empty. "Unsaved" is a comparison of the whole form with its content right after it was filled, so an untouched template leaves nothing behind. An address that changes while a save or a load runs waits for the end of it; before, it was ignored and the form showed another document than the address. On the payment form a new address of the same payment used to clear it, so leaving to a list and coming back lost it. The server keeps no allocations with a draft, so `carry` puts the typed ones back after Save draft. `beforeunload` asks in a browser and at Reload; closing the desktop window does not raise it. On the four forms the messages sit above the row of buttons, which they covered.
+
+### web/src/ui/parts/ask-twice.ts · askTwice
+
+- refers-to: web/src/ui/parts/ask-twice.ts :: askTwice; web/src/ui/views/docform.ts :: calmCancel; web/src/ui/views/payments.ts :: calmCancel (payment, receipt and delivery note); web/src/styles/account.css :: .btn.is-armed; web/src/styles/views/payments.css :: .pay__cancel
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Cancelling writes a reversal that cannot be undone, and one click did it. The button asks on itself, as Delete on a template does. It takes the focus when it asks, because WebKit does not focus a clicked button and the blur that puts it back would never come; the second click of a double click does not count; and every refresh of the buttons puts it back, so it can never stay armed for another document. Its width is held while it asks.
+
+### web/src/ui/books-setup.ts, web/src/engine/fiscal.ts · booksSetup, setUpBooks
+
+- refers-to: web/src/ui/books-setup.ts :: booksSetup; web/src/engine/fiscal.ts :: missingBooks, setUpBooks, nextYear, yearName; web/src/ui/home.ts :: mountHome; web/src/ui/views/fiscal.ts :: mountFiscal; web/src/engine/agent.ts :: books.setup, fiscal.list, fiscal.add, period.lock, period.unlock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+New books have no accounts and no fiscal year, so the first Post was refused, and only the command line could add either. The server still seeds nothing: the days of the year and the currency are the person's to choose, and neither can be changed afterwards, so Home asks. The panel takes the place of the figures, which are all zero then, and shows only to people who may post to the ledger. It adds only what is missing. The year goes first because its dates are what a person can get wrong; a refused year leaves no chart in a currency that is about to be corrected. A `formledger:live` event afterwards lets every open screen read again. On the periods screen Lock and Unlock name the one period the server would accept, the first open one and the last locked one. For agents both wait for the owner's approval.
+
+### web/src/engine/masters.ts · Field.late, itemStock, saveRow, baseCurrency
+
+- refers-to: web/src/engine/masters.ts :: MASTERS (items), itemStock, setItemStock, saveRow, baseCurrency; web/src/ui/views/masters.ts :: loadStock, syncBase, fill; web/src/engine/agent.ts :: item.stock; internal/stock
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The item form had no stocked switch and no purchase price, so goods receipts and delivery notes made from the window moved nothing. The two live on a route of their own (`/api/items/{id}/stock`) and are not in the list's rows: `late` fields are read when a row is opened and stay disabled until they arrive, so a save can never write a value that was only a blank. The PUT makes a new row stocked unless told otherwise, so `stocked` always goes with it. When the item is saved and its stock settings are refused, the form says exactly that and keeps the new item open. A new record is offered the currency most accounts have, because one in another currency than its account is refused and US dollars was the only suggestion.
+
+### web/src/ui/views/payments.ts · saveDraft
+
+- refers-to: web/src/ui/views/payments.ts :: mountForm, saveDraft, run
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+Post saves a draft first and posts it second. When the second step was refused the form did not know its draft, so every further press made another one. The saved payment now becomes the form's own before anything else can fail. The address takes its id with `replaceState`, which fires no `hashchange`: the view would read the draft again and clear the typed allocations and the refusal. With the id in the address, New payment is a different address and opens an empty form. Both steps are skipped when another payment or screen was opened while the save ran.
+
+### web/src/ui/prefs-company.ts, web/src/engine/company.ts · companyPrefs
+
+- refers-to: web/src/ui/prefs-company.ts; web/src/engine/company.ts; web/src/engine/agent.ts :: company.get, company.set; web/src/ui/prefs-dialog.ts :: open, PREFS_OPEN_EVENT; web/src/ui/views/docform.ts :: printBtn
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+The Preferences dialog is built once, before anybody is signed in, so the section reads its figures each time the dialog opens and when something changes elsewhere while it is open. Each control saves on `change` through the registered command, one after another; none is disabled while a save runs, because that would take the focus away. The status lines keep their height, three lines under the accounts, where a refusal explains itself. The page header `X-FormLedger-Company: missing` lets the window say after printing that the page names no company.
+
+### web/src/ui/views/docform.ts, web/src/ui/views/payments.ts · typed, nameAccounts, signature
+
+- refers-to: web/src/ui/views/docform.ts :: typed, signature, fill, nameAccounts, saveTpl; web/src/ui/views/payments.ts :: signature, saveDraft; web/src/engine/company.ts :: loadCompany
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+`fill` waits for the party and warehouse lists, and what was typed meanwhile counted as the stored draft, so Post sent the stored one. The content is now read before the wait. The hint under a line without an item, and the choice whether a template keeps an account, ask for the usual account of the Company settings, since it can be changed there. After a refused Post the draft is on the server, so only typed allocations still count as unsaved; the address takes the id from `?new=1` too, which is how Home and the payments list open the form.
+
+### web/src/ui/books-setup.ts · booksWereReady
+
+- refers-to: web/src/ui/books-setup.ts :: booksWereReady, keepReady, check; web/src/ui/home.ts :: mountHome; web/src/styles/home.css :: .home[data-asking]
+- kind: rationale
+- logged: v0.20.2 · 2026-12-25 (EST)
+
+On the first start of new books the figures showed until the server had answered, then the set-up panel took their place. They now stay invisible, in their own space, until the answer is there. `formledger.booksReady` in the window's storage remembers that the books were complete once, so every later start shows Home at once. A role that may not post, or an answer that fails, shows the figures.

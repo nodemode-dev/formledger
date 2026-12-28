@@ -9,7 +9,7 @@ import (
 
 func checkInPeriod(date string, p *Period) error {
 	if p == nil {
-		return refuse("no_period", fmt.Sprintf("%s falls in no period of any fiscal year", date))
+		return refuse("no_period", fmt.Sprintf("%s falls in no period of any fiscal year; add the year under Setup, Fiscal Years and Periods", date))
 	}
 	return nil
 }

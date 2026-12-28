@@ -49,6 +49,9 @@ func IssueIn(ctx context.Context, tx *sql.Tx, m Move, actorID string) (*Moved, e
 	if err := refuseNegative(ctx, tx, s, whQty, m.QtyMilli); err != nil {
 		return nil, err
 	}
+	if err := refuseShortDay(ctx, tx, s, m.ItemID, m.WarehouseID, m.Date, m.QtyMilli); err != nil {
+		return nil, err
+	}
 	value, err := issueValue(ctx, tx, m.ItemID, m.QtyMilli, s.purchasePrice)
 	if err != nil {
 		return nil, err
@@ -133,6 +136,12 @@ func ReverseIn(ctx context.Context, tx *sql.Tx, moveID, actorID, date string) (*
 			return nil, err
 		}
 		if err := refuseNegative(ctx, tx, s, whQty, o.qty); err != nil {
+			return nil, err
+		}
+		if err := refuseShortDay(ctx, tx, s, o.itemID, o.warehouseID, date, o.qty); err != nil {
+			return nil, err
+		}
+		if err := refuseStrandedValue(ctx, tx, s, moveID, o); err != nil {
 			return nil, err
 		}
 	}

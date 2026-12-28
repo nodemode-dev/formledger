@@ -154,3 +154,8 @@
 .st__result-value[data-tone="danger"] {
   color: var(--danger);
 }
+
+.st__result-value[data-mixed] {
+  inline-size: auto;
+  font-size: var(--text-md);
+}

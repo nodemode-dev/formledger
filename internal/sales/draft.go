@@ -12,6 +12,7 @@ import (
 
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/ids"
+	"github.com/nodemode-ai/formledger/internal/orderlink"
 	"github.com/nodemode-ai/formledger/internal/store"
 )
 
@@ -149,6 +150,11 @@ func Update(ctx context.Context, q store.Querier, id string, in DraftInput) erro
 	c, err := findCustomer(ctx, q, ref)
 	if err != nil {
 		return err
+	}
+	if in.Customer != nil {
+		if err := orderlink.Sales.CheckParty(ctx, q, id, c.id); err != nil {
+			return err
+		}
 	}
 	if in.Lines == nil && c.currency != d.currency {
 		return refuse("currency_mismatch", "customer "+c.code+" uses "+c.currency+"; give the lines again in that currency")

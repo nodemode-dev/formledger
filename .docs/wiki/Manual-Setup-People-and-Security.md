@@ -10,10 +10,13 @@ The lists that every document draws on, the people who may use the books and wha
 | --- | --- |
 | Customers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Receivable account, Active |
 | Suppliers | Code, Name, Currency, Email, Phone, Address, Tax id, Terms (days), Payable account, Active |
-| Items | Code, Name, Description, Unit, Sale price, Income account, Tax rate, Active; stock settings (inventory and cost accounts) are set through the routes and the command line |
+| Items | Code, Name, Description, Unit, Sale price, Currency, Income account, Tax rate, Purchase price, Stocked (receipts and deliveries count it), Active; other inventory and cost accounts than the usual ones are set on the command line |
 | Tax rates | Code, Name, Rate (basis points: 800 is 8%), Payable account |
 | Warehouses | Code, Name |
 | Chart of accounts | Code, Name, Type, Parent, Group account, Cash or bank account (see [[Manual-Ledger-and-Reports]]) |
+| Fiscal years and periods | Name, First day, Last day; Lock and Unlock for the months (see [[Manual-Ledger-and-Reports]]) |
+
+New books have no accounts and no fiscal year, and nothing can be posted until they do. Home then shows **Set up the books** to the owner and the accountant: choose the first and last day of your fiscal year and the currency of the accounts, and press the button. It adds a starter chart of accounts and the year. An account keeps its currency for good.
 
 ## People and roles
 
@@ -34,7 +37,7 @@ Every change is written to an audit trail that the database will not let anyone 
 
 ## App tokens
 
-Account > App tokens: **Make token** with a Name and a Scope (read or write) for the command line or an agent. The token is shown once: **Copy token** and keep it. **Revoke** ends it.
+Account > App tokens: **Make token** with a Name and a Scope: read, write, or "write, for an agent", with which posting, cancelling and deleting wait for your yes in the window. The token is shown once: **Copy token** and keep it. **Revoke** ends it.
 
 ## The app lock
 
@@ -44,7 +47,7 @@ Preferences > Security > App lock: "Ask for the owner's password when the window
 
 When the server has a key, every page of the database is encrypted on disk. The desktop and Android apps make and keep their own key; a server you run yourself encrypts when you give it a key file (`formledger keygen`, then `FORMLEDGER_KEY_FILE`), and `formledger encrypt` converts an existing ledger. Without a key the books are stored plain and the server says so when it starts.
 
-When FormLedger made the key, a notice says "Your books are encrypted. Back up the key." and where it keeps it. Back it up, then press **I have backed up the key**. Losing the key loses the books: nobody, including you, can read them without it. A snapshot you write is never encrypted.
+When FormLedger made the key, a notice says "Your books are encrypted. Back up the key." and where it keeps it. Back it up, then press **I have backed up the key**. Losing the key loses the books: nobody, including you, can read them without it. If you move to a new computer, bring the key as well as the books: without it FormLedger does not start, makes no new key, and says where to put the one you backed up. A snapshot you write is never encrypted.
 
 ## Sign out
 

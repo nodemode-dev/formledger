@@ -32,10 +32,7 @@ func checkAmendable(ctx context.Context, q store.Querier, d *Doc) error {
 	if other != "" {
 		return refuse(CodeAlreadyAmended, fmt.Sprintf("%s already has amendment %s that is not cancelled", label(d), other))
 	}
-	if d.Status == "posted" {
-		return checkNoLiveDependent(ctx, q, d, "")
-	}
-	return nil
+	return checkNoLiveDependent(ctx, q, d, "")
 }
 
 func amendedToReplace(ctx context.Context, q store.Querier, amendment *Doc) (*Doc, error) {

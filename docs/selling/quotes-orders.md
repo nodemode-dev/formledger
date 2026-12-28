@@ -26,7 +26,7 @@ Audit action `sales.confirm`. Checks, in order:
 
 The number comes from the `SQ` (quote) or `SO` (order) series of the fiscal year that holds the document's date, such as `SQ-2026-000001`, taken inside the same transaction, so a refused confirm never uses a number and the series has no gaps. The answer is the confirmed document with its lines.
 
-Confirming an amendment (a document with `amendsId`) also cancels the document it amends, in the same transaction, when that one is still confirmed. If an order or invoice that is not cancelled was made from the amended document in the meantime, the confirm is refused `amended_has_dependent`.
+Confirming an amendment (a document with `amendsId`) also cancels the document it amends, in the same transaction, when that one is still confirmed. If an order, invoice or delivery note that is not cancelled was made from the amended document in the meantime, the confirm is refused `amended_has_dependent`.
 
 ## Cancel · `POST /api/sales/docs/{id}/cancel`
 
@@ -39,6 +39,7 @@ Audit action `sales.cancel`. Only a confirmed quote or order.
 | not already cancelled | `already_cancelled` |
 | a quote with an order made from it that is not cancelled | `has_order` |
 | an order with an invoice made from it that is not cancelled | `has_invoice` |
+| an order with a delivery note made from it that is not cancelled | `has_delivery` |
 
 A dependent counts while it is a draft or confirmed or posted; the message names it (B-DOC-09). Cancel or delete the dependent first. Nothing is reversed, since nothing was posted.
 
@@ -59,6 +60,7 @@ Body `{date?}`. Audit action `sales.amend`. For a confirmed or cancelled quote o
 | no other amendment of it that is not cancelled | `already_amended` |
 | a confirmed quote with an order that is not cancelled | `has_order` |
 | a confirmed order with an invoice that is not cancelled | `has_invoice` |
+| an order with a delivery note that is not cancelled | `has_delivery` |
 
 The amendment gets its own number when it is confirmed, not when it is created, so drafts never take a number from a series.
 

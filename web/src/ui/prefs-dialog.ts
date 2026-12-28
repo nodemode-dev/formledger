@@ -2,6 +2,7 @@ import type { Engine } from "../engine";
 import { h, setAttr } from "./dom";
 import { iconNode } from "./icons";
 import { prefSections } from "./prefs";
+import { PREFS_OPEN_EVENT } from "./prefs-company";
 import "../styles/prefs-dialog.css";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -290,6 +291,7 @@ export function mountPrefsDialog(engine: Engine): PrefsDialog {
       if (!dialog.open) {
         dialog.showModal();
         move(kept.x, kept.y);
+        document.dispatchEvent(new CustomEvent(PREFS_OPEN_EVENT));
       }
       if (section && cards.has(section)) show(section);
       press();

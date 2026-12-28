@@ -21,7 +21,7 @@ Money in FormLedger is whole minor units and a float never appears. A rate held 
 
 ## Why a used rate never changes
 
-Once any sales line names a tax rate, its `rateBp` cannot change (422 `rate_in_use`). A posted line keeps its own tax amount, but a rate row that later said something else would make the line and its rate disagree, and a report that recomputed tax from the rate would not match the ledger. When the law changes the rate, add a new tax rate (for example `ST-2027`), point items at it, and deactivate the old one. The name and the active flag can always change. The check reads `sales_lines` only once that table exists in the database.
+Once any sales or purchase line names a tax rate, its `rateBp` cannot change (422 `rate_in_use`). A posted line keeps its own tax amount, but a rate row that later said something else would make the line and its rate disagree, and a report that recomputed tax from the rate would not match the ledger. When the law changes the rate, add a new tax rate (for example `ST-2027`), point items at it, and deactivate the old one. The name and the active flag can always change.
 
 ## The rounding rule
 

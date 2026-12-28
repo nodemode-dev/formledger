@@ -12,6 +12,7 @@ export interface SeriesPoint {
 export interface MetricSeries {
   metric: Metric;
   currency: string;
+  leftOut: string[];
   by: string;
   from: string;
   to: string;

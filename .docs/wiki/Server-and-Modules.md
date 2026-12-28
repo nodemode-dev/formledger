@@ -17,7 +17,7 @@ The Go server under `cmd/formledger/` and `internal/` is the system of record. I
 | `internal/audit/`, `internal/auditapi/` | The append-only audit trail and its read route |
 | `internal/money/` | Amounts as whole minor units, currencies, parsing, formatting, allocation |
 | `internal/series/` | Document number series per fiscal year |
-| `internal/settings/` | Company settings, with secrets sealed |
+| `internal/settings/`, `internal/settingsapi/` | The settings table; the route for the company name and the usual accounts (`/api/settings`) |
 | `internal/coa/`, `internal/fiscal/`, `internal/journal/`, `internal/posting/`, `internal/reports/` | The ledger core; see [[Ledger-and-Posting]] |
 | `internal/customers/`, `internal/items/`, `internal/taxrates/`, `internal/sales/`, `internal/salesflow/`, `internal/invoicing/`, `internal/payments/`, `internal/receivables/` | Selling; see [[Documents-and-Flows]] |
 | `internal/suppliers/`, `internal/purchase/`, `internal/purchaseflow/`, `internal/billing/`, `internal/paymentsmade/`, `internal/payables/` | Buying |

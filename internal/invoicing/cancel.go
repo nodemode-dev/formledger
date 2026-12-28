@@ -45,7 +45,7 @@ func (s *Service) Cancel(ctx context.Context, invoiceID string, a posting.Actor,
 		if memo == "" {
 			memo = "Cancellation of invoice " + *d.Number
 		}
-		if rev, err = posting.ReverseIn(ctx, tx, *d.JournalEntryID, a, date, memo); err != nil {
+		if rev, err = posting.ReverseForDocument(ctx, tx, *d.JournalEntryID, a, date, memo); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE sales_docs SET status = 'cancelled', cancelled_by = ?, cancelled_at = ?

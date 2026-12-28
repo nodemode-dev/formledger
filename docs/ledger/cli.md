@@ -34,7 +34,7 @@ curl -b jar -H 'Content-Type: application/json' \
   -d '{"name":"cli","scope":"write"}' "$FORMLEDGER_URL/api/me/tokens"
 ```
 
-Use `"scope":"read"` for a read-only token: it may read and run reports and is refused on every change. A token acts with its owner's role (see `docs/ROLES.md`). `formledger cli whoami` shows the token's user, role and allowed actions.
+Use `"scope":"read"` for a read-only token: it may read and run reports and is refused on every change. Use `"scope":"agent"` for a token you hand to an agent: it writes, but posting, cancelling, deleting and the other steps listed in [agents.md](agents.md) wait for the owner's yes in the window. A plain write token becomes an agent's token once an agent uses it over MCP, so give your own scripts a token of their own. A token acts with its owner's role (see `docs/ROLES.md`). `formledger cli whoami` shows the token's user, role and allowed actions.
 
 ## Commands
 
@@ -42,12 +42,12 @@ Use `"scope":"read"` for a read-only token: it may read and run reports and is r
 |---|---|
 | `accounts list [--tree]` | `GET /api/accounts` |
 | `accounts add CODE NAME TYPE [--parent CODE] [--group] [--currency XXX]` | `POST /api/accounts` |
-| `accounts starter` | `POST /api/accounts/starter` |
+| `accounts starter [--currency XXX]` | `POST /api/accounts/starter` |
 | `accounts rename CODE NAME` | `PATCH /api/accounts/{id}` |
 | `accounts deactivate CODE` | `PATCH /api/accounts/{id}` |
 | `year add NAME START END` | `POST /api/fiscal-years` (the server makes monthly periods) |
 | `year list` | `GET /api/fiscal-years` |
-| `period list [--year NAME]` | `GET /api/periods?year=ID` |
+| `period list [--year NAME]` | `GET /api/periods?year=ID`, once for every year without `--year` |
 | `period lock NAME`, `period unlock NAME` | `POST /api/periods/{id}/lock`, `/unlock` |
 | `journal new --date D [--memo M] [--currency XXX] [--post] LINE...` | `POST /api/journal`, then `/post` with `--post` |
 | `journal list [--status S] [--from D] [--to D] [--limit N] [--cursor C]` | `GET /api/journal` |
@@ -56,7 +56,11 @@ Use `"scope":"read"` for a read-only token: it may read and run reports and is r
 | `cancel ID [--date D] [--memo M]` | `POST /api/journal/{id}/cancel` |
 | `report tb [--as-of D]` | `GET /api/reports/trial-balance` |
 | `report gl ACCOUNT [--from D] [--to D]` | `GET /api/reports/general-ledger` |
+| `settings list` | `GET /api/settings` |
+| `settings set KEY VALUE` | `PATCH /api/settings` |
 | `whoami` | `GET /api/me` |
+
+The company settings are `instance.name` (the company name on printed pages), `sales.income_account`, `purchase.expense_account` and `purchasing.grni_account` (account codes). An empty value (`""`) goes back to the usual one. Only the owner may change them, and each change is written to the audit trail. The goods received account can change only while the present one is at zero: the invoices for goods already received have to clear the account that the receipts used (`grni_in_use`).
 
 Dates are `YYYY-MM-DD`. Accounts, years and periods are named by code or name; the command line finds the id. A journal line is `CODE:debit:AMOUNT` or `CODE:credit:AMOUNT`. The amount is a decimal (`1200.50`) turned into whole minor units with the entry's currency rules, so `1.234` is refused for USD and a float is never sent. The server alone judges balance: an unbalanced draft is saved, and its posting is refused. Periods lock in order: an earlier open period must be locked first.
 

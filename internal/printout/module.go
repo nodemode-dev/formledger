@@ -2,6 +2,7 @@ package printout
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -44,10 +45,10 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 				_, _ = w.Write(raw)
 				return
 			}
-			company := "FormLedger"
-			var v string
-			if err := db.QueryRowContext(r.Context(), `SELECT value FROM settings WHERE key = 'instance.name'`).Scan(&v); err == nil && strings.TrimSpace(v) != "" {
-				company = v
+			company, err := companyName(w, r, db)
+			if err != nil {
+				httpx.Error(w, http.StatusInternalServerError, "internal", "the company name could not be read")
+				return
 			}
 			st, err := DecodeStatement(raw, company)
 			var body []byte
@@ -86,10 +87,10 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 			_, _ = w.Write(raw)
 			return
 		}
-		company := "FormLedger"
-		var v string
-		if err := db.QueryRowContext(r.Context(), `SELECT value FROM settings WHERE key = 'instance.name'`).Scan(&v); err == nil && strings.TrimSpace(v) != "" {
-			company = v
+		company, err := companyName(w, r, db)
+		if err != nil {
+			httpx.Error(w, http.StatusInternalServerError, "internal", "the company name could not be read")
+			return
 		}
 		doc, err := Decode(raw, ks.side, company)
 		if err != nil || doc.Kind != ks.kind {
@@ -112,6 +113,20 @@ func (module) Mount(rt *httpx.Router, d *app.Deps) error {
 		_, _ = w.Write(body)
 	})
 	return nil
+}
+
+const companyHeader = "X-FormLedger-Company"
+
+func companyName(w http.ResponseWriter, r *http.Request, db *sql.DB) (string, error) {
+	var v string
+	err := db.QueryRowContext(r.Context(), `SELECT value FROM settings WHERE key = 'instance.name'`).Scan(&v)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+	if v = strings.TrimSpace(v); v == "" {
+		w.Header().Set(companyHeader, "missing")
+	}
+	return v, nil
 }
 
 func setNote(w http.ResponseWriter, note string) {

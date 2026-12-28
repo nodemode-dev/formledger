@@ -219,6 +219,11 @@
   background: var(--hover);
 }
 
+.btn.is-armed {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
 .btn:disabled,
 .btn[aria-busy="true"] {
   cursor: default;

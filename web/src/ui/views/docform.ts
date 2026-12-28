@@ -15,14 +15,17 @@ import {
   type Family,
   type FamilySpec,
 } from "../../engine/docform";
+import { loadCompany } from "../../engine/company";
 import { today } from "../../engine/format";
-import { lookup, type LookupKind } from "../../engine/lookups";
+import { lookup, type LookupEntry, type LookupKind } from "../../engine/lookups";
 import { createTemplate, printUrl, templateKind, termsFrom, useTemplate, type TemplateLine } from "../../engine/templates";
 import { delayedIndicator, h, setAttr, setText } from "../dom";
-import { toast } from "../toast";
+import { dismissToast, toast } from "../toast";
 import { deliverFile } from "../save-file";
-import { mountLineGrid, type GridLine, type GridTotals, type LineGridHandle } from "../parts/linegrid";
-import { mountPicker, type PickerHandle } from "../parts/picker";
+import { askTwice } from "../parts/ask-twice";
+import { mountLineGrid, type GridLine, type GridRowState, type GridTotals, type LineGridHandle } from "../parts/linegrid";
+import { mountPicker, type Picked, type PickerHandle } from "../parts/picker";
+import { sayUnsaved, unsavedStates } from "../parts/unsaved";
 import type { ViewContext, ViewDef } from "../views";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -72,8 +75,12 @@ function sameLines(a: GridLine[], b: GridLine[]): boolean {
   return a.every((l, i) => {
     const o = b[i];
     if (!o) return false;
-    return l.itemId === o.itemId && l.description === o.description && l.qtyMilli === o.qtyMilli && l.unitPrice === o.unitPrice && l.taxRateId === o.taxRateId;
+    return l.itemId === o.itemId && l.description === o.description && l.qtyMilli === o.qtyMilli && l.unitPrice === o.unitPrice && l.taxRateId === o.taxRateId && (l.account ?? "") === (o.account ?? "") && !l.priceOpen === !o.priceOpen;
   });
+}
+
+function linesOf(d: Doc): GridLine[] {
+  return d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId, account: l.account }));
 }
 
 function emptyTotals(): GridTotals {
@@ -82,14 +89,28 @@ function emptyTotals(): GridTotals {
 
 type FormShow = ((params: URLSearchParams) => void) & { refresh(): void };
 
+interface FormState {
+  base: string;
+  date: string;
+  due: string;
+  reference: string;
+  memo: string;
+  party: Picked | null;
+  warehouse: Picked | null;
+  currency: string;
+  rows: GridRowState[];
+}
+
 function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headActions: HTMLElement): FormShow {
   const firstKind = spec.kinds[0]?.id ?? "order";
   let doc: Doc | null = null;
   let newKind = firstKind;
+  let fromTpl = "";
+  let clean = "";
+  let waiting: URLSearchParams | null = null;
   let loadSeq = 0;
-  const accounts = new Map<string, string>();
   const accountNames = new Map<string, string>();
-  const defaultCode = spec.family === "sales" ? "4100" : "5100";
+  let defaultCode = spec.family === "sales" ? "4100" : "5100";
   let defaultAccount = "";
 
   const root = h("div", { class: "df", attrs: { "data-family": spec.family } });
@@ -150,16 +171,19 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   root.append(fields, gridHost, errorLine, actions);
   host.append(root);
 
-  const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => refresh() });
+  const party = mountPicker(partyHost, ctx, { kind: spec.partyKind, label: spec.partyLabel, required: true, onPick: () => partyPicked() });
   const warehouse: PickerHandle = mountPicker(warehouseHost, ctx, { kind: "warehouse", label: "Warehouse", onPick: () => refresh() });
-  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (d) => accountNames.get(d) ?? defaultAccount });
-  void lookup(ctx.api, "account")
-    .then((list) => {
-      const a = list.find((e) => e.code === defaultCode && e.active);
-      defaultAccount = a ? `${a.code} ${a.name}` : "";
-      grid.refreshHints();
-    })
-    .catch(() => undefined);
+  const grid: LineGridHandle = mountLineGrid(gridHost, ctx, { family: spec.family, currency: "", readOnly: false, onChange: () => undefined, accountFor: (l) => (l.account ? (accountNames.get(l.account) ?? l.account) : defaultAccount) });
+  const nameAccounts = () =>
+    void Promise.all([lookup(ctx.api, "account"), loadCompany(ctx.api).catch(() => null)])
+      .then(([list, company]) => {
+        defaultCode = company?.[spec.family === "sales" ? "incomeAccount" : "expenseAccount"] || defaultCode;
+        for (const e of list) accountNames.set(e.code, `${e.code} ${e.name}`);
+        const a = list.find((e) => e.code === defaultCode && e.active);
+        defaultAccount = a ? `${a.code} ${a.name}` : "";
+        grid.refreshHints();
+      })
+      .catch(() => undefined);
 
   const setError = (message: string) => setText(errorLine, message);
 
@@ -172,7 +196,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setAttr(b, "aria-hidden", denied ? "true" : null);
   };
 
+  let calmCancel = () => {};
   const refresh = () => {
+    calmCancel();
     const state = actionState(spec, doc, ctx.can, warehouse.get()?.id ?? "", newKind);
     const kind = doc?.kind ?? newKind;
     const postAction = kind === "invoice" ? spec.postAction : spec.draftAction;
@@ -206,6 +232,12 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     tplBox.classList.toggle("is-off", !ctx.can(spec.draftAction));
   };
 
+  function partyPicked(): void {
+    const code = party.get()?.record.currency;
+    if (typeof code === "string" && code) grid.setCurrency(code);
+    refresh();
+  }
+
   const writeTotals = (d: Doc) => {
     grid.setTotals({
       lines: d.lines.map((l) => ({ subtotal: l.lineSubtotal, tax: l.lineTax, total: l.lineTotal })),
@@ -215,28 +247,65 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     });
   };
 
+  const typed = () => JSON.stringify([dateInput.value, dueInput.value, refInput.value, memoInput.value, grid.state().map((r) => [r.line, r.qty, r.price])]);
+  const signature = (text = typed()) => JSON.stringify([text, party.get()?.id, spec.family === "purchase" && warehouse.get()?.id]);
+  const dirty = () => (!doc || doc.status === "draft") && signature() !== clean;
+  const unsaved = unsavedStates<FormState>(dirty);
+  const slot = () => doc?.id ?? (fromTpl ? `template:${fromTpl}` : `new:${newKind}`);
+  const wording = () => (doc ? `Your changes to the ${kindLabel(spec, doc.kind).toLowerCase()} draft are not saved` : `The ${kindLabel(spec, newKind).toLowerCase()} you were writing is not saved`);
+
+  const setAside = () => {
+    if (!dirty()) return;
+    const back: Record<string, string> = doc ? { id: doc.id } : fromTpl ? { template: fromTpl } : { kind: newKind };
+    unsaved.put(slot(), { base: JSON.stringify(doc), date: dateInput.value, due: dueInput.value, reference: refInput.value, memo: memoInput.value, party: party.get(), warehouse: warehouse.get(), currency: grid.currency(), rows: grid.state() });
+    sayUnsaved(`${wording()}. ${doc ? "They are" : "It is"} kept until this window closes.`, { label: "Go back to it", run: () => ctx.go(spec.view, back) });
+  };
+
+  const bringBack = (drop: () => void) => {
+    const s = unsaved.take(slot());
+    if (!s) return;
+    if (doc && doc.status !== "draft") {
+      sayUnsaved(`This document is ${statusLabel(doc.kind, doc.status).toLowerCase()} now, so your unsaved changes to it are gone.`);
+      return;
+    }
+    const moved = s.base !== JSON.stringify(doc);
+    setValue(dateInput, s.date);
+    setValue(dueInput, s.due);
+    setValue(refInput, s.reference);
+    setValue(memoInput, s.memo);
+    party.set(s.party);
+    if (s.warehouse || spec.family === "purchase") warehouse.set(s.warehouse);
+    grid.restore(s.rows, s.currency);
+    refresh();
+    sayUnsaved(moved ? "Your unsaved changes are back, but this draft was changed elsewhere since. Saving replaces that change." : `${wording()}. ${doc ? "They are" : "It is"} back as you left ${doc ? "them" : "it"}.`, { label: doc ? "Drop my changes" : "Start empty", run: drop });
+  };
+
   const fill = async (d: Doc) => {
     doc = d;
-    grid.setCurrency(d.currency);
+    fromTpl = "";
     setValue(kindSelect, d.kind);
     setValue(dateInput, d.date);
     setValue(dueInput, d.dueDate);
     setValue(refInput, d.reference);
     setValue(memoInput, d.memo);
-    const lines: GridLine[] = d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
-    if (!sameLines(grid.getLines(), lines)) grid.setLines(lines);
+    const lines = linesOf(d);
+    if (grid.currency() !== d.currency || grid.flagUnread().length || !sameLines(grid.getLines(), lines)) grid.setLines(lines, d.currency);
     writeTotals(d);
     grid.setReadOnly(d.status !== "draft");
     refresh();
+    const text = typed();
+    clean = signature(text);
     await Promise.all([
       party.get()?.id === d.partyId ? Promise.resolve() : party.setById(d.partyId),
-      !d.warehouseId || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
+      (spec.family === "sales" && !d.warehouseId) || warehouse.get()?.id === d.warehouseId ? Promise.resolve() : warehouse.setById(d.warehouseId),
     ]);
     refresh();
+    clean = signature(text);
   };
 
   const reset = (kind: string) => {
     doc = null;
+    fromTpl = "";
     newKind = spec.kinds.some((k) => k.id === kind) ? kind : firstKind;
     setValue(kindSelect, newKind);
     setValue(dateInput, today());
@@ -244,13 +313,13 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     setValue(refInput, "");
     setValue(memoInput, "");
     party.set(null);
-    accounts.clear();
-    accountNames.clear();
-    if (grid.getLines().length) grid.setLines([]);
+    warehouse.set(null);
+    grid.setLines([], "");
     grid.setTotals(emptyTotals());
     grid.setReadOnly(false);
     setError("");
     refresh();
+    clean = signature();
   };
 
   const draft = (): Draft => ({
@@ -261,7 +330,7 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     warehouseId: warehouse.get()?.id ?? "",
     reference: refInput.value,
     memo: memoInput.value,
-    lines: grid.getLines().map((l) => (l.itemId ? l : { ...l, account: accounts.get(l.description.trim()) })),
+    lines: grid.getLines().map((l) => ({ ...l, unitPrice: l.itemId && l.priceOpen ? undefined : l.unitPrice })),
   });
 
   let running = false;
@@ -285,28 +354,46 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       done();
       root.removeAttribute("aria-busy");
       running = false;
+      const next = waiting;
+      waiting = null;
+      if (next) show(next);
     }
+  };
+
+  const unreadLines = (): string => {
+    const bad = grid.flagUnread();
+    return bad.length ? `${bad.length === 1 ? "Line" : "Lines"} ${bad.join(", ")} ${bad.length === 1 ? "has" : "have"} a quantity or price that cannot be read.` : "";
   };
 
   const save = async (): Promise<Doc> => {
     const wasNew = !doc;
     const missing = grid.flagMissing();
     if (missing.length) throw new Error(`${missing.length === 1 ? "Line" : "Lines"} ${missing.join(", ")} ${missing.length === 1 ? "needs" : "need"} an item. Pick an item or remove the line.`);
+    const unread = unreadLines();
+    if (unread) throw new Error(`${unread} Nothing was saved.`);
     const saved = await saveDraft(ctx.api, spec, doc?.id ?? null, draft());
+    dismissToast("unsaved");
     await fill(saved);
-    if (wasNew) ctx.go(spec.view, { id: saved.id });
+    if (wasNew && !waiting) ctx.go(spec.view, { id: saved.id });
     return saved;
+  };
+
+  const storedAsShown = async (): Promise<Doc | null> => {
+    const was = doc;
+    if (!was || dirty()) return null;
+    const now = await loadDoc(ctx.api, spec, was.id);
+    return JSON.stringify(now) === JSON.stringify(was) ? now : null;
   };
 
   saveBtn.addEventListener("click", () => run(async () => void (await save())));
   confirmBtn.addEventListener("click", () =>
     run(async () => {
-      const saved = await save();
+      const saved = (await storedAsShown()) ?? (await save());
       await fill(await confirmDoc(ctx.api, spec, saved));
     }),
   );
-  cancelBtn.addEventListener("click", () =>
-    run(async () => {
+  calmCancel = askTwice(cancelBtn, cancelBtn.querySelector(".df-btn__label") as HTMLElement, "Cancel it?", () =>
+    void run(async () => {
       if (doc) await fill(await cancelDoc(ctx.api, spec, doc));
     }),
   );
@@ -338,19 +425,26 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       tplName.focus();
       return;
     }
+    const unread = unreadLines();
+    if (unread) {
+      toast({ id: "template", tone: "danger", message: `${unread} The template was not saved.` });
+      return;
+    }
     const d = draft();
-    const lines: TemplateLine[] = d.lines
-      .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
-      .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice, currentPrice: false, taxRate: l.taxRateId || undefined, account: l.account }));
     tplSave.disabled = true;
     try {
+      const items = d.lines.some((l) => l.itemId && l.account) ? await lookup(ctx.api, "item") : [];
+      const usual = (itemId: string) => (spec.family === "sales" ? items.find((e) => e.id === itemId)?.record.incomeAccount : defaultCode);
+      const lines: TemplateLine[] = d.lines
+        .filter((l) => l.itemId || l.description.trim() || l.qtyMilli || l.unitPrice)
+        .map((l) => ({ item: l.itemId || undefined, description: l.description, quantityMilli: l.qtyMilli, unitPrice: l.unitPrice ?? 0, currentPrice: false, taxRate: l.taxRateId || undefined, account: l.itemId && l.account === usual(l.itemId) ? undefined : l.account || undefined }));
       await createTemplate(ctx.api, {
         kind: templateKind(spec.family, d.kind),
         name,
         description: "",
         category: "",
         party: d.partyId,
-        currency: doc?.currency ?? "",
+        currency: grid.currency(),
         termsDays: termsFrom(d.date, d.dueDate),
         notes: d.memo,
         lines,
@@ -389,37 +483,49 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
       }
       const m = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "");
       await deliverFile(await res.blob(), m?.[1] ?? `${doc.number || doc.kind}.pdf`);
+      if (res.headers.get("x-formledger-company") === "missing") toast({ id: "print", tone: "info", durationMs: 12000, message: "This page names no company, because none is set. The owner sets the name in Preferences, Company." });
     } finally {
       printing = false;
       printBtn.disabled = !doc;
     }
   });
-  const fromTemplate = (id: string) => {
+  const fromTemplate = (id: string, again = true) => {
     const seq = ++loadSeq;
     void run(async () => {
       const used = await useTemplate(ctx.api, id);
       if (seq !== loadSeq) return;
+      setAside();
       reset(used.kind);
-      for (const l of used.lines) {
-        const key = l.description.trim();
-        if (!l.account || !key) continue;
-        accounts.set(key, l.account);
-        accountNames.set(key, l.accountName ? `${l.account} ${l.accountName}` : l.account);
-      }
+      fromTpl = id;
+      for (const l of used.lines) if (l.account && l.accountName) accountNames.set(l.account, `${l.account} ${l.accountName}`);
       setValue(dateInput, used.date || today());
       setValue(dueInput, used.dueDate ?? "");
       setValue(memoInput, used.memo ?? "");
-      const idOf = async (kind: LookupKind, code: string | undefined): Promise<string> => {
-        if (!code) return "";
+      const entryOf = async (kind: LookupKind, code: string | undefined): Promise<LookupEntry | undefined> => {
+        if (!code) return undefined;
         const list = await lookup(ctx.api, kind);
-        return (list.find((e) => e.code === code) ?? list.find((e) => e.id === code))?.id ?? "";
+        return list.find((e) => e.code === code) ?? list.find((e) => e.id === code);
       };
-      const lines = await Promise.all(used.lines.map(async (l) => ({ itemId: await idOf("item", l.item), description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: await idOf("tax-rate", l.taxRate) })));
-      const partyId = await idOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier);
+      const lines = await Promise.all(
+        used.lines.map(async (l): Promise<GridLine> => {
+          const item = await entryOf("item", l.item);
+          const priced = spec.family === "sales" && item ? { price: l.unitPrice, currency: used.currency || String(item.record.currency ?? "") } : undefined;
+          return { itemId: item?.id ?? "", description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: (await entryOf("tax-rate", l.taxRate))?.id ?? "", account: l.account, priceOpen: spec.family === "purchase" && !!item && !l.unitPrice, list: priced };
+        }),
+      );
+      const partyId = (await entryOf(spec.partyKind, spec.family === "sales" ? used.customer : used.supplier))?.id;
       if (seq !== loadSeq) return;
-      grid.setLines(lines);
+      grid.setLines(lines, used.currency ?? "");
+      if (!grid.currency()) grid.setCurrency(lines.find((l) => l.list)?.list?.currency ?? "");
       if (partyId) await party.setById(partyId);
-      refresh();
+      partyPicked();
+      clean = signature();
+      if (!again) return;
+      bringBack(() => {
+        if (doc) return;
+        reset(newKind);
+        fromTemplate(id, false);
+      });
     });
   };
 
@@ -437,9 +543,6 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
 
   reset(newKind);
 
-  const linesOf = (d: Doc): GridLine[] => d.lines.map((l) => ({ itemId: l.itemId, description: l.description, qtyMilli: l.quantityMilli, unitPrice: l.unitPrice, taxRateId: l.taxRateId }));
-  const untouched = (d: Doc) =>
-    dateInput.value === d.date && dueInput.value === d.dueDate && refInput.value === d.reference && memoInput.value === d.memo && (party.get()?.id ?? "") === d.partyId && sameLines(grid.getLines(), linesOf(d));
   const reload = () => {
     const was = doc;
     if (!was || running) return;
@@ -447,8 +550,9 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
     void loadDoc(ctx.api, spec, was.id)
       .then(async (d) => {
         if (seq !== loadSeq || doc !== was) return;
-        if (was.status === "draft" && !untouched(was)) {
-          toast({ id: "doc-changed", tone: "info", message: "This document was changed elsewhere. Save your edits, or open it again to see the change." });
+        if (dirty()) {
+          dismissToast("doc-changed");
+          toast({ id: "doc-changed", tone: "info", message: "This document was changed elsewhere. Save your edits, or drop them to see the change.", action: { label: "Drop my edits", run: () => void (doc === was && fill(d)) } });
           return;
         }
         await fill(d);
@@ -457,22 +561,33 @@ function mountForm(spec: FamilySpec, host: HTMLElement, ctx: ViewContext, headAc
   };
 
   const show = (params: URLSearchParams) => {
+    nameAccounts();
+    if (running) {
+      waiting = params;
+      return;
+    }
     const id = params.get("id");
     const tpl = params.get("template");
+    const asked = params.get("kind");
+    const kind = spec.kinds.some((k) => k.id === asked) ? String(asked) : firstKind;
+    if (slot() === (id || (tpl ? `template:${tpl}` : `new:${kind}`))) return;
     if (!id && tpl) {
       fromTemplate(tpl);
       return;
     }
     if (!id) {
-      const kind = params.get("kind") ?? firstKind;
-      if (doc || kind !== newKind) reset(kind);
+      setAside();
+      reset(kind);
+      bringBack(() => void (doc || reset(kind)));
       return;
     }
-    if (doc?.id === id) return;
     const seq = ++loadSeq;
     void run(async () => {
       const d = await loadDoc(ctx.api, spec, id);
-      if (seq === loadSeq) await fill(d);
+      if (seq !== loadSeq) return;
+      setAside();
+      await fill(d);
+      bringBack(() => void (doc === d && fill(d)));
     });
   };
   return Object.assign(show, { refresh: reload });

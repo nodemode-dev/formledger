@@ -92,6 +92,19 @@
   min-inline-size: 0;
 }
 
+.prefs__said {
+  min-block-size: calc(var(--text-xs) * 1.6);
+}
+
+.prefs__said--long {
+  min-block-size: calc(var(--text-xs) * 4.8);
+}
+
+.prefs__field--wide {
+  inline-size: 100%;
+  max-inline-size: 44ch;
+}
+
 .prefs__value {
   min-inline-size: 8ch;
   font-size: var(--text-sm);

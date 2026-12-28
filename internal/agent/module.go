@@ -59,7 +59,7 @@ func (m *module) Stop() { m.stopOnce.Do(func() { close(m.quit) }) }
 
 func (m *module) Mount(r *httpx.Router, _ *app.Deps) error {
 	m.router = r
-	r.Use(m.changes)
+	r.Use(m.changes, m.gate)
 	r.HandleFunc("GET /api/live", m.auth.Session(m.live))
 	r.HandleFunc("POST /api/agent/window/catalogue", m.auth.Session(m.windowOnly(m.putCatalogue)))
 	r.HandleFunc("POST /api/agent/window/result", m.auth.Session(m.windowOnly(m.putResult)))
@@ -80,8 +80,29 @@ func (m *module) signed(h auth.PrincipalHandler) auth.Handler {
 		if p == nil {
 			return httpx.ErrUnauthorized
 		}
+		if err := m.auth.KeepForAgents(r, p); err != nil {
+			return err
+		}
 		return h(w, r, p)
 	}
+}
+
+type approvedKey struct{}
+
+func (m *module) gate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := auth.PrincipalFrom(r.Context())
+		if p == nil || !p.AppToken || p.ReadOnly || blocked(r.URL.Path) || (!auth.AgentToken(r.Context()) && r.Header.Get(AgentHeader) == "") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		class := routeClass(r.Method, r.URL.Path)
+		if yes, _ := r.Context().Value(approvedKey{}).(string); class == "" || class == yes {
+			next.ServeHTTP(w, r)
+			return
+		}
+		httpx.Error(w, http.StatusForbidden, "consent_required", "this app token is used by an agent, so this action ("+class+") waits for the owner's yes in the FormLedger window: send it with formledger cli, the MCP tool ledger_call or POST /api/agent/call, which ask there. A script that acts by itself needs an app token of its own, made under Account")
+	})
 }
 
 func (m *module) windowOnly(h auth.PrincipalHandler) auth.PrincipalHandler {
@@ -336,6 +357,9 @@ func (m *module) reply(w http.ResponseWriter, j job) {
 		out["result"] = j.Result
 	case "failed", "denied":
 		out["error"] = j.Error
+		if j.Result != nil {
+			out["result"] = j.Result
+		}
 	default:
 		out["hint"] = "still " + strings.ReplaceAll(j.State, "_", " ") + "; poll GET /api/agent/jobs/" + j.ID + "?wait=30 (MCP: job_status)"
 	}

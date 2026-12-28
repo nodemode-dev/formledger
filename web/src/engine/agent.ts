@@ -1,9 +1,11 @@
 import type { Commands, CommandParam } from "./commands";
+import { loadCompany, saveCompany, type CompanySettings } from "./company";
 import { periodRange, series, top, type Metric, type TopWhat } from "./dashboards";
 import { amendDoc, cancelDoc, confirmDoc, loadDoc, makeNext, saveDraft, SPECS, type Draft, type Family } from "./docform";
+import { addYear, listPeriods, listYears, setPeriodLock, setUpBooks } from "./fiscal";
 import { today } from "./format";
 import { loadAgeing, loadLedger, loadStock, loadTrial } from "./ledger-screens";
-import { create, listAll, loadCashPreference, MASTERS, saveCashPreference, update, type CashPreference } from "./masters";
+import { create, listAll, loadCashPreference, MASTERS, saveCashPreference, setItemStock, update, type CashPreference } from "./masters";
 import { allocatePayment, cancelPayment, createPayment, FAMILIES, getPayment, getStockDoc, listPayments, openInvoices, postPayment, stockAction, updatePayment, type AllocationInput, type PayDir, type PaymentDraft, type StockKind } from "./payments";
 import type { Api } from "./session";
 import { balanceSheet, profitAndLoss } from "./statements";
@@ -35,15 +37,15 @@ function draftOf(raw: Record<string, unknown>): Draft {
     date: t("date") || today(),
     dueDate: t("dueDate"),
     partyId: t("partyId"),
-    warehouseId: t("warehouseId"),
+    warehouseId: raw.warehouseId as string | undefined,
     reference: t("reference"),
     memo: t("memo"),
     lines: lines.map((l) => ({
       itemId: typeof l.itemId === "string" ? l.itemId : "",
       description: typeof l.description === "string" ? l.description : "",
-      qtyMilli: typeof l.qtyMilli === "number" ? l.qtyMilli : 1000,
-      unitPrice: typeof l.unitPrice === "number" ? l.unitPrice : 0,
-      taxRateId: typeof l.taxRateId === "string" ? l.taxRateId : "",
+      qtyMilli: (l.qtyMilli ?? l.quantityMilli ?? 1000) as number,
+      unitPrice: l.unitPrice as number | undefined,
+      taxRateId: l.taxRateId as string | undefined,
       ...(typeof l.account === "string" ? { account: l.account } : {}),
     })),
   };
@@ -67,7 +69,7 @@ export function registerAgentCommands(commands: Commands, api: Api, inApp: () =>
       return api.call<unknown>("GET", `${spec(p).base}/docs?${q}`);
     } });
   add({ id: "doc.get", label: () => "Read a document", group: () => "Documents", mutates: false, params: { family, id }, run: (p) => loadDoc(api, spec(p), s(p, "id")) });
-  add({ id: "doc.save", label: () => "Save a document draft", group: () => "Documents", description: "Create a draft (no id) or change one. draft: { kind, date, dueDate, partyId, warehouseId, reference, memo, lines: [{ itemId, description, qtyMilli, unitPrice, taxRateId, account }] }; money in minor units, quantity in thousandths.",
+  add({ id: "doc.save", label: () => "Save a document draft", group: () => "Documents", description: "Create a draft (no id) or change one. draft: { kind, date, dueDate, partyId, warehouseId, reference, memo, lines: [{ itemId, description, qtyMilli, unitPrice, taxRateId, account }] }; money in minor units, quantity in thousandths. Without unitPrice, taxRateId or account an item line takes the item's own; unitPrice 0 is free and taxRateId \"\" is no tax. lines replaces all lines of the draft.",
     params: { family, id: { type: "string" }, draft: { type: "object", required: true } },
     run: (p) => saveDraft(api, spec(p), s(p, "id") || null, draftOf(o(p, "draft"))) });
   add({ id: "doc.confirm", label: () => "Confirm or post a document", group: () => "Documents", risky: true, description: "Confirms a quote or order; posts an invoice to the ledger.", params: { family, id },
@@ -123,9 +125,26 @@ export function registerAgentCommands(commands: Commands, api: Api, inApp: () =>
   add({ id: "master.save", label: () => "Add or change a customer, supplier, item, tax rate, warehouse or account", group: () => "Setup", description: "body is the record's JSON as the engine takes it (see docs/selling and docs/ledger); no id adds one.",
     params: { master, id: { type: "string" }, body: { type: "object", required: true } },
     run: (p) => (s(p, "id") ? update(api, masterOf(p), s(p, "id"), o(p, "body")) : create(api, masterOf(p), o(p, "body"))) });
+  add({ id: "item.stock", label: () => "Set an item's stock settings", group: () => "Setup", description: "stocked: whether goods receipts and delivery notes count it; purchasePrice in minor units, kept as it is when left out.",
+    params: { id, stocked: { type: "boolean", required: true }, purchasePrice: { type: "integer", min: 0 } },
+    run: (p) => setItemStock(api, s(p, "id"), { stocked: p?.stocked === true, ...(typeof p?.purchasePrice === "number" ? { purchasePrice: p.purchasePrice } : {}) }) });
   add({ id: "cash.get", label: () => "How cash is counted", group: () => "Setup", mutates: false, run: async () => ({ preference: await loadCashPreference(api) }) });
   add({ id: "cash.set", label: () => "Set how cash is counted", group: () => "Setup", params: { preference: { type: "string", required: true, enum: ["auto", "flagged", "named"] } },
     run: async (p) => ({ preference: await saveCashPreference(api, s(p, "preference") as CashPreference) }) });
+  add({ id: "books.setup", label: () => "Set up empty books", group: () => "Setup", description: "Adds the starter chart when there are no accounts and the first fiscal year when there is none; does nothing for what exists. currency is the ISO 4217 code of every account in the chart and cannot be changed later.",
+    params: { startDate: { ...day, required: true }, endDate: { ...day, required: true }, currency: { type: "string", required: true } }, run: (p) => setUpBooks(api, s(p, "startDate"), s(p, "endDate"), s(p, "currency")) });
+  add({ id: "fiscal.list", label: () => "List fiscal years and their periods", group: () => "Setup", mutates: false,
+    run: async () => Promise.all((await listYears(api)).map(async (y) => ({ ...y, periods: await listPeriods(api, y.id) }))) });
+  add({ id: "fiscal.add", label: () => "Add a fiscal year", group: () => "Setup", description: "Makes the year and one period for each month; at most 18 months, no overlap, dates fixed afterwards.",
+    params: { name: { type: "string", required: true }, startDate: { ...day, required: true }, endDate: { ...day, required: true } }, run: (p) => addYear(api, s(p, "name"), s(p, "startDate"), s(p, "endDate")) });
+  for (const act of ["lock", "unlock"] as const) {
+    add({ id: `period.${act}`, label: () => (act === "lock" ? "Lock a period" : "Unlock a period"), group: () => "Setup", risky: true, description: act === "lock" ? "Every earlier period of the year must be locked already." : "Only the last locked period of a year can be unlocked.",
+      params: { id }, run: (p) => setPeriodLock(api, s(p, "id"), act === "lock") });
+  }
+  add({ id: "company.get", label: () => "Company name and usual accounts", group: () => "Setup", mutates: false, run: () => loadCompany(api) });
+  const account = (what: string): CommandParam => ({ type: "string", description: `Code of the account for ${what}; empty goes back to the usual one.` });
+  add({ id: "company.set", label: () => "Set the company name and usual accounts", group: () => "Setup", params: { name: { type: "string", description: "The name printed on quotes, orders, invoices and statements." }, incomeAccount: account("sales lines without an item"), expenseAccount: account("purchase lines"), grniAccount: account("goods received and not invoiced yet") },
+    run: (p) => saveCompany(api, Object.fromEntries(Object.entries(p ?? {}).filter(([, v]) => typeof v === "string")) as Partial<CompanySettings>) });
 
   add({ id: "report.trialBalance", label: () => "Trial balance", group: () => "Reports", mutates: false, params: { asOf: day, limit },
     run: async (p) => { const t = await loadTrial(api, s(p, "asOf", today())); return { ...t, ...cut(t.rows, n(p, "limit", LIMIT)) }; } });

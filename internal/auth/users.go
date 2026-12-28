@@ -176,6 +176,9 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) error {
 	if s.Desktop() {
 		return httpx.Fail(http.StatusConflict, "desktop", "the desktop app creates its owner itself")
 	}
+	if s.localOnly && !httpx.LoopbackHost(r.Host) {
+		return httpx.Fail(http.StatusForbidden, "setup_local_only", "make the owner on the computer that runs FormLedger, at http://127.0.0.1 with the server's port")
+	}
 	var in credentials
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -381,6 +384,7 @@ type tokenRow struct {
 	Name       string `json:"name"`
 	Prefix     string `json:"prefix"`
 	Scope      string `json:"scope"`
+	Agent      bool   `json:"agent"`
 	CreatedAt  int64  `json:"createdAt"`
 	LastUsedAt int64  `json:"lastUsedAt"`
 	Token      string `json:"token,omitempty"`
@@ -398,19 +402,23 @@ func (s *Service) handleCreateToken(w http.ResponseWriter, r *http.Request, p *p
 	if err != nil {
 		return err
 	}
+	agent := in.Scope == "agent"
+	if agent {
+		in.Scope = "write"
+	}
 	if in.Scope != "read" && in.Scope != "write" {
-		return httpx.Fail(http.StatusBadRequest, "bad_scope", "scope must be read or write")
+		return httpx.Fail(http.StatusBadRequest, "bad_scope", "scope must be read, write or agent")
 	}
 	plain := secrets.Token(TokenPrefix, 32)
-	t := tokenRow{ID: ids.New(), Name: name, Prefix: plain[:len(TokenPrefix)+6], Scope: in.Scope, CreatedAt: store.NowMS(), Token: plain}
+	t := tokenRow{ID: ids.New(), Name: name, Prefix: plain[:len(TokenPrefix)+6], Scope: in.Scope, Agent: agent, CreatedAt: store.NowMS(), Token: plain}
 	if err := s.st.Tx(r.Context(), func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(r.Context(), `
-		INSERT INTO api_tokens (id, user_id, name, token_hash, prefix, scope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			t.ID, p.UserID, t.Name, secrets.Hash(plain), t.Prefix, t.Scope, t.CreatedAt); err != nil {
+		INSERT INTO api_tokens (id, user_id, name, token_hash, prefix, scope, created_at, agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			t.ID, p.UserID, t.Name, secrets.Hash(plain), t.Prefix, t.Scope, t.CreatedAt, store.Bool(agent)); err != nil {
 			return err
 		}
 		return s.Record(r, tx, s.Actor(r, p), "token.create", "api_token", t.ID, audit.OK,
-			map[string]any{"name": t.Name, "scope": t.Scope, "prefix": t.Prefix})
+			map[string]any{"name": t.Name, "scope": t.Scope, "agent": agent, "prefix": t.Prefix})
 	}); err != nil {
 		return err
 	}
@@ -420,7 +428,7 @@ func (s *Service) handleCreateToken(w http.ResponseWriter, r *http.Request, p *p
 
 func (s *Service) handleListTokens(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 	rows, err := s.st.R.QueryContext(r.Context(),
-		"SELECT id, name, prefix, scope, created_at, last_used_at FROM api_tokens WHERE user_id = ? ORDER BY created_at", p.UserID)
+		"SELECT id, name, prefix, scope, agent, created_at, last_used_at FROM api_tokens WHERE user_id = ? ORDER BY created_at", p.UserID)
 	if err != nil {
 		return err
 	}
@@ -428,7 +436,7 @@ func (s *Service) handleListTokens(w http.ResponseWriter, r *http.Request, p *po
 	out := []tokenRow{}
 	for rows.Next() {
 		var t tokenRow
-		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &t.Scope, &t.CreatedAt, &t.LastUsedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &t.Scope, &t.Agent, &t.CreatedAt, &t.LastUsedAt); err != nil {
 			return err
 		}
 		out = append(out, t)

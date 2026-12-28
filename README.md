@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.20.1" src="https://img.shields.io/badge/version-v0.20.1-eef0f4?style=flat-square">
+  <img alt="version v0.20.2" src="https://img.shields.io/badge/version-v0.20.2-eef0f4?style=flat-square">
   <img alt="Go 1.26+" src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.20.1" src="https://img.shields.io/badge/status-Live%20--%20v0.20.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.20.2" src="https://img.shields.io/badge/status-Live%20--%20v0.20.2-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -97,7 +97,7 @@
         <img src="assets/screens/preferences.webp" alt="The Preferences dialog floating over the window, its section rail at the left with Appearance, Agents and Security, a wire from the Appearance tab to the panel, and the theme choices Dark, Light and Match the system with six accent colours" width="100%">
       </picture>
       <br><sub>Preferences, from 0.15.1 a floating dialog: theme, accent, the agent dock and the app lock.</sub>
-      <h3>Preferences</h3>26 themes, FORM-DARK first, or the system's light or dark, six accents that leave debit, credit and chart colours alone, the interface size from 50 to 200%, the agent dock and the app lock.
+      <h3>Preferences</h3>26 themes, FORM-DARK first, or the system's light or dark, six accents that leave debit, credit and chart colours alone, the interface size from 50 to 200%, the company name on printed pages, the agent dock and the app lock.
     </td>
   </tr>
 </table>
@@ -126,7 +126,7 @@ The command line is a client of the running server; it never opens the database.
 
 From 0.15.0 the window also has an agent dock, opened from View, Agent Dock, the robot button at the top right or with Cmd or Ctrl plus J: a terminal panel beside the books with a shell tab and tabs for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama when they are installed on your computer; the ones that are not are listed under Not found. A program that is missing has an Install button under More agents, which runs its maker's installer in a tab with the command shown and opens the program when it is done. Only the owner of the books can open it, and only from this computer. From 0.18.0 its terminals open on Windows too, through the Windows pseudo console (Windows 10 version 1809 or newer).
 
-From 0.15.2 agents can do what you can do at the window. `./formledger run mcp` is an MCP server for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger run mcp`; `./formledger run mcp --check` says in one line whether it is there, and `cli mcp` still works): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code, Grok Build and OpenCode start with the server already connected.
+From 0.15.2 agents can do what you can do at the window. `./formledger run mcp` is an MCP server for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and others (`claude mcp add formledger -e FORMLEDGER_TOKEN=fl_... -- /path/to/formledger run mcp`; `./formledger run mcp --check` says in one line whether it is there, and `cli mcp` still works): it reads and writes the books over every engine route and the command line, and runs any of the window's commands, from opening a page to posting an invoice or changing a preference. Posting, cancelling, allocating, deleting, period locks and invitations wait for your yes in the window, also when an agent runs the command line or calls the server itself, sign-in and tokens stay with you, and whatever an agent changes shows in the open window at once. In the agent dock it needs no setup: each agent tab gets its own token, listed under Account, App tokens and withdrawn when the tab closes, and Claude Code, Grok Build and OpenCode start with the server already connected.
 
 From 0.19.0 the dock also has an Assistant tab. Choose a provider under Preferences, Assistant: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or any OpenAI-compatible service of your own, with its key and model. The assistant is off until the owner turns it on; it works through the window's own commands and asks before any that changes the books. Keys are kept in the system keychain (macOS Keychain, Windows Credential Manager, a Linux Secret Service), or, where there is none, in an encrypted file readable only by you whose key lives in your config folder, never beside it; they are sent only to the provider they belong to.
 
@@ -213,7 +213,7 @@ On Windows use `formledger_oc_install.bat` and `formledger.bat`.
 | `FORMLEDGER_KEY_HOME` | Folder where the server makes and keeps its own key (`formledger.key`) when no key file is given. The desktop app sets it to its app data folder. Losing that key loses the books: back it up (`docs/ENCRYPTION.md`) |
 
 > [!IMPORTANT]
-> **Status:** built and released for macOS, Windows and Linux. The ledger, selling, buying and stock have screens in the window and work from the command line and over the server's routes; see [`CHANGELOG.md`](CHANGELOG.md) for what each release adds.
+> **Status:** built and released for macOS, Windows and Linux. Selling, buying, stock, the chart of accounts, fiscal years, period locks and the reports have screens in the window and work from the command line and over the server's routes; journal entries are written from the command line and the routes only. [`docs/BEHAVIOURS.md`](docs/BEHAVIOURS.md) marks what is planned and not built, such as year-end closing, part deliveries and stock adjustments; see [`CHANGELOG.md`](CHANGELOG.md) for what each release adds.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

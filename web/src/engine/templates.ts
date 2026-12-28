@@ -1,3 +1,4 @@
+import { today } from "./format";
 import type { Api } from "./index";
 import type { Family } from "./docform";
 
@@ -46,6 +47,7 @@ export interface UsedDraft {
   dueDate?: string;
   customer?: string;
   supplier?: string;
+  currency?: string;
   memo: string;
   lines: UsedLine[];
 }
@@ -95,7 +97,7 @@ export async function listTemplates(api: Api): Promise<Template[]> {
 }
 
 export async function useTemplate(api: Api, id: string): Promise<UsedDraft> {
-  return api.call<UsedDraft>("POST", `/api/templates/${enc(id)}/use`, {});
+  return api.call<UsedDraft>("POST", `/api/templates/${enc(id)}/use`, { date: today() });
 }
 
 export async function createTemplate(api: Api, t: Omit<Template, "id" | "builtIn">): Promise<Template> {

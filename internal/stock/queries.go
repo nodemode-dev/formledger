@@ -2,6 +2,8 @@ package stock
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/money"
@@ -119,7 +121,7 @@ type Valuation struct {
 	AsOf   string           `json:"asOf"`
 	Items  []ValuationRow   `json:"items"`
 	Totals map[string]int64 `json:"totals"`
-	Total  int64            `json:"total"`
+	Total  *int64           `json:"total,omitempty"`
 }
 
 func Value(ctx context.Context, q store.Querier, asOf string) (Valuation, error) {
@@ -144,10 +146,14 @@ func Value(ctx context.Context, q store.Querier, asOf string) (Valuation, error)
 		if v.Totals[r.Currency], err = money.AddMinor(v.Totals[r.Currency], r.Value); err != nil {
 			return v, err
 		}
-		if v.Total, err = money.AddMinor(v.Total, r.Value); err != nil {
-			return v, err
-		}
 		v.Items = append(v.Items, r)
+	}
+	if len(v.Totals) < 2 {
+		var one int64
+		for _, t := range v.Totals {
+			one = t
+		}
+		v.Total = &one
 	}
 	return v, rows.Err()
 }
@@ -160,22 +166,34 @@ type ReconcileAccount struct {
 	Balance   int64  `json:"balance"`
 }
 
+type ReconcileTotal struct {
+	Currency    string `json:"currency"`
+	LedgerTotal int64  `json:"ledgerTotal"`
+	StockTotal  int64  `json:"stockTotal"`
+	Difference  int64  `json:"difference"`
+}
+
 type Reconcile struct {
 	AsOf        string             `json:"asOf"`
 	Accounts    []ReconcileAccount `json:"accounts"`
-	LedgerTotal int64              `json:"ledgerTotal"`
-	StockTotal  int64              `json:"stockTotal"`
-	Difference  int64              `json:"difference"`
+	LedgerTotal *int64             `json:"ledgerTotal,omitempty"`
+	StockTotal  *int64             `json:"stockTotal,omitempty"`
+	Difference  *int64             `json:"difference,omitempty"`
+	Totals      []ReconcileTotal   `json:"totals"`
 	Matched     bool               `json:"matched"`
 }
 
 func ReconcileAt(ctx context.Context, q store.Querier, asOf string) (Reconcile, error) {
-	r := Reconcile{AsOf: asOf, Accounts: []ReconcileAccount{}}
+	r := Reconcile{AsOf: asOf, Accounts: []ReconcileAccount{}, Totals: []ReconcileTotal{}, Matched: true}
 	v, err := Value(ctx, q, asOf)
 	if err != nil {
 		return r, err
 	}
-	r.StockTotal = v.Total
+	ledger := map[string]int64{}
+	seen := map[string]bool{}
+	for c, t := range v.Totals {
+		seen[c] = t != 0
+	}
 	rows, err := q.QueryContext(ctx, `SELECT a.id, a.code, a.name, a.currency, COALESCE((
 		SELECT SUM(l.debit) - SUM(l.credit) FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
 		WHERE l.account_id = a.id AND e.status IN ('posted', 'cancelled') AND e.entry_date <= ?), 0)
@@ -189,17 +207,29 @@ func ReconcileAt(ctx context.Context, q store.Querier, asOf string) (Reconcile, 
 		if err := rows.Scan(&a.AccountID, &a.Code, &a.Name, &a.Currency, &a.Balance); err != nil {
 			return r, err
 		}
-		if r.LedgerTotal, err = money.AddMinor(r.LedgerTotal, a.Balance); err != nil {
+		if ledger[a.Currency], err = money.AddMinor(ledger[a.Currency], a.Balance); err != nil {
 			return r, err
 		}
+		seen[a.Currency] = seen[a.Currency] || a.Balance != 0
 		r.Accounts = append(r.Accounts, a)
 	}
 	if err := rows.Err(); err != nil {
 		return r, err
 	}
-	if r.Difference, err = money.SubMinor(r.LedgerTotal, r.StockTotal); err != nil {
-		return r, err
+	var one ReconcileTotal
+	for _, c := range slices.Sorted(maps.Keys(seen)) {
+		if !seen[c] {
+			continue
+		}
+		one = ReconcileTotal{Currency: c, LedgerTotal: ledger[c], StockTotal: v.Totals[c]}
+		if one.Difference, err = money.SubMinor(one.LedgerTotal, one.StockTotal); err != nil {
+			return r, err
+		}
+		r.Matched = r.Matched && one.Difference == 0
+		r.Totals = append(r.Totals, one)
 	}
-	r.Matched = r.Difference == 0
+	if len(r.Totals) < 2 {
+		r.LedgerTotal, r.StockTotal, r.Difference = &one.LedgerTotal, &one.StockTotal, &one.Difference
+	}
 	return r, nil
 }

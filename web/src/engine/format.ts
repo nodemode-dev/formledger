@@ -1,8 +1,18 @@
 const GROUP = /\B(?=(\d{3})+(?!\d))/g;
-const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
+const PLACES = new Map<string, number>([
+  ...["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF"].map((c): [string, number] => [c, 0]),
+  ...["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].map((c): [string, number] => [c, 3]),
+  ["CLF", 4],
+  ["UYW", 4],
+]);
 
 export function minorUnits(code: string): number {
-  return ZERO_DECIMAL.has(code.toUpperCase()) ? 0 : 2;
+  return PLACES.get(code.toUpperCase()) ?? 2;
+}
+
+export function rescale(minor: number, from: number, to: number): number | null {
+  const out = to >= from ? minor * 10 ** (to - from) : minor / 10 ** (from - to);
+  return Number.isSafeInteger(out) ? out : null;
 }
 
 export function money(minor: number, places = 2): string {
@@ -14,8 +24,17 @@ export function money(minor: number, places = 2): string {
   return `${neg ? "-" : ""}${whole}${frac}`;
 }
 
+export function perCurrency(list: { currency: string; value: number }[]): string {
+  return list.map((a) => `${money(a.value, minorUnits(a.currency))} ${a.currency}`).join(" · ");
+}
+
+const GROUPED = /^-?[1-9]\d{0,2}(?:(?:,\d{3})+|(?:\s\d{3})+)(?:\.\d*)?$/;
+const ONE_COMMA = /^-?\d+,\d{3}$/;
+
 export function parseMoney(text: string, places = 2): number | null {
-  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text.replace(/[,\s]/g, ""));
+  const t = text.trim();
+  if (/[,\s]/.test(t) && (!GROUPED.test(t) || (places > 2 && ONE_COMMA.test(t)))) return null;
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(t.replace(/[,\s]/g, ""));
   if (!m || (!m[2] && !m[3])) return null;
   const frac = (m[3] ?? "").padEnd(places, "0");
   if (frac.length > places) return null;
@@ -35,6 +54,14 @@ export function parseQty(text: string): number | null {
   return parseMoney(text, 3);
 }
 
+export function qtyInput(milli: number): string {
+  return qty(milli).replace(/,/g, "");
+}
+
+export function moneySample(places = 2): string {
+  return places ? `1234.${"56".padEnd(places, "0")}` : "1234";
+}
+
 export function percent(basisPoints: number): string {
   return `${money(basisPoints, 2)}%`;
 }
@@ -42,4 +69,9 @@ export function percent(basisPoints: number): string {
 export function today(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+export function cancelDay(dated: string): string {
+  const now = today();
+  return dated > now ? dated : now;
 }

@@ -32,6 +32,7 @@ type Service struct {
 	loginLimit    *httpx.Limiter
 	badTokenLimit *httpx.Limiter
 	setupMu       sync.Mutex
+	localOnly     bool
 
 	desktopKey     string
 	claimMu        sync.Mutex
@@ -48,6 +49,8 @@ func New(st *store.Store, log *slog.Logger) *Service {
 		badTokenLimit: httpx.NewLimiter(60, 20),
 	}
 }
+
+func (s *Service) SetLocalOnly(on bool) { s.localOnly = on }
 
 func (s *Service) Audit() *audit.Log { return s.audit }
 
@@ -135,9 +138,17 @@ func (s *Service) fromSession(ctx context.Context, r *http.Request) (*policy.Pri
 		WHERE x.token_hash = ? AND x.expires_at > ? AND u.disabled = 0`, secrets.Hash(c.Value), store.NowMS()))
 }
 
-type tokenRef struct{ id, name string }
+type tokenRef struct {
+	id, name string
+	agent    bool
+}
 
 type tokenKey struct{}
+
+func AgentToken(ctx context.Context) bool {
+	t, _ := ctx.Value(tokenKey{}).(tokenRef)
+	return t.agent
+}
 
 func (s *Service) fromToken(ctx context.Context, bearer string) (*policy.Principal, tokenRef, error) {
 	var t tokenRef
@@ -145,11 +156,11 @@ func (s *Service) fromToken(ctx context.Context, bearer string) (*policy.Princip
 		return nil, t, nil
 	}
 	row := s.st.R.QueryRowContext(ctx, `
-		SELECT `+principalCols+`, t.scope, t.id, t.name FROM api_tokens t JOIN users u ON u.id = t.user_id
+		SELECT `+principalCols+`, t.scope, t.id, t.name, t.agent FROM api_tokens t JOIN users u ON u.id = t.user_id
 		WHERE t.token_hash = ? AND u.disabled = 0`, secrets.Hash(bearer))
 	p := &policy.Principal{AppToken: true}
 	var role, scope string
-	if err := row.Scan(&p.UserID, &p.Email, &p.Name, &role, &scope, &t.id, &t.name); err != nil {
+	if err := row.Scan(&p.UserID, &p.Email, &p.Name, &role, &scope, &t.id, &t.name, &t.agent); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, t, nil
 		}

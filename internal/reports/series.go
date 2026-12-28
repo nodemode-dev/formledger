@@ -3,6 +3,7 @@ package reports
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 )
 
@@ -20,6 +21,7 @@ type seriesSpan struct {
 type series struct {
 	Metric   string        `json:"metric"`
 	Currency string        `json:"currency"`
+	LeftOut  []string      `json:"leftOut"`
 	By       string        `json:"by"`
 	From     string        `json:"from"`
 	To       string        `json:"to"`
@@ -70,11 +72,11 @@ SELECT a.type, SUM(l.debit) - SUM(l.credit)
 FROM journal_lines l
 JOIN journal_entries e ON e.id = l.entry_id
 JOIN accounts a ON a.id = l.account_id
-WHERE ` + counted + ` AND e.entry_date >= ? AND e.entry_date <= ? AND a.type IN ('income', 'expense')
+WHERE ` + counted + ` AND e.entry_date >= ? AND e.entry_date <= ? AND a.currency = ? AND a.type IN ('income', 'expense')
 GROUP BY a.type`
 
-func flowValue(ctx context.Context, db *sql.DB, metric, from, to string) (int64, error) {
-	rows, err := db.QueryContext(ctx, flowSQL, from, to)
+func flowValue(ctx context.Context, db *sql.DB, metric, from, to, currency string) (int64, error) {
+	rows, err := db.QueryContext(ctx, flowSQL, from, to, currency)
 	if err != nil {
 		return 0, err
 	}
@@ -144,17 +146,17 @@ func balanceRows(ctx context.Context, db *sql.DB, asOf string) ([]balanceRow, er
 	return out, rows.Err()
 }
 
-func stockValue(ctx context.Context, db *sql.DB, metric, asOf, pref string, control map[string]bool) (int64, error) {
+func stockValue(ctx context.Context, db *sql.DB, metric, asOf, pref, currency string, control map[string]bool) (int64, error) {
 	rows, err := balanceRows(ctx, db, asOf)
 	if err != nil {
 		return 0, err
 	}
 	if metric == "cash" {
-		return cashOf(pref, rows).Total, nil
+		return cashOf(pref, rows).by[currency], nil
 	}
 	var sum int64
 	for _, b := range rows {
-		if control[b.AccountID] {
+		if control[b.AccountID] && b.Currency == currency {
 			sum += b.Balance
 		}
 	}
@@ -164,28 +166,63 @@ func stockValue(ctx context.Context, db *sql.DB, metric, asOf, pref string, cont
 	return sum, nil
 }
 
-func baseCurrency(ctx context.Context, db *sql.DB) string {
+const baseSQL = `
+SELECT a.currency FROM accounts a WHERE a.is_group = 0 GROUP BY a.currency
+ORDER BY SUM(EXISTS (SELECT 1 FROM journal_lines l WHERE l.account_id = a.id)) DESC, COUNT(*) DESC, a.currency LIMIT 1`
+
+const leftOutSQL = `
+SELECT DISTINCT a.currency FROM accounts a WHERE a.currency <> ? AND EXISTS (
+	SELECT 1 FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+	WHERE l.account_id = a.id AND ` + counted + ` AND e.entry_date <= ?)
+ORDER BY a.currency`
+
+func baseCurrency(ctx context.Context, db *sql.DB) (string, error) {
 	var c string
-	if err := db.QueryRowContext(ctx, `SELECT currency FROM accounts WHERE is_group = 0 GROUP BY currency ORDER BY COUNT(*) DESC, currency LIMIT 1`).Scan(&c); err != nil {
-		return ""
+	err := db.QueryRowContext(ctx, baseSQL).Scan(&c)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
 	}
-	return c
+	return c, err
+}
+
+func leftOut(ctx context.Context, db *sql.DB, base, to string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, leftOutSQL, base, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var c string
+		if err := rows.Scan(&c); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 func buildSeries(ctx context.Context, db *sql.DB, metric, from, to string) (*series, error) {
-	s := &series{Metric: metric, Currency: baseCurrency(ctx, db), By: "month", From: from, To: to, Points: []seriesPoint{}}
+	base, err := baseCurrency(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	s := &series{Metric: metric, Currency: base, By: "month", From: from, To: to, Points: []seriesPoint{}}
+	if s.LeftOut, err = leftOut(ctx, db, base, to); err != nil {
+		return nil, err
+	}
 	pf, pt := previousSpan(from, to)
 	s.Previous = seriesSpan{From: pf, To: pt}
 	if flowMetric(metric) {
 		for _, m := range months(from, to) {
-			v, err := flowValue(ctx, db, metric, m.from, m.to)
+			v, err := flowValue(ctx, db, metric, m.from, m.to, base)
 			if err != nil {
 				return nil, err
 			}
 			s.Points = append(s.Points, seriesPoint{m.period, v})
 			s.Total += v
 		}
-		v, err := flowValue(ctx, db, metric, pf, pt)
+		v, err := flowValue(ctx, db, metric, pf, pt, base)
 		if err != nil {
 			return nil, err
 		}
@@ -201,14 +238,14 @@ func buildSeries(ctx context.Context, db *sql.DB, metric, from, to string) (*ser
 		return nil, err
 	}
 	for _, m := range months(from, to) {
-		v, err := stockValue(ctx, db, metric, m.to, pref, control)
+		v, err := stockValue(ctx, db, metric, m.to, pref, base, control)
 		if err != nil {
 			return nil, err
 		}
 		s.Points = append(s.Points, seriesPoint{m.period, v})
 		s.Total = v
 	}
-	v, err := stockValue(ctx, db, metric, pt, pref, control)
+	v, err := stockValue(ctx, db, metric, pt, pref, base, control)
 	if err != nil {
 		return nil, err
 	}
@@ -225,20 +262,20 @@ type topRow struct {
 var topSQL = map[string]string{
 	"customers": `
 SELECT c.code, c.name, SUM(d.subtotal) FROM sales_docs d JOIN customers c ON c.id = d.customer_id
-WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ?
+WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ? AND d.currency = ?
 GROUP BY c.id ORDER BY 3 DESC, c.code LIMIT ?`,
 	"items": `
 SELECT i.code, i.name, SUM(l.line_subtotal) FROM sales_lines l JOIN sales_docs d ON d.id = l.doc_id JOIN items i ON i.id = l.item_id
-WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ?
+WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ? AND d.currency = ?
 GROUP BY i.id ORDER BY 3 DESC, i.code LIMIT ?`,
 	"suppliers": `
 SELECT s.code, s.name, SUM(d.subtotal) FROM purchase_docs d JOIN suppliers s ON s.id = d.supplier_id
-WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ?
+WHERE d.kind = 'invoice' AND d.status = 'posted' AND d.doc_date >= ? AND d.doc_date <= ? AND d.currency = ?
 GROUP BY s.id ORDER BY 3 DESC, s.code LIMIT ?`,
 }
 
-func buildTop(ctx context.Context, db *sql.DB, what, from, to string, limit int) ([]topRow, error) {
-	rows, err := db.QueryContext(ctx, topSQL[what], from, to, limit)
+func buildTop(ctx context.Context, db *sql.DB, what, from, to, currency string, limit int) ([]topRow, error) {
+	rows, err := db.QueryContext(ctx, topSQL[what], from, to, currency, limit)
 	if err != nil {
 		return nil, err
 	}

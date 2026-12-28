@@ -1,0 +1,12 @@
+.fy .masters__list {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: var(--space-2);
+}
+
+.fy__year {
+  inline-size: calc(var(--space-14) * 4);
+}
+
+.fy__lock {
+  min-inline-size: 18ch;
+}

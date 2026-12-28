@@ -26,7 +26,7 @@ The server works out every amount; the line totals and the document total show a
 | --- | --- |
 | **Save draft** | Keeps the document as a draft. A draft has no number yet and can be changed freely |
 | **Confirm** (quote, order) or **Post** (invoice) | Gives it its number. Posting an invoice writes one journal entry: debit the customer's receivable, credit income and the tax payable |
-| **Cancel document** | Cancels a confirmed or posted document. For an invoice the journal entry is reversed; the original is never edited or deleted |
+| **Cancel document** | Cancels a confirmed or posted document, for good. The first press asks **Cancel it?**, the second does it; leaving the button puts it back. For an invoice the journal entry is reversed; the original is never edited or deleted |
 | **Amend** | Makes a new draft copy of a confirmed or cancelled quote or order, linked to it |
 | **Make order** (from a quote), **Make invoice** and **Make delivery note** (from a sales order) | Make the next document in the chain; a delivery note asks for the warehouse |
 | **Print** | A PDF of the document; see [[Manual-Exports-and-Printing]] |
@@ -34,7 +34,11 @@ The server works out every amount; the line totals and the document total show a
 
 When the server refuses something, for example a locked period, its own sentence shows under the grid.
 
-Rules that protect the books: an invoice with payments allocated to it cannot be cancelled (cancel the payment first); an order with an invoice that is not cancelled cannot be amended.
+Amounts are typed with a point as the decimal sign, such as `1234.56`; commas only separate thousands (`1,234.56`). Each amount has the decimals of the customer's currency, so 500 yen is typed `500`. A figure that cannot be read turns red, and nothing is saved or posted until it is corrected. An item priced in another currency than the customer's needs its price typed.
+
+Opening another document while this one is not saved sets it aside: it is back when you open it, or a new one of the same kind, again.
+
+Rules that protect the books: an invoice with payments allocated to it cannot be cancelled (cancel the payment first); an order with an invoice or a delivery note that is not cancelled cannot be cancelled or amended (cancel that first); an invoice made from an order keeps the order's customer and cannot bill more of an item than was ordered (less, another price and extra lines without an item are fine). Documents you make, cancel or start from a template are dated with your own computer's day.
 
 ## Bill a customer, step by step
 
@@ -48,7 +52,7 @@ Rules that protect the books: an invoice with payments allocated to it cannot be
 1. **File > Receive Payment**, or Home's Record payment card.
 2. Pick the customer, the date, the amount and the cash or bank account.
 3. The customer's open invoices are listed with what is Outstanding. Type an amount against each invoice the payment covers (**Allocate**); what is left over stays on account (Unallocated).
-4. **Save draft**, then **Post**. A posted payment can be allocated later with **Allocate now**, or cancelled with **Cancel payment**.
+4. **Save draft**, then **Post**. A posted payment can be allocated later with **Allocate now**, or cancelled with **Cancel payment** (press it twice).
 
 ## Templates
 

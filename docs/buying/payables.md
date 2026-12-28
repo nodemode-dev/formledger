@@ -21,7 +21,7 @@ Package `internal/payables`, the buying-side mirror of `internal/receivables` (s
 | `GET /api/payables/suppliers/{id}` | `{id}` is the supplier id or code; `asOf` | `{supplier, asOf, currency, outstanding, unallocated, balance, invoices:[{id, number, date, dueDate, total, allocated, outstanding, daysPastDue}], payments:[{id, number, date, amount, allocated, unallocated}]}` |
 | `GET /api/payables/statement` | `supplier` (id or code, required), `from`, `to` | `{supplier, currency, from, to, opening, lines:[{date, kind, id, number, debit, credit, balance}], closing}` |
 | `GET /api/payables/ageing` | `asOf`, `by=due` (default) or `by=date`, `supplier` (id or code) for one supplier | `{asOf, by, rows:[{supplierId, code, name, currency, current, days1to30, days31to60, days61to90, over90, unallocated, total}], totals:[{currency, ...the same columns}]}` |
-| `GET /api/payables/reconcile` | `asOf` | `{asOf, accounts:[{accountId, code, name, currency, suppliers, ledger, difference}], suppliers, ledger, difference, agrees}` |
+| `GET /api/payables/reconcile` | `asOf` | `{asOf, accounts:[{accountId, code, name, currency, suppliers, ledger, difference}], totals:[{currency, suppliers, ledger, difference}], suppliers, ledger, difference, agrees}`; the three plain totals are left out when more than one currency has a figure |
 
 Errors are `{"error":{"code","message"}}`: `bad_asOf`, `bad_from`, `bad_to` (400, not a date), `bad_range` (400, from after to), `bad_by` (400), `missing_supplier` (400), `unknown_supplier` (404).
 

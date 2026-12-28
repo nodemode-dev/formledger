@@ -38,8 +38,11 @@ func liveMadeFrom(ctx context.Context, q store.Querier, d *Doc) (*Doc, error) {
 
 func checkNoLiveDependent(ctx context.Context, q store.Querier, d *Doc, code string) error {
 	dep, err := liveMadeFrom(ctx, q, d)
-	if err != nil || dep == nil {
+	if err != nil {
 		return err
+	}
+	if dep == nil {
+		return checkNoLiveDelivery(ctx, q, d, code)
 	}
 	c := CodeHasOrder
 	if dep.Kind == "invoice" {
@@ -53,6 +56,25 @@ func checkNoLiveDependent(ctx context.Context, q store.Querier, d *Doc, code str
 		ref = *dep.Number
 	}
 	return refuse(c, fmt.Sprintf("%s has %s %s (%s); cancel that first", label(d), dep.Kind, ref, dep.Status))
+}
+
+func checkNoLiveDelivery(ctx context.Context, q store.Querier, d *Doc, code string) error {
+	if d.Kind != "order" {
+		return nil
+	}
+	var ref, status string
+	err := q.QueryRowContext(ctx, `SELECT COALESCE(number, id), status FROM delivery_notes
+		WHERE sales_order_id = ? AND status <> 'cancelled' ORDER BY created_at, id LIMIT 1`, d.ID).Scan(&ref, &status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if code == "" {
+		code = CodeHasDelivery
+	}
+	return refuse(code, fmt.Sprintf("%s has delivery note %s (%s); cancel or delete that first", label(d), ref, status))
 }
 
 func checkKind(d *Doc) error {

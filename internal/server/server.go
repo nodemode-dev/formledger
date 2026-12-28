@@ -18,6 +18,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/export"
 	"github.com/nodemode-ai/formledger/internal/fiscal"
 	"github.com/nodemode-ai/formledger/internal/formsecrets"
+	"github.com/nodemode-ai/formledger/internal/httpx"
 	"github.com/nodemode-ai/formledger/internal/invoicing"
 	"github.com/nodemode-ai/formledger/internal/items"
 	"github.com/nodemode-ai/formledger/internal/journal"
@@ -33,6 +34,7 @@ import (
 	"github.com/nodemode-ai/formledger/internal/reports"
 	"github.com/nodemode-ai/formledger/internal/sales"
 	"github.com/nodemode-ai/formledger/internal/salesflow"
+	"github.com/nodemode-ai/formledger/internal/settingsapi"
 	"github.com/nodemode-ai/formledger/internal/snapshot"
 	"github.com/nodemode-ai/formledger/internal/static"
 	"github.com/nodemode-ai/formledger/internal/stock"
@@ -54,7 +56,8 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	}
 	accounts := auth.New(st, log)
 	accounts.SetDesktopKey(cfg.DesktopKey)
-	s.Deps.Middleware = append(s.Deps.Middleware, accounts.Middleware)
+	accounts.SetLocalOnly(httpx.LoopbackHost(cfg.Addr))
+	s.Deps.Middleware = append(s.Deps.Middleware, httpx.SameOrigin, accounts.Middleware)
 	s.Modules = []app.Module{
 		health{},
 		accounts.Module(),
@@ -82,6 +85,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		reports.Module(accounts),
 		sales.Module(accounts),
 		salesflow.Module(st, accounts),
+		settingsapi.Module(st, accounts),
 		snapshot.Module(accounts),
 		stock.Module(st, accounts),
 		suppliers.Module(st, accounts),

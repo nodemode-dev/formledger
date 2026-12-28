@@ -37,7 +37,7 @@ Defaults taken for the owner, to be confirmed:
 4. one journal entry through `posting.PostNew`: debit each item's cost of sales account, credit its inventory account, with the value moved, summed per pair of accounts, in the inventory account's currency;
 5. the status step to `posted` with the number and the entry, and an audit row `delivery.post`.
 
-A refusal at any step leaves nothing changed, the number included: `negative_stock` from the stock ledger when the warehouse would go below zero (unless `stock.allow_negative` is on), any refusal of the ledger (a date in no period, a locked period, a zero total), 409 `not_draft` for a note already posted, 422 `item_not_stocked` when an item lost its stock settings after the draft was made. A refusal is recorded in the audit log after the rollback.
+A refusal at any step leaves nothing changed, the number included: `negative_stock` from the stock ledger when the warehouse would go below zero (unless `stock.allow_negative` is on), any refusal of the ledger (a date in no period, a locked period, a zero total), 409 `not_draft` for a note already posted, 422 `item_not_stocked` when an item lost its stock settings after the draft was made, 422 `not_confirmed_order` when its order is no longer confirmed. A refusal is recorded in the audit log after the rollback.
 
 ## Cancelling
 
@@ -45,7 +45,7 @@ A refusal at any step leaves nothing changed, the number included: `negative_sto
 
 ## Reading and deleting
 
-- `GET /api/delivery/notes?status=&order=&limit=` answers `{notes}` with each note's value (guard `reports.read`).
+- `GET /api/delivery/notes?status=&order=&limit=` answers `{notes}` with each note's value and its currency: the currency of its journal entry, which is the stock accounts' own, or the order's while the note is a draft without a value (guard `reports.read`).
 - `GET /api/delivery/notes/{id}` answers the note with its lines (guard `reports.read`).
 - `DELETE /api/delivery/notes/{id}` deletes a draft (guard `stock.draft`), 409 `not_draft` otherwise.
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/nodemode-ai/formledger/internal/orderlink"
 	"github.com/nodemode-ai/formledger/internal/posting"
 	"github.com/nodemode-ai/formledger/internal/series"
 	"github.com/nodemode-ai/formledger/internal/stock"
@@ -99,6 +100,9 @@ func (s *Service) PostReceipt(ctx context.Context, id string, a Actor) (*Doc, er
 			}
 			if o.Status != "posted" {
 				return nil, nil, refuse(CodeNotConfirmed, fmt.Sprintf("its order %s is %s", label(o), o.Status))
+			}
+			if err := orderlink.Purchase.CheckWithinOrder(ctx, tx, d.ID); err != nil {
+				return nil, nil, err
 			}
 		}
 		number, err := series.Next(ctx, tx, PrefixReceipt, "", d.Date)

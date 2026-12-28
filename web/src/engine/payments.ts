@@ -1,4 +1,6 @@
+import { cancelDay } from "./format";
 import type { Api } from "./index";
+import { forget, lookup, type LookupEntry, type LookupKind } from "./lookups";
 
 export type PayDir = "in" | "out";
 
@@ -34,13 +36,6 @@ export interface OpenInvoice {
   outstanding: number;
 }
 
-export interface Party {
-  id: string;
-  code: string;
-  name: string;
-  currency: string;
-}
-
 export interface Account {
   id: string;
   code: string;
@@ -68,7 +63,6 @@ export interface PayFamily {
   base: string;
   partyKey: "customer" | "supplier";
   accountKey: "deposit" | "paidFrom";
-  partyList: string;
   position: string;
   draftPerm: string;
   postPerm: string;
@@ -80,7 +74,6 @@ export const FAMILIES: Record<PayDir, PayFamily> = {
     base: "/api/sales/payments",
     partyKey: "customer",
     accountKey: "deposit",
-    partyList: "/api/customers",
     position: "/api/receivables/customers/",
     draftPerm: "sales.draft",
     postPerm: "sales.post",
@@ -90,7 +83,6 @@ export const FAMILIES: Record<PayDir, PayFamily> = {
     base: "/api/purchase/payments",
     partyKey: "supplier",
     accountKey: "paidFrom",
-    partyList: "/api/suppliers",
     position: "/api/payables/suppliers/",
     draftPerm: "purchase.draft",
     postPerm: "purchase.post",
@@ -128,11 +120,28 @@ function toPayment(f: PayFamily, r: Raw): Payment {
 
 const enc = encodeURIComponent;
 
-export async function listPayments(api: Api, f: PayFamily, status = ""): Promise<Payment[]> {
+export interface PaymentPage {
+  rows: Payment[];
+  next: string;
+}
+
+export async function paymentPage(api: Api, f: PayFamily, status = "", cursor = ""): Promise<PaymentPage> {
   const q = new URLSearchParams({ limit: "200" });
   if (status) q.set("status", status);
-  const out = await api.call<{ payments: Raw[] | null }>("GET", `${f.base}?${q}`);
-  return (out.payments ?? []).map((r) => toPayment(f, r));
+  if (cursor) q.set("cursor", cursor);
+  const out = await api.call<{ payments: Raw[] | null; nextCursor?: string }>("GET", `${f.base}?${q}`);
+  return { rows: (out.payments ?? []).map((r) => toPayment(f, r)), next: out.nextCursor ?? "" };
+}
+
+export async function listPayments(api: Api, f: PayFamily, status = ""): Promise<Payment[]> {
+  const rows: Payment[] = [];
+  let next = "";
+  do {
+    const page = await paymentPage(api, f, status, next);
+    rows.push(...page.rows);
+    next = page.next;
+  } while (next);
+  return rows;
 }
 
 export async function getPayment(api: Api, f: PayFamily, id: string): Promise<Payment> {
@@ -162,19 +171,14 @@ export async function allocatePayment(api: Api, f: PayFamily, id: string, alloca
 }
 
 export async function cancelPayment(api: Api, f: PayFamily, id: string): Promise<void> {
-  await api.call<Raw>("POST", `${f.base}/${enc(id)}/cancel`, {});
-}
-
-export async function listParties(api: Api, f: PayFamily): Promise<Party[]> {
-  const key = f.partyKey === "customer" ? "customers" : "suppliers";
-  const out = await api.call<Record<string, Raw[] | null>>("GET", `${f.partyList}?limit=200`);
-  return (out[key] ?? []).map((r) => ({ id: s(r.id), code: s(r.code), name: s(r.name), currency: s(r.currency) }));
+  const p = await api.call<Raw>("GET", `${f.base}/${enc(id)}`);
+  await api.call<Raw>("POST", `${f.base}/${enc(id)}/cancel`, { date: cancelDay(s(p.date)) });
 }
 
 export async function listAssetAccounts(api: Api): Promise<Account[]> {
-  const out = await api.call<{ accounts: Raw[] | null }>("GET", "/api/accounts");
-  return (out.accounts ?? [])
-    .map((r) => ({ id: s(r.id), code: s(r.code), name: s(r.name), type: s(r.type), isGroup: r.isGroup === true, active: r.active !== false }))
+  const list = await lookup(api, "account");
+  return list
+    .map(({ record: r }) => ({ id: s(r.id), code: s(r.code), name: s(r.name), type: s(r.type), isGroup: r.isGroup === true, active: r.active !== false }))
     .filter((a) => a.type === "asset" && !a.isGroup && a.active);
 }
 
@@ -209,34 +213,14 @@ export interface StockDoc {
   warehouse: string;
   status: string;
   memo: string;
+  currency: string;
   total: number;
   lines: StockLine[];
 }
 
-let warehouseNames: Promise<Map<string, string>> | null = null;
-
-function warehouses(api: Api): Promise<Map<string, string>> {
-  warehouseNames ??= api
-    .call<{ warehouses: Raw[] | null }>("GET", "/api/warehouses")
-    .then((out) => new Map((out.warehouses ?? []).map((w) => [s(w.id), `${s(w.code)} ${s(w.name)}`.trim()])))
-    .catch(() => {
-      warehouseNames = null;
-      return new Map<string, string>();
-    });
-  return warehouseNames;
-}
-
-let itemCodeMap: Promise<Map<string, string>> | null = null;
-
-function itemCodes(api: Api): Promise<Map<string, string>> {
-  itemCodeMap ??= api
-    .call<{ items: Raw[] | null }>("GET", "/api/items?limit=500")
-    .then((out) => new Map((out.items ?? []).map((i) => [s(i.id), s(i.code)])))
-    .catch(() => {
-      itemCodeMap = null;
-      return new Map<string, string>();
-    });
-  return itemCodeMap;
+async function byId(api: Api, kind: LookupKind): Promise<Map<string, LookupEntry>> {
+  const list = await lookup(api, kind).catch(() => [] as LookupEntry[]);
+  return new Map(list.map((e) => [e.id, e]));
 }
 
 export async function getStockDoc(api: Api, kind: StockKind, id: string): Promise<StockDoc> {
@@ -251,6 +235,7 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       warehouse: s(r.warehouse),
       status: s(r.status),
       memo: s(r.memo),
+      currency: s(r.currency),
       total: n(r.total),
       lines: lines.map((l) => ({
         id: s(l.id),
@@ -262,22 +247,29 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
       })),
     };
   }
-  const [r, names, codes] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), warehouses(api), itemCodes(api)]);
+  const [r, places, known] = await Promise.all([api.call<Raw>("GET", `/api/delivery/notes/${enc(id)}`), byId(api, "warehouse"), byId(api, "item")]);
   const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
+  let items = known;
+  if (lines.some((l) => !items.has(s(l.itemId)))) {
+    forget("item");
+    items = await byId(api, "item");
+  }
+  const place = places.get(s(r.warehouseId));
   const who = await api.call<Raw>("GET", `/api/customers/${enc(s(r.customerId))}`).catch(() => ({}) as Raw);
   return {
     id: s(r.id),
     number: s(r.number),
     date: s(r.date),
     party: `${s(who.code)} ${s(who.name)}`.trim() || s(r.customerId),
-    warehouse: names.get(s(r.warehouseId)) ?? s(r.warehouseId),
+    warehouse: place ? `${place.code} ${place.name}`.trim() : s(r.warehouseId),
     status: s(r.status),
     memo: s(r.memo),
+    currency: s(r.currency),
     total: n(r.value),
     lines: lines.map((l) => ({
       id: s(l.id),
       lineNo: n(l.lineNo),
-      item: codes.get(s(l.itemId)) ?? s(l.itemId),
+      item: items.get(s(l.itemId))?.code ?? s(l.itemId),
       description: s(l.description),
       quantityMilli: n(l.quantityMilli),
       amount: n(l.value),
@@ -287,7 +279,12 @@ export async function getStockDoc(api: Api, kind: StockKind, id: string): Promis
 
 export async function stockAction(api: Api, kind: StockKind, id: string, action: "post" | "cancel"): Promise<void> {
   const base = kind === "receipt" ? "/api/purchase/receipts/" : "/api/delivery/notes/";
-  await api.call<Raw>("POST", `${base}${enc(id)}/${action}`, {});
+  if (action === "post") {
+    await api.call<Raw>("POST", `${base}${enc(id)}/post`, {});
+    return;
+  }
+  const d = await api.call<Raw>("GET", `${kind === "receipt" ? "/api/purchase/docs/" : base}${enc(id)}`);
+  await api.call<Raw>("POST", `${base}${enc(id)}/cancel`, { date: cancelDay(s(d.date)) });
 }
 
 export function remainder(amount: number, already: number, entered: Iterable<number>): number {

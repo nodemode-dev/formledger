@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.20.2
+
+A fix release: documents and the ledger stay together, drafts post as you wrote them, amounts keep their own currency's decimals, and new books are set up in the window.
+
+### New
+- **Set up the books.** Home asks for your fiscal year and currency and adds a starter chart of accounts and the year. Before, that needed the command line, and nothing could be posted until it was done.
+- **Fiscal Years and Periods**, under Setup, adds years and locks or unlocks months.
+- **Company**, in Preferences, holds the name printed on quotes, orders, invoices and statements, and the usual accounts for sales, purchases and goods received. Before, every page named FormLedger as the seller. `formledger cli settings` does the same.
+- **Purchase price and Stocked** on items. Goods receipts and delivery notes count an item only when it is stocked.
+- App tokens have the scope "write, for an agent".
+
+### Changed
+- Posting, cancelling and deleting by an agent always wait for your yes. A write token that an agent uses over MCP counts as an agent's, so give your own scripts a token of their own.
+- A price, quantity or amount that cannot be read stops Save, Post and Allocate and says which one to correct. `1,50` is marked as unreadable; before, it was taken as 150.00.
+- Cancel asks on the button before it cancels a document, payment, goods receipt or delivery note.
+- The journal entry behind a document is cancelled only together with the document. Where it was cancelled alone in an earlier version, cancelling the document now sets the books right.
+- An invoice or goods receipt made from an order keeps the order's customer or supplier and cannot be posted for more than was ordered. A delivered sales order can be cancelled or amended only after its delivery note is.
+- Goods cannot leave stock on a day before they came in, a goods receipt whose goods were sold since says which step comes first when you cancel it, and an item's inventory account can change only while none of it is on hand.
+- Reports, Home and the dashboards keep currencies apart. Before, yen were added to cents. The trial balance leaves out accounts with a zero balance.
+- Only FormLedger's own window can change the books from a browser.
+- Books that a newer FormLedger has changed are left alone, with a message.
+
+### Fixed
+- Posting a draft keeps each line's account, a price of zero and "no tax". Before, opening a draft and pressing Post could change all three.
+- Amounts have the decimals of their own currency on documents, payments, item prices, the command line and the delivery notes CSV. Before, 500 typed for a yen customer became 50,000 yen.
+- A half-written document or payment is kept when you open another one, and a payment that cannot be posted stays one draft however often you press Post.
+- New and changed customers, suppliers, items, tax rates and accounts are in the pickers at once, and a new purchase document no longer starts with the warehouse of the last one.
+- Delivery notes and payments have Load more, and a payment opens with its customer however many customers you have.
+- Documents you make, cancel or start from a template are dated with your own computer's day. Before, it was the US Eastern day. A cancellation is never dated before what it cancels.
+- Export CSV on the balance sheet gives the day you chose. Before, it was always today.
+- After a short first year the next fiscal year can be posted to, with numbers such as `JE-2026-07-000001`. A date outside every fiscal year says where to add one.
+- A yes given to an agent after more than 30 seconds is no longer reported as a server that does not answer.
+- Books whose first encryption was cut short, for example by a power cut, open again, and it works in a folder with a percent sign or a hash in its name. When the key file is missing, the desktop app says where it belongs instead of making a new one.
+- A tax rate used on purchase documents keeps its rate, and `formledger cli period list` works without `--year`.
+
 ## 0.20.1
 
 A small fix release.

@@ -1,5 +1,6 @@
 import type { Engine } from "../engine";
-import { money } from "../engine/format";
+import { minorUnits, money, perCurrency, today } from "../engine/format";
+import { booksSetup, booksWereReady } from "./books-setup";
 import { h, setAttr, setText } from "./dom";
 import { hashFor } from "./views";
 
@@ -59,7 +60,7 @@ function recentBlock(title: string, view: string, form: string, emptyText: strin
       const status = d ? d.status.replace(/_/g, " ") : "";
       setText(r.badge, status.charAt(0).toUpperCase() + status.slice(1));
       setAttr(r.badge, "data-tone", d ? TONES[d.status] ?? "muted" : "muted");
-      setText(r.total, d ? money(d.total) : "");
+      setText(r.total, d ? money(d.total, minorUnits(d.currency)) : "");
     });
     setText(empty, docs.length ? "" : emptyText);
   };
@@ -85,15 +86,26 @@ export function mountHome(engine: Engine): void {
   const cashEl = tile("Cash and bank", "balance-sheet", "Cash and bank accounts");
   const sales = recentBlock("Last sales invoices", "sales-invoices", "sales-doc", "No sales invoices yet. Start one from Sales invoices.");
   const buys = recentBlock("Last purchase invoices", "purchase-invoices", "purchase-doc", "No purchase invoices yet. Start one from Purchase invoices.");
-  placeholder.replaceWith(
-    section("At a glance", ["#/dashboards", "Dashboards"], h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0])),
-    section("Recent", null, h("div", { class: "recents" }, sales.el, buys.el)),
-  );
+  const glance = section("At a glance", ["#/dashboards", "Dashboards"], h("div", { class: "tiles" }, owedEl, oweEl[0], cashEl[0]));
+  const recent = section("Recent", null, h("div", { class: "recents" }, sales.el, buys.el));
+  setAttr(home, "data-asking", booksWereReady() ? null : "");
+  const setup = booksSetup(engine, (yes) => {
+    glance.hidden = recent.hidden = yes;
+    setAttr(home, "data-asking", null);
+  });
+  placeholder.replaceWith(setup.el, glance, recent);
+  document.addEventListener("formledger:live", () => setup.check());
 
   const api = engine.api;
-  const amount = (t: Tile, p: Promise<number>) =>
+  const amount = (t: Tile, p: Promise<{ currency: string; value: number }[]>) =>
     p.then(
-      (v) => setText(t.value, money(v)),
+      (list) => {
+        const [first] = list;
+        const mixed = list.length > 1;
+        setText(t.value, mixed ? perCurrency(list) : money(first?.value ?? 0, minorUnits(first?.currency ?? "")));
+        setAttr(t.value, "title", mixed ? perCurrency(list) : null);
+        setAttr(t.value, "data-mixed", mixed ? "true" : null);
+      },
       () => setText(t.value, "Not available"),
     );
   let seq = 0;
@@ -102,11 +114,12 @@ export function mountHome(engine: Engine): void {
     if (engine.state.get("screen") !== "app" || engine.state.get("route") !== "home" || !me) return;
     const mine = ++seq;
     const live = () => mine === seq;
-    void amount(owed, api.call<{ customers: number }>("GET", "/api/receivables/reconcile").then((r) => r.customers));
-    void amount(oweEl[1], api.call<{ suppliers: number }>("GET", "/api/payables/reconcile").then((r) => r.suppliers));
+    setup.check();
+    void amount(owed, api.call<{ totals: { currency: string; customers: number }[] }>("GET", `/api/receivables/reconcile?asOf=${today()}`).then((r) => r.totals.map((t) => ({ currency: t.currency, value: t.customers }))));
+    void amount(oweEl[1], api.call<{ totals: { currency: string; suppliers: number }[] }>("GET", `/api/payables/reconcile?asOf=${today()}`).then((r) => r.totals.map((t) => ({ currency: t.currency, value: t.suppliers }))));
     void amount(
       cashEl[1],
-      api.call<{ cash: { total: number } }>("GET", "/api/reports/balances").then((r) => r.cash.total),
+      api.call<{ cash: { totals: { currency: string; total: number }[] } }>("GET", `/api/reports/balances?asOf=${today()}`).then((r) => r.cash.totals.map((t) => ({ currency: t.currency, value: t.total }))),
     );
     api
       .call<{ docs: RecentDoc[] }>("GET", `/api/sales/docs?kind=invoice&limit=${RECENT_ROWS}`)

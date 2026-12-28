@@ -47,8 +47,14 @@ func (s *Service) Cancel(ctx context.Context, noteID string, a posting.Actor, da
 		case n.JournalEntryID == nil:
 			return fmt.Errorf("delivery note %s is posted without a journal entry", n.ID)
 		}
-		if date == "" {
-			date = posting.Today()
+		done, err := posting.ReversalOf(ctx, tx, *n.JournalEntryID)
+		if err != nil {
+			return err
+		}
+		if done != nil {
+			date = max(done.Date, n.Date)
+		} else if date, err = posting.ReversalDate(date, n.Date); err != nil {
+			return err
 		}
 		moves, err := noteMoves(ctx, tx, n.ID)
 		if err != nil {
@@ -62,7 +68,7 @@ func (s *Service) Cancel(ctx context.Context, noteID string, a posting.Actor, da
 		if memo == "" {
 			memo = "Cancellation of delivery note " + *n.Number
 		}
-		if rev, err = posting.ReverseIn(ctx, tx, *n.JournalEntryID, a, date, memo); err != nil {
+		if rev, err = posting.ReverseForDocument(ctx, tx, *n.JournalEntryID, a, date, memo); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE delivery_notes SET status = 'cancelled', cancelled_by = ?, cancelled_at = ?

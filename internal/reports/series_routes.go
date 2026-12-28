@@ -72,9 +72,17 @@ func topRoute(ctx context.Context, db *sql.DB, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := buildTop(ctx, db, what, from, to, limit)
+	base, err := baseCurrency(ctx, db)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"what": what, "from": from, "to": to, "rows": rows}, nil
+	rows, err := buildTop(ctx, db, what, from, to, base, limit)
+	if err != nil {
+		return nil, err
+	}
+	others, err := leftOut(ctx, db, base, to)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"what": what, "from": from, "to": to, "currency": base, "leftOut": others, "rows": rows}, nil
 }

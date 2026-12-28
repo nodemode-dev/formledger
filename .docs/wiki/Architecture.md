@@ -8,7 +8,7 @@ FormLedger is one Go server that owns the books, and several clients of it. The 
 | --- | --- |
 | `cmd/formledger/` | The binary's entry point: `serve` (default), `cli`, `report`, `keygen`, `encrypt`, `formtxt-template`, `version` |
 | `internal/` | The Go server: one package per area, each a module mounted on one router; see [[Server-and-Modules]] |
-| `internal/store/migrations/` | The numbered SQL migrations (`0001_instance.sql` to `0019_templates.sql`), embedded and run at start |
+| `internal/store/migrations/` | The numbered SQL migrations (`0001_instance.sql` to `0020_agent_tokens.sql`), embedded and run at start |
 | `embed.go` | Embeds `web/dist` into the binary |
 | `web/` | The TypeScript and Vite window; see [[Web-Client]] |
 | `src-tauri/` | The Tauri 2 desktop shell, which runs the server as the sidecar `binaries/formledger-server`; see [[Desktop-Shell]] |
