@@ -152,6 +152,21 @@ Security reports go through [`SECURITY.md`](SECURITY.md).
 - **Desktop shell:** a Tauri 2 shell in `src-tauri/` around the server binary. From 0.15.0 the menu bar (File, Edit, View, Go, Window, Help) is drawn in the window on Windows and Linux, and macOS gets the system menu from the same list.
 - **Checks:** `./formledger check` runs gofmt, go vet and the web client's type check.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formledger/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formledger/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formledger/score.svg" alt="FormLedger's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormLedger compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formledger](https://formai.tools/benchmarks/formledger/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 Pick the file for your computer from the [Releases page](https://github.com/nodemode-dev/formledger/releases) of this repository. Each file is named `formledger-<version>-<platform>` with the kind of file at the end.
